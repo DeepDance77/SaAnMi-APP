@@ -15,6 +15,21 @@ export const colors = tokens.colors;
 export const memberColors = tokens.memberColors;
 export const radius = tokens.radius;
 export const spacing = tokens.spacing;
+export const breakpoints = tokens.breakpoints;
+
+export type LayoutSize = 'phone' | 'tablet' | 'desktop';
+
+/** Ordnet eine Fensterbreite einer Layoutgröße zu. */
+export function layoutFor(width: number): LayoutSize {
+  if (width >= tokens.breakpoints.desktop) return 'desktop';
+  if (width >= tokens.breakpoints.tablet) return 'tablet';
+  return 'phone';
+}
+
+/** Anzahl der Dashboard-Spalten je Layoutgröße. */
+export function columnsFor(width: number): number {
+  return { phone: 1, tablet: 2, desktop: 3 }[layoutFor(width)];
+}
 
 /** Liefert die Farbe eines Familienmitglieds anhand eines stabilen Index. */
 export function memberColor(index: number): string {

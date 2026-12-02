@@ -1,7 +1,9 @@
 /**
- * Kleine UI-Bausteine für Phase 2. Das vollständige Designsystem
- * (Navigation, Dashboard-Kacheln, manueller Hell/Dunkel-Schalter) folgt in Phase 3.
+ * UI-Bausteine – Basis des SaAnMi-Designsystems.
+ * Farben/Abstände: @saanmi/design-system (Tokens). Hier: wiederverwendbare Komponenten.
  */
+import { Ionicons } from '@expo/vector-icons';
+import type React from 'react';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -14,11 +16,14 @@ import {
 } from 'react-native';
 import type { TextInputProps } from 'react-native';
 
-export function Screen({ children }: { children: ReactNode }) {
+import { useThemeColors } from '@/theme/theme';
+
+/** Scrollbarer Bildschirm mit begrenzter Breite; `wide` für Dashboards (mehr Platz am Desktop). */
+export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
   return (
     <ScrollView
       className="flex-1 bg-light-background dark:bg-dark-background"
-      contentContainerClassName="mx-auto w-full max-w-3xl gap-4 p-4"
+      contentContainerClassName={`mx-auto w-full gap-4 p-4 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -194,4 +199,101 @@ export function Chip({
       </Text>
     </Pressable>
   );
+}
+
+// ------------------------------------------------------------ Phase 3: weitere Bausteine
+
+export type IconName = React.ComponentProps<typeof Ionicons>['name'];
+
+/** Einheitliche Symbole (Ionicons, in Expo enthalten – keine externe Abhängigkeit). */
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
+  const { c } = useThemeColors();
+  return <Ionicons name={name} size={size} color={color ?? c.text} />;
+}
+
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const { c } = useThemeColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={8}
+      className={`h-10 w-10 items-center justify-center rounded-md ${disabled ? 'opacity-30' : ''}`}
+    >
+      <Ionicons name={icon} size={22} color={c.text} />
+    </Pressable>
+  );
+}
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return (
+    <Text className="mt-2 text-xs font-semibold uppercase tracking-wide text-light-textMuted dark:text-dark-textMuted">
+      {children}
+    </Text>
+  );
+}
+
+/** Zeile in Listen/Einstellungen; mit onPress als Link dargestellt (Pfeil rechts). */
+export function ListItem({
+  icon,
+  title,
+  subtitle,
+  onPress,
+  right,
+}: {
+  icon?: IconName;
+  title: string;
+  subtitle?: string;
+  onPress?: () => void;
+  right?: ReactNode;
+}) {
+  const { c } = useThemeColors();
+  const content = (
+    <View className="min-h-12 flex-row items-center gap-3 py-2">
+      {icon ? <Ionicons name={icon} size={22} color={c.primary} /> : null}
+      <View className="flex-1">
+        <Text className="text-base text-light-text dark:text-dark-text">{title}</Text>
+        {subtitle ? <Muted>{subtitle}</Muted> : null}
+      </View>
+      {right}
+      {onPress ? <Ionicons name="chevron-forward" size={18} color={c.textMuted} /> : null}
+    </View>
+  );
+  if (!onPress) return content;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={title} onPress={onPress}>
+      {content}
+    </Pressable>
+  );
+}
+
+export function EmptyState({ icon, text }: { icon: IconName; text: string }) {
+  const { c } = useThemeColors();
+  return (
+    <View className="items-center gap-2 py-4">
+      <Ionicons name={icon} size={28} color={c.textMuted} />
+      <Text className="text-center text-sm text-light-textMuted dark:text-dark-textMuted">{text}</Text>
+    </View>
+  );
+}
+
+export function Badge({ label, tone = 'muted' }: { label: string; tone?: 'muted' | 'primary' | 'warning' }) {
+  const cls = {
+    muted: 'bg-light-surfaceMuted dark:bg-dark-surfaceMuted text-light-textMuted dark:text-dark-textMuted',
+    primary: 'bg-light-primary dark:bg-dark-primary text-light-primaryText dark:text-dark-primaryText',
+    warning: 'bg-light-warning dark:bg-dark-warning text-white',
+  }[tone];
+  return <Text className={`self-start overflow-hidden rounded-sm px-2 py-0.5 text-xs ${cls}`}>{label}</Text>;
 }

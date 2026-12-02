@@ -93,8 +93,22 @@ export type ServerMessage =
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export const DASHBOARD_WIDGETS = [
+  'family',
+  'calendar',
+  'tasks',
+  'shopping',
+  'messages',
+  'reminders',
+  'notifications',
+  'locator',
+] as const;
+export type DashboardWidget = (typeof DASHBOARD_WIDGETS)[number];
+
 export interface UserSettings {
   theme: ThemePreference;
+  /** Sichtbare Dashboard-Kacheln in Reihenfolge; null = Standardauswahl */
+  dashboard_widgets?: DashboardWidget[] | null;
 }
 
 export interface NotificationSettings {

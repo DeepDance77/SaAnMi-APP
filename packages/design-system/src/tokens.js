@@ -31,4 +31,6 @@ module.exports = {
   memberColors: ['#3B5BDB', '#E64980', '#2F9E44', '#F08C00', '#7048E8', '#0C8599'],
   radius: { sm: 6, md: 10, lg: 16, xl: 24 },
   spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
+  // Ab dieser Fensterbreite (px) gilt das Tablet- bzw. Desktop-Layout
+  breakpoints: { tablet: 640, desktop: 1024 },
 };
