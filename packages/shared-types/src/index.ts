@@ -477,6 +477,13 @@ export interface PlaceRuleOut {
   quiet_start: string | null;
   quiet_end: string | null;
   state: 'inside' | 'outside' | 'unknown';
+  /** iPhone-Kurzbefehl eingerichtet (kostenlose Ankunft/Abfahrt ohne App Store) */
+  has_shortcut: boolean;
+}
+
+export interface ShortcutLinks {
+  arrive_path: string;
+  leave_path: string;
 }
 
 export interface FamilyPlaceOut {

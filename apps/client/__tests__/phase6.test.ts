@@ -136,3 +136,16 @@ test('Anzeigen: Alter, Genauigkeit, Kartenausschnitt', () => {
     [13, 52],
   ]);
 });
+
+test('Kurzbefehl-Links werden zu vollständigen Adressen', () => {
+  const { absoluteApiUrl } = require('@/lib/api');
+  const path = '/api/v1/location/shortcut/abc/arrive';
+  expect(absoluteApiUrl(path, 'https://familie.duckdns.org/api')).toBe('https://familie.duckdns.org/api/v1/location/shortcut/abc/arrive');
+  expect(absoluteApiUrl(path, 'http://127.0.0.1:8000/api')).toBe('http://127.0.0.1:8000/api/v1/location/shortcut/abc/arrive');
+});
+
+test('Web-Push: öffentlicher Schlüssel wird korrekt dekodiert', () => {
+  const { base64UrlToBytes } = require('@/lib/webpush');
+  const bytes: Uint8Array = base64UrlToBytes('BPz-_w');
+  expect(Array.from(bytes)).toEqual([0x04, 0xfc, 0xfe, 0xff]);
+});

@@ -1,6 +1,6 @@
 {
   "name": "@saanmi/client",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -21,6 +21,7 @@
     "@saanmi/validation": "*",
     "expo": "~58.1.0",
     "expo-battery": "~58.0.4",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-device": "~58.0.5",
     "expo-document-picker": "~58.0.5",

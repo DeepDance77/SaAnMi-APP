@@ -5,6 +5,7 @@ import type {
   GeocodeResult,
   PlaceCategory,
   PlaceRuleOut,
+  ShortcutLinks,
   UserPublic,
 } from '@saanmi/shared-types';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -25,7 +26,9 @@ import {
   SuccessBanner,
   ToggleRow,
 } from '@/components/ui';
-import { api } from '@/lib/api';
+import * as Clipboard from 'expo-clipboard';
+
+import { absoluteApiUrl, api } from '@/lib/api';
 import { parseTime } from '@/lib/berlin';
 import { useFamily } from '@/lib/family';
 import LocatorMap from '@/locator/LocatorMap';
@@ -397,10 +400,106 @@ function RuleEditor({
           </View>
           <Button label={`Meldungen für ${who} speichern`} onPress={save} />
           {saved ? <Text className="text-light-success dark:text-dark-success">Gespeichert.</Text> : null}
+          <IphoneShortcut place={place} subject={subject} rule={rule} onChanged={onChanged} onError={onError} />
         </>
       ) : (
         <Muted>Bei Ankunft und Abfahrt werden die ausgewählten Familienmitglieder benachrichtigt.</Muted>
       )}
     </Card>
+  );
+}
+
+/**
+ * iPhone ohne Apple Developer Program: Die Kurzbefehle-App erkennt Ankommen/Verlassen selbst
+ * und ruft einen geheimen Link auf. Kostenlos, einmal pro Ort einzurichten.
+ */
+function IphoneShortcut({
+  place,
+  subject,
+  rule,
+  onChanged,
+  onError,
+}: {
+  place: FamilyPlaceOut;
+  subject: UserPublic;
+  rule: PlaceRuleOut;
+  onChanged: (p: FamilyPlaceOut) => void;
+  onError: (m: string) => void;
+}) {
+  const [links, setLinks] = useState<ShortcutLinks | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const url = `/location/places/${place.id}/rules/${subject.id}/shortcut`;
+
+  const create = async () => {
+    try {
+      setLinks(await api<ShortcutLinks>(url, { method: 'POST' }));
+      onChanged(await api<FamilyPlaceOut>(`/location/places/${place.id}`));
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  };
+  const remove = async () => {
+    try {
+      await api(url, { method: 'DELETE' });
+      setLinks(null);
+      onChanged(await api<FamilyPlaceOut>(`/location/places/${place.id}`));
+    } catch (e) {
+      onError((e as Error).message);
+    }
+  };
+  const copy = async (label: string, text: string) => {
+    await Clipboard.setStringAsync(text);
+    setCopied(label);
+  };
+
+  return (
+    <View className="gap-2" testID="iphone-shortcut">
+      <SectionTitle>iPhone: Ankunft und Abfahrt per Kurzbefehl (kostenlos)</SectionTitle>
+      <Muted>
+        Auf dem iPhone meldet die Kurzbefehle-App das Ankommen und Verlassen dieses Ortes – auch wenn SaAnMi
+        geschlossen ist. Vorausgesetzt, die Standortfreigabe ist aktiv.
+      </Muted>
+      {rule.has_shortcut && !links ? <Muted>Eingerichtet. Neue Links machen die alten ungültig.</Muted> : null}
+      <View className="flex-row flex-wrap gap-2">
+        <Button
+          label={rule.has_shortcut ? 'Neue Links erstellen' : 'Links für Kurzbefehl erstellen'}
+          variant="secondary"
+          onPress={create}
+        />
+        {rule.has_shortcut ? <Button label="Links löschen" variant="secondary" onPress={remove} /> : null}
+      </View>
+      {links ? (
+        <View className="gap-2">
+          <Muted>Diese Links werden nur jetzt angezeigt. Behandle sie wie ein Passwort.</Muted>
+          {(
+            [
+              ['Ankommen', absoluteApiUrl(links.arrive_path)],
+              ['Verlassen', absoluteApiUrl(links.leave_path)],
+            ] as const
+          ).map(([label, value]) => (
+            <View key={label} className="gap-1">
+              <Text selectable className="text-sm text-light-text dark:text-dark-text" testID={`shortcut-${label}`}>
+                {`${label}: ${value}`}
+              </Text>
+              <Button
+                label={copied === label ? `Link „${label}“ kopiert ✓` : `Link „${label}“ kopieren`}
+                variant="secondary"
+                onPress={() => void copy(label, value)}
+              />
+            </View>
+          ))}
+          <Muted>
+            {[
+              'So richtest du es auf dem iPhone ein (je einmal für „Ankommen“ und „Verlassen“):',
+              '1. App „Kurzbefehle“ öffnen → „Automation“ → „+“.',
+              `2. „Ankommen“ bzw. „Verlassen“ wählen, Ort „${place.name}“ suchen und den Kreis anpassen.`,
+              '3. „Sofort ausführen“ wählen (ältere iOS-Versionen fragen jedes Mal nach).',
+              '4. Aktion „Inhalte von URL abrufen“ hinzufügen, den passenden Link einfügen, Methode „POST“.',
+              '5. Fertig. Bei Ankunft bzw. Abfahrt erhalten die eingestellten Familienmitglieder eine Meldung.',
+            ].join('\n')}
+          </Muted>
+        </View>
+      ) : null}
+    </View>
   );
 }

@@ -16,6 +16,16 @@ export function getApiBaseUrl(): string {
   return Platform.OS === 'web' ? '/api' : 'http://localhost:8000/api';
 }
 
+/** Absolute Adresse für einen Server-Pfad wie /api/v1/… (für den Kurzbefehl auf dem iPhone). */
+export function absoluteApiUrl(path: string, base = getApiBaseUrl()): string {
+  const origin = /^https?:\/\//.test(base)
+    ? new URL(base).origin
+    : typeof window !== 'undefined'
+      ? window.location.origin
+      : '';
+  return origin + path;
+}
+
 export class ApiError extends Error {
   constructor(
     message: string,
