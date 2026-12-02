@@ -8,7 +8,16 @@ import { useAuth } from '@/auth/AuthContext';
 import { getAccessToken, getApiBaseUrl, refreshSession } from './api';
 
 /** Ereignisse, die an die Bildschirme weitergegeben werden (siehe docs/API.md). */
-const EVENT_TYPES = new Set<string>(['shopping', 'message', 'read', 'location', 'notification']);
+const EVENT_TYPES = new Set<string>([
+  'shopping',
+  'message',
+  'read',
+  'location',
+  'notification',
+  'trip',
+  'document',
+  'gallery',
+]);
 
 type Listener = (e: RealtimeEvent) => void;
 

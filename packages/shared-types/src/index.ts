@@ -306,7 +306,7 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string | null;
-  data: { kind?: 'event' | 'task' | 'message' | 'locator'; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
+  data: { kind?: 'event' | 'task' | 'message' | 'locator' | 'trip' | 'document' | 'gallery'; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
   created_at: string;
   read_at: string | null;
   push: { status: PushStatus; devices: number; counts: Record<string, number> };
@@ -401,7 +401,10 @@ export type RealtimeEvent =
   | { type: 'message'; conversation_id: string; message_id: string }
   | { type: 'read'; conversation_id: string; user_id: string }
   | { type: 'location'; user_id: string }
-  | { type: 'notification' };
+  | { type: 'notification' }
+  | { type: 'trip'; trip_id: string }
+  | { type: 'document'; document_id: string }
+  | { type: 'gallery'; album_id: string };
 
 // ------------------------------------------------------------ Phase 6: Family Locator
 
@@ -533,4 +536,131 @@ export interface LocationPointIn {
   battery_charging?: boolean | null;
   os_trigger?: 'enter' | 'exit' | null;
   os_trigger_place_id?: string | null;
+}
+
+// ------------------------------------------------------------ Phase 7: Urlaub, Dokumente, Galerie
+
+export const TRIP_REMINDER_DAYS = [0, 1, 3, 7, 14] as const;
+
+export interface PackingItemOut {
+  id: string;
+  title: string;
+  assignee_id: string | null;
+  packed: boolean;
+  packed_by: string | null;
+}
+
+export interface TripOut {
+  id: string;
+  title: string;
+  destination: string | null;
+  start_date: string; // YYYY-MM-DD
+  end_date: string;
+  notes: string | null;
+  accommodation_name: string | null;
+  accommodation_address: string | null;
+  accommodation_notes: string | null;
+  outbound_at: string | null;
+  outbound_notes: string | null;
+  return_at: string | null;
+  return_notes: string | null;
+  reminder_days: number;
+  participant_ids: string[];
+  created_by: string | null;
+  calendar_event_id: string | null;
+  can_edit: boolean;
+  packing_total: number;
+  packing_open: number;
+}
+
+export interface TripDetail extends TripOut {
+  packing: PackingItemOut[];
+  documents: { id: string; title: string; category: DocumentCategory; mime_type: string }[];
+  albums: { id: string; title: string; photo_count: number }[];
+}
+
+export type DocumentCategory =
+  | 'identity'
+  | 'insurance'
+  | 'contract'
+  | 'health'
+  | 'school'
+  | 'finance'
+  | 'home'
+  | 'vehicle'
+  | 'travel'
+  | 'other';
+
+export const DOCUMENT_CATEGORY_LABELS: Record<DocumentCategory, string> = {
+  identity: 'Ausweise',
+  insurance: 'Versicherungen',
+  contract: 'Verträge',
+  health: 'Gesundheit',
+  school: 'Schule',
+  finance: 'Finanzen',
+  home: 'Wohnen',
+  vehicle: 'Fahrzeuge',
+  travel: 'Reisen',
+  other: 'Sonstiges',
+};
+
+export interface DocumentOut {
+  id: string;
+  title: string;
+  category: DocumentCategory;
+  note: string | null;
+  visibility: 'private' | 'family';
+  owner_id: string;
+  person_ids: string[];
+  /** nur für den Eigentümer gefüllt */
+  share_ids: string[];
+  trip_id: string | null;
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  has_thumb: boolean;
+  created_at: string;
+  updated_at: string | null;
+  can_edit: boolean;
+}
+
+export interface AlbumOut {
+  id: string;
+  title: string;
+  description: string | null;
+  visibility: 'family' | 'members';
+  member_ids: string[];
+  trip_id: string | null;
+  created_by: string | null;
+  photo_count: number;
+  cover_photo_id: string | null;
+  can_edit: boolean;
+  created_at: string;
+}
+
+export interface PhotoOut {
+  id: string;
+  album_id: string;
+  uploaded_by: string | null;
+  width: number;
+  height: number;
+  size_bytes: number;
+  caption: string | null;
+  taken_at: string | null;
+  created_at: string;
+  person_ids: string[];
+  favorite: boolean;
+  comment_count: number;
+  can_edit: boolean;
+}
+
+export interface PhotoComment {
+  id: string;
+  user_id: string | null;
+  body: string;
+  created_at: string;
+}
+
+export interface PhotoDetail extends PhotoOut {
+  comments: PhotoComment[];
 }

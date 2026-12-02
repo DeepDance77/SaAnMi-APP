@@ -91,7 +91,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled: off, busy: loading }}
+      aria-disabled={off}
+      aria-busy={loading}
       disabled={off}
       onPress={onPress}
       className={`min-h-11 flex-row items-center justify-center gap-2 rounded-md px-4 py-2 ${v.box} ${off ? 'opacity-50' : ''}`}
@@ -183,7 +184,7 @@ export function Chip({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      aria-checked={selected}
       accessibilityLabel={label}
       onPress={onPress}
       className={`rounded-md px-3 py-2 ${

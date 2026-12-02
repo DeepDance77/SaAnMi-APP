@@ -50,6 +50,13 @@ function AppStack() {
       <Stack.Screen name="tasks/edit" options={{ title: 'Aufgabe' }} />
       <Stack.Screen name="shopping/[id]" options={{ title: 'Einkaufsliste' }} />
       <Stack.Screen name="shopping/stores" options={{ title: 'Geschäfte' }} />
+      <Stack.Screen name="trips/[id]" options={{ title: 'Urlaub' }} />
+      <Stack.Screen name="trips/edit" options={{ title: 'Urlaub planen' }} />
+      <Stack.Screen name="documents/[id]" options={{ title: 'Dokument' }} />
+      <Stack.Screen name="documents/upload" options={{ title: 'Dokument hochladen' }} />
+      <Stack.Screen name="gallery/[id]" options={{ title: 'Album' }} />
+      <Stack.Screen name="gallery/photo" options={{ title: 'Foto' }} />
+      <Stack.Screen name="gallery/album-edit" options={{ title: 'Album' }} />
       <Stack.Screen name="locator/settings" options={{ title: 'Standort-Einstellungen' }} />
       <Stack.Screen name="locator/places" options={{ title: 'Favoritenorte' }} />
       <Stack.Screen name="locator/place" options={{ title: 'Ort' }} />
