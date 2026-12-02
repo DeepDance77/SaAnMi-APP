@@ -6,6 +6,19 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.10.0] – 2026-12-02 – Phase 10a: Betrieb vorbereitet
+
+### Hinzugefügt
+- `server-setup.sh`: Ubuntu-Server in einem Schritt vorbereiten (Updates, Docker, Firewall – auch die iptables-Regeln der Oracle-Images –, fail2ban, SSH nur mit Schlüssel, Auslagerungsdatei); mit Probelauf `--dry-run`
+- `init-env.sh`: `.env` mit sicheren Zufallswerten; erzeugt das Backup-Schlüsselpaar und zeigt den geheimen Teil nur einmal an
+- `check-production.sh`: prüft die Konfiguration vor dem Start (Platzhalter, Schlüssellängen, Dateirechte, CORS, offene Ports …)
+- **Verschlüsselte Backups** mit age; Wiederherstellung mit dem geheimen Schlüssel aus dem Passwortmanager
+- `verify-backup.sh`: Probelauf – ist das Backup lesbar und passt der Schlüssel?
+- `monitor.sh`: Überwachung (Erreichbarkeit, Container, Speicher, Backup-Alter, Zertifikat) mit Push aufs Handy über ntfy, nur bei Zustandswechsel
+- `install-timers.sh`: systemd-Timer für tägliches Backup, Überwachung und optional DuckDNS
+- Schritt-für-Schritt-Anleitung vom Oracle-Konto bis zur laufenden App (DEPLOYMENT.md)
+- CI: Shellcheck, Betriebstests und verschlüsselter Wiederherstellungstest bei jedem Pull Request
+
 ## [0.9.0] – 2026-12-02 – Phase 9: Haushaltsbudget
 
 ### Hinzugefügt

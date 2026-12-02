@@ -12,6 +12,9 @@
 #  2. Datenbank als Administrator leer neu anlegen + Erweiterungen (PostGIS …)
 #  3. Daten als Anwendungsrolle einspielen (Erweiterungen aus dem Dump übersprungen)
 #  4. Hochgeladene Dateien ersetzen
+# Verschlüsselte Backups (*.age): geheimen Schlüssel angeben, z. B.
+#   BACKUP_AGE_IDENTITY=~/saanmi-backup-key.txt ./infrastructure/scripts/restore.sh <Verzeichnis>
+# Entschlüsselt wird in ein temporäres Verzeichnis (nur für dich lesbar), das danach gelöscht wird.
 # Details: docs/BACKUP.md
 # =====================================================================
 set -euo pipefail
@@ -26,6 +29,19 @@ log() { echo "[$(date '+%F %T')] $*"; }
 log "Prüfe Prüfsummen …"
 ( cd "$SRC" && sha256sum --check --quiet SHA256SUMS ) || {
   echo "Prüfsummen stimmen NICHT – Backup beschädigt, Abbruch." >&2; exit 1; }
+
+PLAIN=""
+cleanup_plain() { [[ -n "$PLAIN" ]] && rm -rf "$PLAIN"; return 0; }
+if [[ -f "$SRC/db.dump.age" ]]; then
+  : "${BACKUP_AGE_IDENTITY:?Backup ist verschlüsselt – BACKUP_AGE_IDENTITY (Datei mit dem geheimen Schlüssel) angeben}"
+  command -v age >/dev/null || { echo "Programm 'age' fehlt (sudo apt install age)" >&2; exit 1; }
+  PLAIN="$(umask 077 && mktemp -d)"
+  trap cleanup_plain EXIT
+  log "Entschlüssele …"
+  age -d -i "$BACKUP_AGE_IDENTITY" -o "$PLAIN/db.dump" "$SRC/db.dump.age"
+  age -d -i "$BACKUP_AGE_IDENTITY" -o "$PLAIN/uploads.tar.gz" "$SRC/uploads.tar.gz.age"
+  SRC="$PLAIN"
+fi
 
 if [[ "${SAANMI_RESTORE_YES:-0}" != "1" ]]; then
   read -r -p "Aktuelle Daten werden ersetzt. Fortfahren? (ja/nein) " answer
@@ -54,7 +70,7 @@ EOSQL
 # Inhaltsverzeichnis des Dumps ohne Erweiterungen (legt Schritt 2 an) und ohne die
 # PostGIS-Referenztabelle spatial_ref_sys (wird von der Erweiterung selbst befüllt)
 LIST="$(mktemp)"
-trap 'rm -f "$LIST"' EXIT
+trap 'rm -f "$LIST"; cleanup_plain' EXIT
 
 case "$MODE" in
   compose)

@@ -8,6 +8,12 @@
 #   SHA256SUMS       – Prüfsummen zur Kontrolle bei der Wiederherstellung
 # und löscht Backups, die älter als BACKUP_RETENTION_DAYS sind.
 #
+# Verschlüsselung (empfohlen, ab 0.10.0): Ist BACKUP_AGE_RECIPIENT gesetzt (öffentlicher
+# age-Schlüssel „age1…“), entstehen stattdessen db.dump.age und uploads.tar.gz.age.
+# Die Daten werden direkt beim Schreiben verschlüsselt – unverschlüsselt liegen sie nie
+# auf der Platte. Der GEHEIME Schlüssel gehört NICHT auf den Server (Passwortmanager),
+# er wird nur zur Wiederherstellung gebraucht.
+#
 # Aufruf auf dem Server (im Projektverzeichnis):
 #   ./infrastructure/scripts/backup.sh
 #
@@ -24,7 +30,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 if [[ -f "$PROJECT_DIR/.env" && "${SAANMI_BACKUP_MODE:-compose}" == "compose" ]]; then
-  set -a; source "$PROJECT_DIR/.env"; set +a
+  set -a
+  # shellcheck disable=SC1091
+  source "$PROJECT_DIR/.env"
+  set +a
 fi
 
 MODE="${SAANMI_BACKUP_MODE:-compose}"
@@ -39,6 +48,18 @@ if ! [[ "$RETENTION_DAYS" =~ ^[0-9]+$ ]] || (( RETENTION_DAYS < 1 )); then
   echo "BACKUP_RETENTION_DAYS muss eine Zahl >= 1 sein" >&2; exit 1
 fi
 
+RECIPIENT="${BACKUP_AGE_RECIPIENT:-}"
+EXT=""
+if [[ -n "$RECIPIENT" ]]; then
+  [[ "$RECIPIENT" == age1* ]] || { echo "BACKUP_AGE_RECIPIENT muss ein öffentlicher age-Schlüssel (age1…) sein" >&2; exit 1; }
+  command -v age >/dev/null || { echo "Programm 'age' fehlt (sudo apt install age)" >&2; exit 1; }
+  EXT=".age"
+fi
+# Schreibt stdin in die Zieldatei – verschlüsselt, wenn ein Empfängerschlüssel gesetzt ist
+sink() {
+  if [[ -n "$RECIPIENT" ]]; then age -r "$RECIPIENT" -o "$1$EXT"; else cat > "$1"; fi
+}
+
 mkdir -p "$TARGET.partial"
 trap 'rm -rf "$TARGET.partial"' ERR
 
@@ -47,31 +68,33 @@ case "$MODE" in
   compose)
     docker compose --project-directory "$PROJECT_DIR" exec -T db \
       sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --compress=6' \
-      > "$TARGET.partial/db.dump"
+      | sink "$TARGET.partial/db.dump"
     ;;
   local)
     : "${BACKUP_DATABASE_URL:?BACKUP_DATABASE_URL fehlt (Modus local)}"
     pg_dump --dbname="$BACKUP_DATABASE_URL" --format=custom --compress=6 \
-      > "$TARGET.partial/db.dump"
+      | sink "$TARGET.partial/db.dump"
     ;;
   *) echo "Unbekannter Modus: $MODE" >&2; exit 1 ;;
 esac
-[[ -s "$TARGET.partial/db.dump" ]] || { echo "Datenbank-Dump ist leer" >&2; exit 1; }
+[[ -s "$TARGET.partial/db.dump$EXT" ]] || { echo "Datenbank-Dump ist leer" >&2; exit 1; }
 
 log "Sichere hochgeladene Dateien …"
 case "$MODE" in
   compose)
     docker compose --project-directory "$PROJECT_DIR" exec -T api \
-      tar -C /data -czf - uploads > "$TARGET.partial/uploads.tar.gz"
+      tar -C /data -czf - uploads | sink "$TARGET.partial/uploads.tar.gz"
     ;;
   local)
     : "${BACKUP_UPLOAD_DIR:?BACKUP_UPLOAD_DIR fehlt (Modus local)}"
-    tar -C "$(dirname "$BACKUP_UPLOAD_DIR")" -czf "$TARGET.partial/uploads.tar.gz" \
-      "$(basename "$BACKUP_UPLOAD_DIR")"
+    tar -C "$(dirname "$BACKUP_UPLOAD_DIR")" -czf - "$(basename "$BACKUP_UPLOAD_DIR")" \
+      | sink "$TARGET.partial/uploads.tar.gz"
     ;;
 esac
 
-( cd "$TARGET.partial" && sha256sum db.dump uploads.tar.gz > SHA256SUMS )
+( cd "$TARGET.partial" && sha256sum "db.dump$EXT" "uploads.tar.gz$EXT" > SHA256SUMS )
+[[ -n "$RECIPIENT" ]] && log "Verschlüsselt für ${RECIPIENT:0:12}…"
+
 mv "$TARGET.partial" "$TARGET"
 trap - ERR
 log "Backup fertig: $TARGET ($(du -sh "$TARGET" | cut -f1))"

@@ -19,8 +19,9 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 / 0.6.1 | ✅ abgeschlossen (PR #6) |
 | 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | ✅ abgeschlossen (PR #7) |
 | 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | ✅ abgeschlossen (PR #8) |
-| 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | **abgeschlossen, Merge ausstehend** |
-| 10 | Produktivbetrieb: Oracle-Server, Deployment, HTTPS, Backups, Monitoring, iOS- und Android-Builds | 1.0.0 | offen |
+| 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | ✅ abgeschlossen (PR #9) |
+| 10a | Betrieb vorbereitet: Server-Einrichtung, verschlüsselte Backups, Überwachung, Konfigurationsprüfung, Anleitung | 0.10.0 | **abgeschlossen, Merge ausstehend** |
+| 10b | Produktivbetrieb auf dem Oracle-Server (mit dir: Konto, Domain), Android-App als APK | 1.0.0 | offen – braucht deine Konten |
 
 ## In Phase 1 getroffene Entscheidungen
 
@@ -150,6 +151,18 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Diagramme ohne zusätzliche Bibliothek | Einfache Säulen und Balken genügen; weniger Abhängigkeiten auf Web, iOS und Android |
 | CSV statt Excel-Datei | Öffnet in Excel, LibreOffice und Numbers; kostenlos und ohne weitere Bibliothek |
 | Kontoanbindung (Online-Banking) bewusst nicht | Bräuchte kostenpflichtige Dienste oder Bankzugänge auf dem Server – widerspricht „kostenlos“ und dem Schutzbedarf |
+
+## In Phase 10a getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Phase 10 in zwei Schritte geteilt | Alles, was ohne deine Konten geht, ist fertig und getestet; der Start auf dem Server braucht dich (Oracle, DuckDNS) |
+| Backups mit age verschlüsselt, geheimer Schlüssel nur im Passwortmanager | Backups enthalten Finanz-, Dokument- und Standortdaten; Kopien außerhalb des Servers werden dadurch unbedenklich |
+| Firewall bei Oracle über `/etc/iptables/rules.v4` statt UFW | Oracle-Ubuntu-Images blockieren alles außer SSH per iptables; UFW wirkt dort laut Oracle nicht |
+| Überwachung mit ntfy statt E-Mail | Kostenlos, ohne Konto, Push aufs Handy (Android und iPhone); kein Mailserver nötig |
+| Meldung nur bei Zustandswechsel | Keine Dauermeldungen bei einem länger bestehenden Problem; Entwarnung, wenn es wieder läuft |
+| systemd-Timer statt cron | Verpasste Läufe (Server war aus) werden nachgeholt; Protokolle im Journal |
+| Keine „Beschäftigungsprogramme“ gegen Oracles Leerlauf-Regel | Künstliche Last wäre ein Umgehen der Regeln; stattdessen Überwachung, Neustart in der Konsole und verschlüsselte Backups für den Notfall |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 

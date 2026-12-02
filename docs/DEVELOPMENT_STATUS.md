@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.9.0 · **Phase:** 9 (Haushaltsbudget) · **Stand:** 02.12.2026
+**Version:** 0.10.0 · **Phase:** 10a (Betrieb vorbereitet) · **Stand:** 02.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -15,8 +15,9 @@
 | 6.1 – kostenlose iPhone-Lösung | ✅ freigegeben (PR #6) |
 | 7 – Urlaub, Dokumente, Galerie | ✅ freigegeben (PR #7) |
 | 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ✅ freigegeben (PR #8) |
-| 9 – Haushaltsbudget | ✅ umgesetzt und lokal getestet, Branch `phase-9/haushaltsbudget`, Merge ausstehend |
-| 10 – Produktivbetrieb | ▶ als Nächstes – braucht deine Freigabe (Oracle-Konto, Server) |
+| 9 – Haushaltsbudget | ✅ freigegeben (PR #9) |
+| 10a – Betrieb vorbereitet | ✅ umgesetzt und getestet, Branch `phase-10/produktivbetrieb`, Merge ausstehend |
+| 10b – Start auf dem Server, Android-APK | ▶ braucht deine Konten (Oracle, DuckDNS) |
 
 ## Phase 6: umgesetzte Komponenten
 
@@ -31,6 +32,16 @@
 | Geräte | iOS/Android: Hintergrundortung + Geofencing des Betriebssystems, Offline-Warteschlange in einer Datei; Browser: nur bei geöffneter App |
 | Daten | nur letzter Standort; Verlauf optional mit Frist; alles löschbar inkl. abgeleiteter Meldungen; Worker zieht Fristen nach |
 | Qualität | ESLint eingeführt (0 Fehler) und in die CI aufgenommen |
+
+## Phase 10a: umgesetzte Komponenten
+
+| Bereich | Inhalt |
+|---|---|
+| Server | `server-setup.sh` (Updates, Docker, Firewall inkl. Oracle-iptables, fail2ban, SSH-Schlüssel, Swap), Probelauf |
+| Konfiguration | `init-env.sh` (Zufallswerte, Backup-Schlüsselpaar), `check-production.sh` |
+| Backups | Verschlüsselung mit age, `verify-backup.sh` (Probelauf), Kopie nach Hause ohne offene Ports |
+| Überwachung | `monitor.sh` mit ntfy-Push bei Zustandswechsel; systemd-Timer für Backup/Überwachung/DuckDNS |
+| Doku | Anleitung vom Oracle-Konto bis zur laufenden App |
 
 ## Phase 9: umgesetzte Komponenten
 
@@ -71,6 +82,19 @@
 | Sicherheit | CSP-Fehler behoben, der die Karte in Produktion blockiert hätte |
 
 ## Tatsächlich ausgeführte Tests (02.12.2026)
+
+**Stand 0.10.0:**
+
+| Test | Ergebnis |
+|---|---|
+| `shellcheck -x` aller Betriebsskripte | ✅ ohne Befund |
+| `test-backup-restore.sh` | ✅ unverschlüsselt wie bisher; **neu verschlüsselt**: kein Klartext im Backup, ohne/mit falschem Schlüssel abgelehnt, byte-identisch wiederhergestellt; Probelauf erkennt gute Backups und falsche Schlüssel; keine entschlüsselten Reste im Temp-Verzeichnis |
+| `test-ops.sh` | ✅ Oracle-iptables: 80/443 vor der REJECT-Regel, SSH unverändert, zweiter Lauf ändert nichts, `iptables-restore --test` akzeptiert die Datei; Probelauf auf Ubuntu 24.04 verändert nichts; Überwachung: alles ok → keine Meldung, Datenbankfehler einmal gemeldet, veraltetes Backup, Entwarnung, Ausfall; Produktions-Check lehnt unsichere Werte ab; `init-env` erzeugt passende Schlüssel und eine Konfiguration, die den Check besteht |
+| Überwachung gegen die echte API | ✅ gestoppte API → Meldung, laufende API → in Ordnung |
+| systemd-Timer | ✅ mit `systemd-analyze` geprüft (Units und Zeitpläne) |
+| **Nicht** getestet | Der echte Lauf auf einem Oracle-Server: Den gibt es noch nicht. Docker-Images ließen sich hier nicht laden (Registry gesperrt); der komplette Compose-Stack läuft wie bisher in der GitHub-CI |
+
+**Fehler, die die Tests in Phase 10a gefunden haben (behoben):** Testskript brach durch `pipefail` still ab (eigener Fehler im Test); mehrere Shellcheck-Hinweise.
 
 **Stand 0.9.0** (komplett neu ausgeführt):
 
