@@ -2,6 +2,7 @@ import { familyColor } from '@saanmi/design-system';
 import type {
   AppNotification,
   BoardPostOut,
+  BudgetSummary,
   CalendarOccurrence,
   Conversation,
   FamilyMemberLocation,
@@ -18,6 +19,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState, Icon } from '@/components/ui';
 import { dayKey, timeText, WEEKDAYS_SHORT, berlinParts } from '@/lib/berlin';
+import { formatEuro } from '@/budget/format';
 import { useConversationTitle } from '@/lib/chat';
 import { formatDateTime } from '@/lib/format';
 import { useFamily } from '@/lib/family';
@@ -38,6 +40,8 @@ export interface DashboardData {
   locations: FamilyMemberLocation[] | null;
   board: BoardPostOut[] | null;
   meals: MealPlanEntry[] | null;
+  /** Monatsübersicht des ersten Haushaltsbuchs; undefined-Name = kein Buch */
+  budget: { name: string | null; summary: BudgetSummary | null } | null;
 }
 
 function dayLabel(iso: string): string {
@@ -258,6 +262,28 @@ function MealsContent({ items }: { items: MealPlanEntry[] | null }) {
   );
 }
 
+function BudgetContent({ data }: { data: DashboardData['budget'] }) {
+  if (!data) return <Loading />;
+  if (!data.name || !data.summary) return <EmptyState icon="wallet-outline" text="Du bist in keinem Haushaltsbuch eingetragen." />;
+  const s = data.summary;
+  const warn = s.categories.filter((x) => x.percent !== null && x.percent >= 80);
+  return (
+    <Row label={`${data.name}: Ausgaben ${formatEuro(s.expense_cents)}`} onPress={() => router.push('/budget')}>
+      <View className="flex-1 gap-1">
+        <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{data.name} · diesen Monat</Text>
+        <Text className="text-sm text-light-text dark:text-dark-text">
+          Ausgaben {formatEuro(s.expense_cents)} · Saldo {formatEuro(s.balance_cents, { sign: true })}
+        </Text>
+        {warn.length ? (
+          <Text className="text-xs text-light-warning dark:text-dark-warning">
+            {warn.map((x) => `${x.name} ${x.percent} %`).join(' · ')}
+          </Text>
+        ) : null}
+      </View>
+    </Row>
+  );
+}
+
 /** Eine Dashboard-Kachel. Noch nicht gebaute Module zeigen ehrlich ihren Status. */
 export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) {
   const def = WIDGETS[id];
@@ -293,6 +319,9 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
       break;
     case 'meals':
       content = <MealsContent items={data.meals} />;
+      break;
+    case 'budget':
+      content = <BudgetContent data={data.budget} />;
       break;
     default:
       content = (

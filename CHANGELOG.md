@@ -6,6 +6,27 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.9.0] – 2026-12-02 – Phase 9: Haushaltsbudget
+
+### Hinzugefügt
+- **Haushaltsbücher** (z. B. „Familienhaushalt“, „Mein Konto“) mit eigener Mitgliederliste und Rollen **Ansehen / Buchen / Verwalten**; Standardkategorien für Ausgaben und Einnahmen, eigene Kategorien mit Farbe
+- **Einnahmen und Ausgaben erfassen**, ändern, löschen; Suche in Notizen
+- **Monatsübersicht:** Einnahmen, Ausgaben, Saldo, Ausgaben je Kategorie; **Verlaufsdiagramm** über 6 Monate
+- **Budgetgrenzen** je Kategorie und Monat mit Ampel (ab 80 % gelb, über 100 % rot) und Meldung bei 80 % und 100 % – **ohne Beträge**
+- **Gemeinsame Kosten:** wer hat bezahlt, auf wen wird aufgeteilt (auf den Cent genau), „X schuldet Y …“ mit Ausgleich per Knopfdruck
+- **Daueraufträge** (Miete, Gehalt, Kindergeld …), auch „am Monatsende“; fällige Monate werden sofort bzw. vom Worker gebucht
+- **CSV-Export** je Monat oder Jahr für Excel/LibreOffice/Numbers
+- Dashboard-Kachel „Haushaltsbudget“, Benachrichtigungseinstellung „Budgetgrenzen“
+- Datenbankmigration `0009_budget`
+
+### Sicherheit
+- Finanzdaten nur für eingetragene Mitglieder – **auch Administratoren sehen fremde Bücher nicht**; zusätzlich gilt das individuelle Bereichsrecht „Budget“
+- Sicherheitsprotokoll für Anlegen, Mitgliederänderungen, Löschen und jeden Export; CSV gegen Formel-Einschleusung geschützt
+
+### Behoben
+- Beträge mit Tausenderpunkt ohne Komma („3.200“) wurden als ungültig abgelehnt (betraf auch Wunschlisten-Preise; im Browser-Test entdeckt)
+- Bedienungshilfen: gleichlautende Auswahlfelder (z. B. „Bezahlt von Andreas“ / „Aufteilen auf Andreas“) sind für Screenreader jetzt unterscheidbar
+
 ## [0.8.0] – 2026-12-02 – Phase 8: Wunschlisten, Essensplan, Pinnwand
 
 ### Hinzugefügt

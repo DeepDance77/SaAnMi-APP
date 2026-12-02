@@ -176,16 +176,19 @@ export function Chip({
   label,
   selected,
   onPress,
+  a11yLabel,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Eindeutige Beschriftung für Screenreader, wenn derselbe Text mehrfach vorkommt */
+  a11yLabel?: string;
 }) {
   return (
     <Pressable
       accessibilityRole="radio"
       aria-checked={selected}
-      accessibilityLabel={label}
+      accessibilityLabel={a11yLabel ?? label}
       onPress={onPress}
       className={`rounded-md px-3 py-2 ${
         selected

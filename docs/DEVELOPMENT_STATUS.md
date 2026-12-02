@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.8.0 · **Phase:** 8 (Wunschlisten, Essensplan, Pinnwand) · **Stand:** 02.12.2026
+**Version:** 0.9.0 · **Phase:** 9 (Haushaltsbudget) · **Stand:** 02.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -14,9 +14,9 @@
 | 6 – Family Locator | ✅ freigegeben (PR #6, zusammen mit 0.6.1) |
 | 6.1 – kostenlose iPhone-Lösung | ✅ freigegeben (PR #6) |
 | 7 – Urlaub, Dokumente, Galerie | ✅ freigegeben (PR #7) |
-| 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ✅ umgesetzt und lokal getestet, Branch `phase-8/wunschlisten-rezepte-pinnwand`, Merge ausstehend |
-| 9 – Haushaltsbudget | ▶ als Nächstes |
-| 10 | offen |
+| 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ✅ freigegeben (PR #8) |
+| 9 – Haushaltsbudget | ✅ umgesetzt und lokal getestet, Branch `phase-9/haushaltsbudget`, Merge ausstehend |
+| 10 – Produktivbetrieb | ▶ als Nächstes – braucht deine Freigabe (Oracle-Konto, Server) |
 
 ## Phase 6: umgesetzte Komponenten
 
@@ -31,6 +31,16 @@
 | Geräte | iOS/Android: Hintergrundortung + Geofencing des Betriebssystems, Offline-Warteschlange in einer Datei; Browser: nur bei geöffneter App |
 | Daten | nur letzter Standort; Verlauf optional mit Frist; alles löschbar inkl. abgeleiteter Meldungen; Worker zieht Fristen nach |
 | Qualität | ESLint eingeführt (0 Fehler) und in die CI aufgenommen |
+
+## Phase 9: umgesetzte Komponenten
+
+| Bereich | Inhalt |
+|---|---|
+| Haushaltsbücher | mehrere Bücher, eigene Mitglieder mit Rollen Ansehen/Buchen/Verwalten, Standard- und eigene Kategorien |
+| Buchungen | Einnahmen, Ausgaben, Ausgleich; Kategorie, Datum, Notiz, Zahler, Aufteilung |
+| Auswertungen | Monatsübersicht, Kategorien mit Grenzen (Ampel), Verlauf 6 Monate, Salden und Ausgleichsvorschläge, CSV-Export |
+| Automatik | Daueraufträge (Worker, mit Nachholen), Grenzwarnungen 80/100 % ohne Beträge |
+| Schutz | Mitgliedschaft + Bereichsrecht, Admins ohne Sonderzugriff, Protokoll für Mitglieder/Löschen/Export |
 
 ## Phase 8: umgesetzte Komponenten
 
@@ -62,7 +72,20 @@
 
 ## Tatsächlich ausgeführte Tests (02.12.2026)
 
-**Stand 0.8.0** (komplett neu ausgeführt):
+**Stand 0.9.0** (komplett neu ausgeführt):
+
+| Test | Ergebnis |
+|---|---|
+| Backend `ruff` + `pytest` | ✅ **161 von 161**. Neu: 9 Phase-9-Tests (Aufteilung auf den Cent, Salden, Ausgleichsvorschläge; Monate und Stichtage inkl. Schaltjahr; Admin ohne Mitgliedschaft bekommt überall 404, Rollen Ansehen/Buchen/Verwalten, Entzug wirkt sofort, Protokoll; Kind braucht Bereichsrecht UND Mitgliedschaft; Monatsübersicht, Kategorien, Verlauf, ungültige Beträge; gemeinsame Kosten und Ausgleich; Grenzwarnung je Schwelle einmal, ohne Beträge, nicht für Vormonate; Daueraufträge mit Nachholen, keine Doppelbuchung, Monatsende im Februar; CSV-Export mit BOM, deutschem Format, Formelschutz und Protokoll) |
+| Migration `0009_budget` | ✅ hoch, runter, hoch; `alembic check` ohne Abweichungen |
+| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler (4 Warnungen wie bisher), **71 von 71** (neu: Euro-Format mit Minuszeichen, Monate über Jahresgrenzen, Ampel und Balken, Aufteilung wie im Backend, Kachel-Rechte; Tausenderpunkt „3.200“) |
+| **Browser-E2E Phase 9** (Andreas Desktop, Sabrina und Mia Handy) | ✅ **10 von 10**: privates Buch für Admin unsichtbar (404); Buch mit Rollen und Grenze; Einnahme 3.200 € und geteilte Ausgabe mit Anteilsvorschau; Sabrinas Buchung erscheint live bei Andreas (Saldo, 90 %); Warnung ohne Beträge, Mia nur lesend; Ausgleich; Dauerauftrag sofort gebucht; CSV-Download geprüft; Dashboard-Kachel; Zugriff entziehen wirkt sofort |
+| **Browser-E2E Regression** | ✅ Phase 2: 11/11, 3: 8/8, 4: 11/11, 5: 10/10, 6: 12/12, 0.6.1: 8/8, 7: 11/11, 8: 12/12 |
+| CI-Systemtest | Ergänzt um Haushaltsbuch, Buchung, Monatsübersicht und CSV-Export über Caddy (Befehle lokal gegen die API geprüft); läuft in GitHub Actions mit dem Pull Request |
+
+**Fehler, die die Tests in Phase 9 gefunden haben (behoben):** „3.200“ wurde als ungültiger Betrag abgelehnt (Browser-Test; betraf auch Wunschlisten aus Phase 8). Die neue Migration hätte die CI-Stilprüfung nicht bestanden (lokal mit denselben Befehlen wie die CI entdeckt).
+
+**Stand 0.8.0:**
 
 | Test | Ergebnis |
 |---|---|

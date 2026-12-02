@@ -22,6 +22,11 @@ test('Preise deutsch anzeigen und eingeben', () => {
   expect(parsePrice('29.99')).toBe(2999);
   expect(parsePrice(' 29 € ')).toBe(2900);
   expect(parsePrice('1.299,50')).toBe(129950);
+  // Tausenderpunkt ohne Komma (im Browser-Test von Phase 9 gefunden)
+  expect(parsePrice('3.200')).toBe(320000);
+  expect(parsePrice('1.000.000')).toBe(100000000);
+  expect(parsePrice('3.20')).toBe(320); // zwei Nachkommastellen = Dezimalpunkt
+  expect(parsePrice('3.2000')).toBeUndefined();
   expect(parsePrice('')).toBeNull();
   expect(parsePrice('zwölf')).toBeUndefined();
   expect(parsePrice('1,999')).toBeUndefined();

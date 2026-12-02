@@ -34,6 +34,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   locator: { id: 'locator', title: 'Familienkarte', icon: 'map', area: 'locator', availableFrom: null },
   board: { id: 'board', title: 'Pinnwand', icon: 'clipboard', area: 'board', availableFrom: null },
   meals: { id: 'meals', title: 'Essensplan', icon: 'restaurant', area: 'meals', availableFrom: null },
+  budget: { id: 'budget', title: 'Haushaltsbudget', icon: 'wallet', area: 'budget', availableFrom: null },
 };
 
 /** Standardauswahl, solange der Benutzer nichts angepasst hat. */

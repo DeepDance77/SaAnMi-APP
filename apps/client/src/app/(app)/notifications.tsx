@@ -46,6 +46,8 @@ export default function NotificationsScreen() {
       router.push({ pathname: '/gallery/[id]', params: { id: n.data.album_id } });
     } else if (n.data.kind === 'board' && n.data.post_id) {
       router.push({ pathname: '/board/[id]', params: { id: n.data.post_id } });
+    } else if (n.data.kind === 'budget') {
+      router.push('/budget');
     } else if (n.data.kind === 'locator') {
       router.push('/locator');
     } else if (n.data.kind === 'task' && n.data.task_id) {

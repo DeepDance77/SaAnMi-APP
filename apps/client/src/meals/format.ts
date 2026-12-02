@@ -14,12 +14,17 @@ export function formatPrice(cents: number | null | undefined): string {
   return `${euros.toLocaleString('de-DE')},${pad2(rest)} €`;
 }
 
-/** "29,99" / "29.99" / "29" / "1.299,50 €" -> Cent; "" -> null; ungültig -> undefined */
+/** "29,99" / "29.99" / "29" / "3.200" / "1.299,50 €" -> Cent; "" -> null; ungültig -> undefined */
 export function parsePrice(text: string): number | null | undefined {
   let t = text.replace(/€/g, '').replace(/\s/g, '');
   if (!t) return null;
-  // Tausenderpunkte vor einem Dezimalkomma entfernen
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  if (t.includes(',')) {
+    // Deutsch: Tausenderpunkte vor einem Dezimalkomma entfernen („1.299,50“)
+    t = t.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(t)) {
+    // „3.200“ / „1.000.000“: Punkt mit genau drei Ziffern danach = Tausenderpunkt
+    t = t.replace(/\./g, '');
+  }
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return undefined;
   return Math.round(Number(t) * 100);
 }

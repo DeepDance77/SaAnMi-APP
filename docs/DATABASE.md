@@ -42,9 +42,10 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0005_locator` | Phase 6: Family Locator (9 Tabellen, PostGIS-Spalten mit GiST-Index) |
 | `0007_trips_docs_gallery` | Phase 7: Urlaubsplaner, Dokumente, Galerie (12 Tabellen) |
 | `0008_wishlists_meals_board` | Phase 8: Wunschlisten, Rezepte und Essensplan, Familien-Pinnwand (9 Tabellen) |
+| `0009_budget` | Phase 9: Haushaltsbudget (7 Tabellen) |
 | `0006_webpush_shortcuts` | 0.6.1: `devices.push_token` bis 1000 Zeichen und `devices.web_push_keys` (JSONB) für Web-Push; `family_place_members.shortcut_token_hash` (eindeutig, SHA-256), `shortcut_created_at`, `shortcut_last_used_at` für iPhone-Kurzbefehle. Hinweis: Das Zurückrollen kürzt `push_token` wieder auf 255 Zeichen und scheitert, solange lange Web-Push-Endpunkte gespeichert sind. |
 
-## Aktuelles Schema (Stand Phase 8)
+## Aktuelles Schema (Stand Phase 9)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -153,6 +154,20 @@ Beim Löschen eines Urlaubs bleiben verknüpfte Dokumente und Alben erhalten (`t
 
 Löscht man eine Wunschliste, ein Rezept oder einen Beitrag, werden Unterelemente und Bilddateien mit entfernt. Reservierungen verweisen per `SET NULL` auf die Person, damit ein deaktiviertes Konto keine Daten blockiert.
 
+**Haushaltsbudget (Phase 9).** Beträge immer als ganze Cent (`integer`, keine Rundungsfehler).
+
+| Tabelle | Inhalt |
+|---|---|
+| `budget_books` | Haushaltsbuch: `name`, `created_by` |
+| `budget_members` | (book_id, user_id) mit `role` viewer/editor/owner. **Nur wer hier steht, sieht das Buch** – unabhängig von der Rolle in der Familie |
+| `budget_categories` | `kind` income/expense, `name` (eindeutig je Buch und Art), `color`, `monthly_limit_cents` (Budgetgrenze, nur Ausgaben), `position`, `archived` |
+| `budget_entries` | `kind` income/expense/settlement, `amount_cents` (> 0), `category_id` (beim Löschen der Kategorie leer), `booked_on`, `note`, `paid_by`, `recurring_id`, `created_by` |
+| `budget_entry_shares` | Gemeinsame Kosten: auf wen die Buchung gleichmäßig verteilt wird; beim Ausgleich genau die empfangende Person |
+| `budget_recurring` | Dauerauftrag: `kind`, `amount_cents`, `category_id`, `note`, `paid_by`, `day_of_month` (31 = Monatsende), `start_on`, `end_on`, `last_booked_month`, `active` |
+| `budget_limit_alerts` | Bereits gesendete Grenzwarnungen je (Kategorie, Monat, Schwelle 80/100) – keine Doppelmeldungen |
+
+Löscht man ein Buch, verschwinden alle Kategorien, Buchungen und Daueraufträge mit (der Vorgang steht im Sicherheitsprotokoll).
+
 ### Rollen-Standardrechte
 
 | Bereich | Erwachsener | Kind | Gast |
@@ -169,8 +184,4 @@ Löscht man eine Wunschliste, ein Rezept oder einen Beitrag, werden Unterelement
 
 Administratoren haben immer alle Rechte. Die Werte stehen in `apps/api/app/modules/users/permissions.py` und lassen sich pro Person in der App anpassen.
 
-## Geplantes Datenmodell (Überblick)
-
-Die Tabellen werden in der jeweiligen Phase angelegt und hier dann genau beschrieben.
-
-**Phase 8–9** – `wishlists`, `wishlist_items`, `recipes`, `recipe_ingredients`, `meal_plans`, `board_posts`, `board_comments`, `budget_categories`, `budget_entries`, `budget_limits`
+Für das Haushaltsbudget reicht das Bereichsrecht allein nicht: Zusätzlich muss man im jeweiligen Haushaltsbuch eingetragen sein (siehe oben).

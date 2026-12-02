@@ -289,6 +289,27 @@ Recht: Bereich `board` (Kinder: lesen und schreiben; Gäste: lesen). Eigene Beit
 | `POST /board/{id}/comments`, `DELETE /board/comments/{id}` | Kommentare; der Autor des Beitrags wird benachrichtigt |
 | `GET /board/{id}/image`, `/thumb` | Bild (WebP ohne Metadaten) |
 
+### Haushaltsbudget `/budget` (Phase 9)
+
+**Zwei Prüfungen, beide müssen passen:** das Bereichsrecht `budget` (Aktion `read`/`create`/`update`/`delete`) **und** die Mitgliedschaft im Buch mit ausreichender Rolle (`viewer` < `editor` < `owner`). Nicht-Mitglieder erhalten 404 – auch Administratoren. Beträge in Cent (`amount_cents`), Daten als `YYYY-MM-DD`, Monate als `YYYY-MM`.
+
+| Methode und Pfad | Rolle im Buch | Zweck |
+|---|---|---|
+| `GET /budget/books` | – | Eigene Bücher mit Mitgliedern (`has_access` = Person hat das Bereichsrecht) |
+| `POST /budget/books` | (Recht `create`) | `name`, `members` [{`user_id`, `role`}], `default_categories` (Standard: ja). Ersteller wird `owner` |
+| `GET/PATCH/DELETE /budget/books/{id}` | viewer / owner / owner | Name und Mitglieder ändern; mindestens eine Person bleibt `owner` |
+| `GET /budget/books/{id}/categories`, `POST …` | viewer / owner | Kategorien: `kind`, `name`, `color` (#RRGGBB), `monthly_limit_cents` (nur Ausgaben) |
+| `PATCH/DELETE /budget/categories/{id}` | owner | Ändern, archivieren, löschen (Buchungen bleiben ohne Kategorie) |
+| `GET /budget/books/{id}/entries?month=&category_id=&kind=&q=` | viewer | Buchungen eines Monats, neueste zuerst |
+| `POST /budget/books/{id}/entries` | editor | `kind` income/expense/settlement, `amount_cents`, `category_id`, `booked_on`, `note`, `paid_by`, `share_ids`. Ausgleich: `paid_by` zahlt an genau eine Person in `share_ids` |
+| `PATCH/DELETE /budget/entries/{id}` | editor | Ändern/Löschen |
+| `GET/POST /budget/books/{id}/recurring`, `PATCH/DELETE /budget/recurring/{id}` | viewer / editor | Daueraufträge (`day_of_month` 1–31, 31 = Monatsende). Bereits fällige Monate werden beim Anlegen sofort gebucht, danach vom Worker |
+| `GET /budget/books/{id}/summary?month=` | viewer | Einnahmen, Ausgaben, Saldo, Kategorien mit Grenze und Prozent, wer wie viel bezahlt hat, Salden der gemeinsamen Kosten (gesamt) und Ausgleichsvorschläge |
+| `GET /budget/books/{id}/trend?months=&end=` | viewer | Einnahmen/Ausgaben je Monat (1–24 Monate) |
+| `GET /budget/books/{id}/export.csv?year=&month=` | viewer | CSV für Excel (Semikolon, Dezimalkomma, UTF-8 mit BOM), Formel-Einschleusung entschärft, `Cache-Control: no-store`; jeder Export wird protokolliert |
+
+**Grenzwarnungen:** Bei 80 % und 100 % einer Monatsgrenze erhalten alle Mitglieder mit Leserecht je Schwelle einmal pro Monat eine Meldung (`budget_limit`, Einstellung `budget`). **Meldungen enthalten keine Beträge** (Sperrbildschirm). Nachträge für vergangene Monate lösen keine Meldung aus.
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -312,9 +333,4 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 | `{"type":"wishlist","wishlist_id"}` (ab Phase 8) | Alle, die die Liste sehen dürfen (bei Freigabeänderungen auch die bisherigen) |
 | `{"type":"meals"}` (ab Phase 8) | Alle mit Leserecht `meals` |
 | `{"type":"board","post_id"}` (ab Phase 8) | Alle mit Leserecht `board` |
-
-## Geplant
-
-| Phase | Bereich | Pfade (Entwurf) |
-|---|---|---|
-| 9 | Haushaltsbudget | `/budget` |
+| `{"type":"budget","book_id"}` (ab Phase 9) | Nur Mitglieder des Buchs (bei Mitgliederänderungen auch die bisherigen) |
