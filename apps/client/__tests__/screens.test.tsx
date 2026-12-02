@@ -24,6 +24,7 @@ jest.mock('@/lib/tokenStore', () => ({
 }));
 
 import { AuthProvider } from '@/auth/AuthContext';
+import { FamilyProvider } from '@/lib/family';
 import HomeScreen from '@/app/(app)/(tabs)/index';
 import LoginScreen from '@/app/login';
 
@@ -126,7 +127,9 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
   });
   await render(
     <AuthProvider>
-      <HomeScreen />
+      <FamilyProvider>
+        <HomeScreen />
+      </FamilyProvider>
     </AuthProvider>,
   );
   expect(await screen.findByText(/Mia!/)).toBeTruthy();
@@ -154,7 +157,9 @@ test('Startseite: gespeicherte Auswahl und Reihenfolge werden übernommen', asyn
   });
   await render(
     <AuthProvider>
-      <HomeScreen />
+      <FamilyProvider>
+        <HomeScreen />
+      </FamilyProvider>
     </AuthProvider>,
   );
   await screen.findByText(/Mia!/);

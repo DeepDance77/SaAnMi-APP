@@ -44,18 +44,18 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Start', headerTitle: 'SaAnMi APP', tabBarIcon: icon('home') }} />
       <Tabs.Screen
+        name="calendar"
+        options={{ title: 'Kalender', tabBarIcon: icon('calendar'), href: can('calendar', 'read') ? undefined : null }}
+      />
+      <Tabs.Screen
+        name="tasks"
+        options={{ title: 'Aufgaben', tabBarIcon: icon('checkbox'), href: can('tasks', 'read') ? undefined : null }}
+      />
+      <Tabs.Screen
         name="family"
         options={{ title: 'Familie', tabBarIcon: icon('people'), href: can('users', 'read') ? undefined : null }}
       />
       <Tabs.Screen name="settings" options={{ title: 'Einstellungen', tabBarIcon: icon('settings') }} />
-      <Tabs.Screen
-        name="admin"
-        options={{
-          title: 'Verwaltung',
-          tabBarIcon: icon('shield-checkmark'),
-          href: can('users', 'manage') ? undefined : null,
-        }}
-      />
     </Tabs>
   );
 }

@@ -1,30 +1,66 @@
 import { columnsFor } from '@saanmi/design-system';
-import type { UserPublic } from '@saanmi/shared-types';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import type { AppNotification, CalendarOccurrence, Task } from '@saanmi/shared-types';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from '@/components/Avatar';
-import { EmptyState, IconButton, Muted, Screen, Title } from '@/components/ui';
+import { EmptyState, Icon, IconButton, Muted, Screen, Title } from '@/components/ui';
+import type { DashboardData } from '@/dashboard/WidgetCard';
 import { WidgetCard } from '@/dashboard/WidgetCard';
 import { visibleWidgets } from '@/dashboard/widgets';
 import { api } from '@/lib/api';
 import { greeting, todayLabel } from '@/lib/format';
+import { useFamily } from '@/lib/family';
+import { useNotifications } from '@/lib/notifications';
+import { useThemeColors } from '@/theme/theme';
 
 /** Familien-Dashboard: persönliche Begrüßung und anpassbare Kacheln je Berechtigung. */
 export default function DashboardScreen() {
   const { user, can } = useAuth();
+  const { members } = useFamily();
+  const { unread, refresh } = useNotifications();
+  const { c } = useThemeColors();
   const { width } = useWindowDimensions();
-  const [family, setFamily] = useState<UserPublic[] | null>(null);
+  const [data, setData] = useState<Omit<DashboardData, 'family'>>({
+    upcoming: null,
+    myTasks: null,
+    dueSoon: null,
+    notifications: null,
+  });
+  const widgetsKey = (user?.settings.dashboard_widgets ?? []).join(',');
 
-  const canReadFamily = can('users', 'read');
-  useEffect(() => {
-    if (!canReadFamily) return;
-    api<UserPublic[]>('/users')
-      .then(setFamily)
-      .catch(() => setFamily([]));
-  }, [canReadFamily]);
+  const load = useCallback(() => {
+    if (!user) return;
+    const ids = visibleWidgets(user.settings.dashboard_widgets, can);
+    const now = new Date();
+    const set = <K extends keyof typeof data>(k: K) => (v: (typeof data)[K]) => setData((d) => ({ ...d, [k]: v }));
+    const empty = <T,>(): T[] => [];
+    if (ids.includes('calendar')) {
+      const end = new Date(now.getTime() + 14 * 86400000).toISOString();
+      api<CalendarOccurrence[]>(`/calendar/occurrences?start=${encodeURIComponent(now.toISOString())}&end=${encodeURIComponent(end)}`)
+        .then(set('upcoming'))
+        .catch(() => set('upcoming')(empty()));
+    }
+    if (ids.includes('tasks')) {
+      api<Task[]>('/tasks?status=open&mine=true').then(set('myTasks')).catch(() => set('myTasks')(empty()));
+    }
+    if (ids.includes('reminders')) {
+      const limit = now.getTime() + 7 * 86400000;
+      api<Task[]>('/tasks?status=open')
+        .then((t) => set('dueSoon')(t.filter((x) => x.due_at && new Date(x.due_at).getTime() <= limit)))
+        .catch(() => set('dueSoon')(empty()));
+    }
+    if (ids.includes('notifications')) {
+      api<AppNotification[]>('/notifications?unread_only=true&limit=10')
+        .then(set('notifications'))
+        .catch(() => set('notifications')(empty()));
+    }
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, widgetsKey, can, refresh]);
+  useFocusEffect(load);
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);
@@ -41,6 +77,19 @@ export default function DashboardScreen() {
           </Title>
           <Muted>{todayLabel()}</Muted>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={unread ? `Benachrichtigungen, ${unread} ungelesen` : 'Benachrichtigungen'}
+          onPress={() => router.push('/notifications')}
+          className="h-10 w-10 items-center justify-center"
+        >
+          <Icon name={unread ? 'notifications' : 'notifications-outline'} size={24} color={c.text} />
+          {unread ? (
+            <View testID="unread-badge" className="absolute right-0 top-0 min-w-5 items-center rounded-full bg-light-danger px-1 dark:bg-dark-danger">
+              <Text className="text-xs font-bold text-white">{unread > 99 ? '99+' : unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
         <IconButton icon="options" label="Startseite anpassen" onPress={() => router.push('/dashboard-edit')} />
       </View>
 
@@ -50,14 +99,11 @@ export default function DashboardScreen() {
         <View className="-m-2 flex-row flex-wrap">
           {widgets.map((id) => (
             <View key={id} style={{ width: basis }} className="p-2">
-              <WidgetCard id={id} family={family} />
+              <WidgetCard id={id} data={{ ...data, family: can('users', 'read') ? members : null }} />
             </View>
           ))}
         </View>
       )}
-      <Text className="text-center text-xs text-light-textMuted dark:text-dark-textMuted">
-        Die Inhalte der Kacheln werden mit den nächsten Phasen nach und nach freigeschaltet.
-      </Text>
     </Screen>
   );
 }

@@ -19,6 +19,7 @@ import {
 } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
+import { useNotifications } from '@/lib/notifications';
 
 const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Wie System' },
@@ -27,7 +28,8 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 ];
 
 export default function SettingsScreen() {
-  const { user, setUser, logout } = useAuth();
+  const { user, setUser, logout, can } = useAuth();
+  const { push, retryPush } = useNotifications();
   const [sessions, setSessions] = useState<SessionView[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,6 +72,15 @@ export default function SettingsScreen() {
       <Card>
         <ListItem icon="person-circle" title="Mein Profil" subtitle="Name, Profilbild, Passwort" onPress={() => router.push('/profile')} />
         <ListItem icon="grid" title="Startseite anpassen" subtitle="Kacheln und Reihenfolge" onPress={() => router.push('/dashboard-edit')} />
+        <ListItem icon="notifications" title="Benachrichtigungsverlauf" onPress={() => router.push('/notifications')} />
+        {can('users', 'manage') ? (
+          <ListItem
+            icon="shield-checkmark"
+            title="Benutzerverwaltung"
+            subtitle="Familienmitglieder, Rollen, Berechtigungen"
+            onPress={() => router.push('/admin/users')}
+          />
+        ) : null}
       </Card>
 
       <SectionTitle>Darstellung</SectionTitle>
@@ -98,7 +109,21 @@ export default function SettingsScreen() {
             onChange={(v) => patch({ notification_settings: { ...user.notification_settings, [key]: v } })}
           />
         ))}
-        <Muted>Push-Nachrichten werden ab Phase 4 verschickt. Die Auswahl gilt dann sofort.</Muted>
+        <Muted>Abgeschaltete Arten erscheinen weiterhin im Verlauf in der App, aber ohne Push.</Muted>
+      </Card>
+
+      <SectionTitle>Push auf diesem Gerät</SectionTitle>
+      <Card>
+        <Muted testID="push-status">
+          {push === null
+            ? 'Wird geprüft …'
+            : push.status === 'active'
+              ? 'Aktiv – dieses Gerät erhält Push-Nachrichten.'
+              : push.reason}
+        </Muted>
+        {push && (push.status === 'denied' || push.status === 'error') ? (
+          <Button label="Erneut versuchen" variant="secondary" onPress={retryPush} />
+        ) : null}
       </Card>
 
       <SectionTitle>Angemeldete Geräte</SectionTitle>

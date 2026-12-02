@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Image, Platform, Text, View } from 'react-native';
 
 import { apiBlob, getAccessToken, getApiBaseUrl } from '@/lib/api';
+import { useFamily } from '@/lib/family';
 
 function colorIndex(id: string): number {
   let h = 0;
@@ -18,6 +19,9 @@ function colorIndex(id: string): number {
  */
 export function Avatar({ user, size = 48 }: { user: UserPublic; size?: number }) {
   const [webUri, setWebUri] = useState<string | null>(null);
+  const { byId, colorOf } = useFamily();
+  // Gleiche Farbe wie im Kalender; außerhalb der Familienliste: aus der ID abgeleitet
+  const color = byId[user.id] ? colorOf(user.id) : memberColor(colorIndex(user.id));
   const path = `/users/${user.id}/avatar`;
 
   useEffect(() => {
@@ -60,7 +64,7 @@ export function Avatar({ user, size = 48 }: { user: UserPublic; size?: number })
   return (
     <View
       accessibilityLabel={label}
-      style={[style, { backgroundColor: memberColor(colorIndex(user.id)) }]}
+      style={[style, { backgroundColor: color }]}
       className="items-center justify-center"
     >
       <Text style={{ fontSize: size * 0.38 }} className="font-semibold text-white">

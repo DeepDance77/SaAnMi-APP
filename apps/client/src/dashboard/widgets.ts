@@ -19,17 +19,17 @@ export interface WidgetDef {
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
   family: { id: 'family', title: 'Familie', icon: 'people', area: 'users', availableFrom: null },
-  calendar: { id: 'calendar', title: 'Nächste Termine', icon: 'calendar', area: 'calendar', availableFrom: 4 },
-  tasks: { id: 'tasks', title: 'Aufgaben', icon: 'checkbox', area: 'tasks', availableFrom: 4 },
+  calendar: { id: 'calendar', title: 'Nächste Termine', icon: 'calendar', area: 'calendar', availableFrom: null },
+  tasks: { id: 'tasks', title: 'Meine Aufgaben', icon: 'checkbox', area: 'tasks', availableFrom: null },
   shopping: { id: 'shopping', title: 'Einkaufslisten', icon: 'cart', area: 'shopping', availableFrom: 5 },
   messages: { id: 'messages', title: 'Nachrichten', icon: 'chatbubbles', area: 'messages', availableFrom: 5 },
-  reminders: { id: 'reminders', title: 'Erinnerungen', icon: 'alarm', area: 'tasks', availableFrom: 4 },
+  reminders: { id: 'reminders', title: 'Bald fällig', icon: 'alarm', area: 'tasks', availableFrom: null },
   notifications: {
     id: 'notifications',
     title: 'Benachrichtigungen',
     icon: 'notifications',
     area: 'dashboard',
-    availableFrom: 4,
+    availableFrom: null,
   },
   locator: { id: 'locator', title: 'Familienkarte', icon: 'map', area: 'locator', availableFrom: 6 },
 };

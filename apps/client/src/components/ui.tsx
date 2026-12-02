@@ -50,8 +50,12 @@ export function Body({ children }: { children: ReactNode }) {
   return <Text className="text-base text-light-text dark:text-dark-text">{children}</Text>;
 }
 
-export function Muted({ children }: { children: ReactNode }) {
-  return <Text className="text-sm text-light-textMuted dark:text-dark-textMuted">{children}</Text>;
+export function Muted({ children, testID }: { children: ReactNode; testID?: string }) {
+  return (
+    <Text testID={testID} className="text-sm text-light-textMuted dark:text-dark-textMuted">
+      {children}
+    </Text>
+  );
 }
 
 type Variant = 'primary' | 'secondary' | 'danger';
