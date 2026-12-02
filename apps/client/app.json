@@ -2,7 +2,7 @@
   "expo": {
     "name": "SaAnMi APP",
     "slug": "saanmi-app",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "scheme": "saanmi",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -28,7 +28,16 @@
       "lang": "de"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SaAnMi APP benötigt Zugriff auf deine Fotos, damit du ein Profilbild auswählen kannst.",
+          "cameraPermission": "SaAnMi APP benötigt Zugriff auf die Kamera, damit du ein Profilbild aufnehmen kannst.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,0 +1,134 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+jest.mock('expo-router', () => ({
+  Link: ({ children }: { children: React.ReactNode }) => children,
+  Redirect: ({ href }: { href: string }) => {
+    const { Text } = require('react-native');
+    return <Text>{`redirect:${href}`}</Text>;
+  },
+  router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+}));
+
+const store: { token: string | null } = { token: null };
+jest.mock('@/lib/tokenStore', () => ({
+  tokenStore: {
+    getRefresh: async () => store.token,
+    setRefresh: async (t: string | null) => {
+      store.token = t;
+    },
+  },
+}));
+
+import { AuthProvider } from '@/auth/AuthContext';
+import HomeScreen from '@/app/(app)/index';
+import LoginScreen from '@/app/login';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const allNone = {
+  dashboard: ['read'],
+  calendar: ['read', 'create'],
+  shopping: ['read'],
+  messages: [],
+  trips: [],
+  tasks: [],
+  documents: [],
+  gallery: [],
+  wishlists: [],
+  meals: [],
+  board: [],
+  budget: [],
+  locator: ['read'],
+  users: ['read'],
+};
+
+const mia = {
+  id: 'u-mia',
+  username: 'mia',
+  first_name: 'Mia',
+  last_name: 'Muster',
+  display_name: 'Mia Muster',
+  role: 'child',
+  is_active: true,
+  has_avatar: false,
+  avatar_version: null,
+  email: 'mia@example.de',
+  settings: { theme: 'system' },
+  notification_settings: {},
+  permissions: allNone,
+  last_login_at: null,
+};
+
+beforeEach(() => {
+  store.token = null;
+});
+afterEach(() => jest.restoreAllMocks());
+
+test('Login: ohne Sitzung erscheint das Formular, leeres Absenden zeigt Hinweis', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(json({}, 401));
+  await render(
+    <AuthProvider>
+      <LoginScreen />
+    </AuthProvider>,
+  );
+  await fireEvent.press(await screen.findByRole('button', { name: 'Anmelden' }));
+  expect(screen.getByTestId('error-banner')).toHaveTextContent(/Benutzername bzw\. E-Mail/);
+});
+
+test('Login: falsches Passwort zeigt die Meldung des Servers', async () => {
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+    String(url).endsWith('/auth/login')
+      ? json({ detail: 'Benutzername/E-Mail oder Passwort ist falsch.' }, 401)
+      : json({}, 401),
+  );
+  await render(
+    <AuthProvider>
+      <LoginScreen />
+    </AuthProvider>,
+  );
+  await fireEvent.changeText(await screen.findByLabelText('Benutzername oder E-Mail'), 'mia');
+  await fireEvent.changeText(screen.getByLabelText('Passwort'), 'falsch-falsch');
+  await fireEvent.press(screen.getByRole('button', { name: 'Anmelden' }));
+  expect(await screen.findByTestId('error-banner')).toHaveTextContent(/Passwort ist falsch/);
+});
+
+test('Login: erfolgreiche Anmeldung leitet zur Startseite', async () => {
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+    String(url).endsWith('/auth/login')
+      ? json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R', user: mia })
+      : json({}, 401),
+  );
+  await render(
+    <AuthProvider>
+      <LoginScreen />
+    </AuthProvider>,
+  );
+  await fireEvent.changeText(await screen.findByLabelText('Benutzername oder E-Mail'), 'mia');
+  await fireEvent.changeText(screen.getByLabelText('Passwort'), 'Richtiges-Passwort-1');
+  await fireEvent.press(screen.getByRole('button', { name: 'Anmelden' }));
+  expect(await screen.findByText('redirect:/')).toBeTruthy();
+  expect(store.token).toBe('R');
+});
+
+test('Startseite: Begrüßung, nur erlaubte Module, keine Verwaltung für Kinder', async () => {
+  store.token = 'R';
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const u = String(url);
+    if (u.endsWith('/auth/refresh'))
+      return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: mia });
+    if (u.endsWith('/users')) return json([mia]);
+    return json({}, 404);
+  });
+  await render(
+    <AuthProvider>
+      <HomeScreen />
+    </AuthProvider>,
+  );
+  expect(await screen.findByText(/Mia!/)).toBeTruthy();
+  expect(screen.getByText('Familienkalender')).toBeTruthy();
+  expect(screen.getByText('SaAnMi Family Locator')).toBeTruthy();
+  expect(screen.queryByText('Haushaltsbudget')).toBeNull();
+  expect(screen.queryByText('Benutzerverwaltung')).toBeNull();
+  expect(screen.getByText('Mein Profil')).toBeTruthy();
+});
