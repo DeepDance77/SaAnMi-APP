@@ -586,3 +586,33 @@ def test_adresssuche_zwischengespeichert_und_fehlertolerant(client, make_user, l
     monkeypatch.setattr(router, "_geocode_http", broken)
     r = client.get(f"{URL}/geocode", headers=hp, params={"q": "Marienplatz"})
     assert r.status_code == 502 and "nicht erreichbar" in r.json()["detail"]
+
+
+def test_messungen_von_vor_der_freigabe_werden_nicht_uebernommen(client, make_user, login):
+    make_user("adult", "papa")
+    hp, _ = login("papa")
+    client.put(f"{URL}/settings", headers=hp, json={"sharing": "on"})
+    now = datetime.now(UTC)
+    res = send(
+        client,
+        hp,
+        pt(HOME, now - timedelta(minutes=30)),  # vor dem Einschalten gemessen
+        pt(HOME, now - timedelta(seconds=40)),  # zwischengespeicherte Messung: noch aktuell
+    )
+    assert res["rejected"] == [{"index": 0, "reason": "vor_freigabe"}], res
+    assert res["accepted"] == 1
+
+
+def test_pausieren_meldet_auch_bisherigen_betrachtern(client, make_user, login, enable):
+    papa = make_user("adult", "papa")
+    make_user("adult", "mama")
+    hp, _ = login("papa")
+    _, mama = login("mama")
+    enable(hp, papa)
+    send(client, hp, pt(HOME, datetime.now(UTC)))
+    with client.websocket_connect("/api/v1/ws") as ws:
+        ws.send_json({"type": "auth", "token": mama["access_token"]})
+        assert ws.receive_json()["type"] == "welcome"
+        client.put(f"{URL}/settings", headers=hp, json={"sharing": "paused"})
+        # Mama darf den Standort jetzt nicht mehr sehen, erfährt aber sofort davon
+        assert ws.receive_json() == {"type": "location", "user_id": str(papa.id)}

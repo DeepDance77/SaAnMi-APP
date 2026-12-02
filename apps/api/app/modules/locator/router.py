@@ -309,12 +309,11 @@ def _family_user(db: Session, current: CurrentUser, user_id: uuid.UUID) -> User:
     return u
 
 
-def _publish_location(db: Session, owner: User) -> None:
-    hub.publish(
-        owner.family_id,
-        {"type": "location", "user_id": str(owner.id)},
-        user_ids=service.viewers_of(db, owner, _now()),
-    )
+def _publish_location(db: Session, owner: User, before: set[uuid.UUID] | None = None) -> None:
+    """Meldet eine Änderung an alle, die den Standort jetzt sehen dürfen – und an alle, die ihn
+    vorher sehen durften (damit er dort sofort verschwindet). Das Ereignis enthält keinen Ort."""
+    targets = set(service.viewers_of(db, owner, _now())) | (before or set())
+    hub.publish(owner.family_id, {"type": "location", "user_id": str(owner.id)}, user_ids=targets)
 
 
 def _ensure_settings(db: Session, user: User) -> LocationSettings:
@@ -419,6 +418,7 @@ def update_my_settings(
     """Nur die Person selbst kann ihre Freigabe einschalten (keine heimliche Ortung)."""
     user = current.user
     now = _now()
+    viewers_before = set(service.viewers_of(db, user, now))
     s = _ensure_settings(db, user)
     before = service.effective_sharing(s, now)
     data = body.model_dump(exclude_unset=True)
@@ -482,7 +482,7 @@ def update_my_settings(
     if after != before:
         log_event(db, "location_sharing_changed", user_id=user.id, to=after)
     db.commit()
-    _publish_location(db, user)
+    _publish_location(db, user, viewers_before)
     return _settings_out(db, user, s)
 
 
@@ -509,6 +509,7 @@ def set_consent(
     target = _family_user(db, current, user_id)
     if target.role != Role.CHILD:
         raise HTTPException(422, detail="Eine Zustimmung ist nur für Kinderkonten nötig.")
+    viewers_before = set(service.viewers_of(db, target, _now()))
     s = _ensure_settings(db, target)
     if body.consent:
         s.guardian_consent_at, s.guardian_consent_by = _now(), current.id
@@ -524,7 +525,7 @@ def set_consent(
         consent=body.consent,
     )
     db.commit()
-    _publish_location(db, target)
+    _publish_location(db, target, viewers_before)
     return _settings_out(db, target, s)
 
 

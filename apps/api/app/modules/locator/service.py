@@ -30,6 +30,8 @@ HISTORY_MIN_INTERVAL = timedelta(seconds=60)
 HISTORY_MIN_DISTANCE_M = 50.0
 MAX_FUTURE = timedelta(minutes=2)
 MAX_AGE = timedelta(days=7)
+# Eine kurz vor dem Einschalten gemessene (zwischengespeicherte) Position gilt noch als aktuell
+PRE_SHARING_TOLERANCE = timedelta(minutes=2)
 
 
 # ---------------------------------------------------------------- Freigabe
@@ -376,7 +378,7 @@ def ingest(db: Session, user: User, points: list[Point], now: datetime) -> Inges
         if (
             settings is not None
             and settings.sharing_since
-            and p.recorded_at < settings.sharing_since
+            and p.recorded_at < settings.sharing_since - PRE_SHARING_TOLERANCE
         ):
             # Messungen von vor der Freigabe werden nicht übernommen
             res.rejected.append({"index": i, "reason": "vor_freigabe"})
