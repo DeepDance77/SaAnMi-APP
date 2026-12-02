@@ -1,0 +1,112 @@
+# Installation, Betrieb und Updates – SaAnMi APP
+
+> Der Produktivbetrieb ist **Phase 10**. Diese Anleitung beschreibt das vorbereitete Verfahren. Oracle-Cloud-Ressourcen werden erst nach deiner Freigabe angelegt.
+
+## 1. Lokale Entwicklung
+
+### Datenbank
+
+PostgreSQL 16 mit PostGIS installieren (Ubuntu: `sudo apt install postgresql-16 postgresql-16-postgis-3`). Dann als Administrator:
+
+```bash
+sudo -u postgres psql <<'SQL'
+CREATE ROLE saanmi LOGIN NOSUPERUSER PASSWORD 'saanmi';
+CREATE DATABASE saanmi OWNER saanmi;
+CREATE DATABASE saanmi_test OWNER saanmi;
+\c saanmi
+CREATE EXTENSION postgis; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext;
+\c saanmi_test
+CREATE EXTENSION postgis; CREATE EXTENSION pgcrypto; CREATE EXTENSION citext;
+SQL
+```
+
+Das Passwort `saanmi` ist nur für den eigenen Rechner gedacht.
+
+### Backend
+
+```bash
+cd apps/api
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+export SAANMI_ENV=development
+export DATABASE_URL=postgresql+psycopg://saanmi:saanmi@localhost:5432/saanmi
+alembic upgrade head
+uvicorn app.main:app --reload
+# → http://localhost:8000/api/v1/health und http://localhost:8000/api/v1/docs
+```
+
+### App
+
+```bash
+npm install                       # im Hauptverzeichnis (alle Workspaces)
+cd apps/client
+EXPO_PUBLIC_API_URL=http://localhost:8000/api npx expo start
+# w = Browser, i = iOS-Simulator (Mac), a = Android-Emulator, QR-Code = Expo Go
+```
+
+Für den Browser muss das Backend den Ursprung erlauben, z. B. `CORS_ORIGINS=http://localhost:8081`. Auf einem echten Smartphone statt `localhost` die IP-Adresse des Entwicklungsrechners eintragen.
+
+## 2. Produktivserver (Phase 10, vorbereitet)
+
+**Ziel:** Oracle Cloud Always Free, VM.Standard.A1.Flex, **2 OCPU / 12 GB RAM** (aktuelle Obergrenze des kostenlosen Kontingents, nicht überschreiten), Ubuntu 24.04 ARM64, Bootvolume 50 GB, Region Frankfurt, wenn sie als Heimatregion verfügbar ist.
+
+### 2.1 Server vorbereiten (einmalig)
+
+```bash
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y ca-certificates curl git ufw unattended-upgrades fail2ban
+# Docker (offizielles Repository, unterstützt arm64)
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo "deb [arch=arm64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu noble stable" \
+  | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+sudo usermod -aG docker $USER
+
+# Firewall: nur SSH, HTTP, HTTPS
+sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
+sudo ufw enable
+```
+
+Zusätzlich müssen in der Oracle Security List die Ports 80 und 443 (TCP) sowie 443 (UDP) für eingehenden Verkehr freigegeben sein.
+
+### 2.2 Anwendung installieren
+
+```bash
+sudo mkdir -p /srv/saanmi && sudo chown $USER /srv/saanmi
+git clone https://github.com/DeepDance77/SaAnMi-APP.git /srv/saanmi/app
+cd /srv/saanmi/app
+cp .env.example .env && chmod 600 .env
+nano .env       # ALLE CHANGE_ME-Werte ersetzen (openssl rand -hex 32)
+docker compose up -d --build
+docker compose ps                                   # alle Dienste "running/healthy"
+curl -s https://DEINE-DOMAIN/api/v1/health/ready    # {"status":"ok","database":"ok",…}
+```
+
+Weil das Repository privat ist, braucht der Server zum Klonen einen Zugang mit Leserechten. Empfohlen ist ein **Deploy Key** (SSH, nur lesend, nur für dieses Repository).
+
+### 2.3 Updates einspielen
+
+```bash
+cd /srv/saanmi/app
+./infrastructure/scripts/backup.sh      # immer zuerst sichern
+git pull
+docker compose up -d --build            # baut neu, Migrationen laufen beim Start
+docker compose ps && docker compose logs --tail=50 api
+```
+
+**Zurück zur Vorversion:** `git checkout <vorheriger-tag>` und `docker compose up -d --build`. Hat die neue Version das Datenbankschema geändert, vorher das Backup zurückspielen (siehe BACKUP.md).
+
+### 2.4 Nützliche Befehle
+
+| Zweck | Befehl |
+|---|---|
+| Status | `docker compose ps` |
+| Logs | `docker compose logs -f api` (oder `caddy`, `db`) |
+| Neustart | `docker compose restart api` |
+| Datenbank-Konsole | `docker compose exec db psql -U saanmi_admin -d saanmi` |
+| Alles stoppen | `docker compose down` (**ohne** `-v`, sonst werden die Daten gelöscht!) |
+
+## 3. Releases
+
+- Jede abgeschlossene Phase wird im `CHANGELOG.md` beschrieben und als Git-Tag `vX.Y.Z` mit GitHub-Release veröffentlicht.
+- Entwickelt wird auf Branches (`phase-N/...`, `fix/...`). Änderungen kommen per Pull Request nach `main`, wenn die automatischen Tests grün sind.

@@ -1,0 +1,115 @@
+# Architektur – SaAnMi APP
+
+## Gesamtbild
+
+```
+  Smartphone (iOS/Android-App)      Browser (PC, Laptop, Smartphone)
+              │                                  │
+              └──────────── HTTPS / WSS ─────────┘
+                                 │  Ports 80/443 (einzige offene Ports)
+                     ┌───────────▼────────────┐
+                     │ Caddy                  │  TLS (Let's Encrypt), Sicherheits-Header,
+                     │  /        → Web-App    │  liefert die Web-App aus
+                     │  /api/*   → Backend    │
+                     └───────────┬────────────┘
+                     Netz "frontend"
+                     ┌───────────▼────────────┐
+                     │ FastAPI (api)          │  REST /api/v1, WebSocket /api/v1/ws,
+                     │                        │  Rechteprüfung, Push-Versand (ab Phase 4)
+                     └───────────┬────────────┘
+                     Netz "backend" (intern, ohne Internet)
+                     ┌───────────▼────────────┐
+                     │ PostgreSQL 16 + PostGIS│  keine Ports nach außen
+                     └────────────────────────┘
+  Volumes: db-data, uploads, caddy-data (Zertifikate), caddy-config
+  Backups: infrastructure/scripts/backup.sh → /srv/saanmi/backups (Host)
+```
+
+Der Server läuft vollständig in der Oracle Cloud und ist unabhängig vom Heimnetz und vom Raspberry Pi. Im Heimrouter werden keine Ports freigegeben.
+
+## Eine Codebasis für drei Plattformen
+
+`apps/client` ist eine Expo-App. Expo Router bildet die Bildschirme aus `src/app/` ab, und daraus entstehen:
+
+- die **Web-App**: `expo export --platform web` erzeugt statische Dateien, die Caddy ausliefert
+- die **iOS- und Android-Apps** (Development Builds bzw. Store-Builds ab Phase 10)
+
+Gemeinsamer Code liegt in `packages/`:
+
+| Paket | Zweck |
+|---|---|
+| `shared-types` | Rollen, Rechte, Funktionsbereiche, API-Antworttypen |
+| `validation` | Eingabeprüfung für eine bessere Bedienung; die Prüfung im Backend bleibt maßgeblich |
+| `design-system` | Farb-Tokens (hell/dunkel), Mitgliedsfarben, Abstände; auch von Tailwind/NativeWind genutzt |
+
+Plattformspezifisches (z. B. Hintergrundortung) kommt in Dateien mit `.ios.tsx` / `.android.tsx` / `.web.tsx` oder in `Platform.OS`-Abfragen.
+
+## Backend-Aufbau (`apps/api/app`)
+
+```
+app/
+├── main.py           App-Fabrik, Middleware, Router-Registrierung
+├── core/             config (Umgebungsvariablen), security (Argon2id), middleware
+├── db/               base (Basisklasse, UUID- und Zeitstempel-Mixins), session
+├── models/           Datenmodelle (Phase 1: app_meta)
+├── api/              system-nahe Endpunkte: health, realtime (WebSocket)
+└── modules/          Fachmodule, ab Phase 2 je ein Paket:
+                      models.py, schemas.py, service.py, router.py
+```
+
+**Schichten in jedem Modul:** `router` (HTTP, Rechteprüfung) → `service` (Fachlogik, testbar ohne HTTP) → `models` (Datenbank). Die Pydantic-`schemas` legen fest, was hinein- und hinausgeht. Interne Felder wie Passwort-Hashes gelangen so nie in eine Antwort.
+
+## Berechtigungskonzept (Umsetzung Phase 2)
+
+- **Rolle** (Administrator, Erwachsener, Kind, Gast) bringt Standardrechte mit.
+- **Individuelle Rechte** je Benutzer und Funktionsbereich überschreiben die Standardrechte: Lesen, Erstellen, Bearbeiten, Löschen, Freigeben, Verwalten.
+- **Objektrechte**: Für private Dokumente, Standortfreigaben und Finanzdaten gelten zusätzlich Einzelfreigaben pro Objekt.
+- Jeder Endpunkt erklärt seine Anforderung, z. B. `Depends(require("calendar", "update"))`. Ohne diese Erklärung lässt ihn der automatische Test „jeder Endpunkt hat eine Rechteprüfung“ (ab Phase 2) durchfallen.
+- Das Frontend blendet nur aus. **Entscheidend ist immer das Backend.**
+
+## Echtzeit (WebSockets)
+
+`/api/v1/ws` ist in Phase 1 nur ein Grundgerüst (Ping/Pong). Ab Phase 2 kommen eine Anmeldung per Token beim Verbindungsaufbau und Kanäle pro Familie und Benutzer hinzu. Für folgende Ereignisse wird der Kanal genutzt:
+
+- Einkaufslisten-Änderungen und Chat-Nachrichten (Phase 5)
+- Standortaktualisierungen auf der Live-Karte (Phase 6)
+
+Ein Client bekommt nur Ereignisse, die er auch über die REST-API lesen dürfte.
+
+## Benachrichtigungssystem (ab Phase 4)
+
+```
+Ereignis (z. B. Termin, Ankunft) ─► notifications (Verlauf in der App)
+                                 └► notification_deliveries (pro Gerät)
+                                        └► Push-Worker → Expo Push Service → APNs/FCM
+                                               └► Quittung (receipt) → Status
+```
+
+Statuswerte: `queued` → `sent_to_provider` → `delivered_to_provider` / `failed`. Die App behauptet **nie**, dass eine Nachricht zugestellt wurde, wenn nur der Versand angestoßen wurde. Ein Deduplizierungsschlüssel pro Ereignis und Empfänger verhindert doppelte Meldungen.
+
+## SaAnMi Family Locator (Umsetzung Phase 6)
+
+**Im Gerät:**
+- `expo-location` + `expo-task-manager`: Standortaktualisierungen im Hintergrund, angepasst an die Bewegung (Distanzfilter, längere Intervalle im Stillstand)
+- Geofencing über das Betriebssystem (`startGeofencingAsync`), denn es ist energiesparend und weckt die App beim Betreten oder Verlassen
+- Offline-Warteschlange: Ereignisse werden mit dem Zeitstempel der Messung gespeichert und nachgereicht
+- **Sichtbarkeit:** Die Freigabe ist immer in der App erkennbar. Auf Android läuft ein Vordergrunddienst mit dauerhafter Benachrichtigung. Es gibt keine heimliche Ortung.
+
+**Im Server:** Der Server prüft jedes Geräteereignis selbst. Das ist die Grundlage für zuverlässige Meldungen:
+
+1. **Genauigkeitsfilter:** Messungen mit einer Ungenauigkeit über dem Ortsradius oder über einem Grenzwert werden verworfen
+2. **Sprungschutz:** Eine nötige Geschwindigkeit über 300 km/h zwischen zwei Messungen gilt als GPS-Sprung
+3. **Hysterese:** Eintritt erst innerhalb von *Radius*, Austritt erst außerhalb von *Radius + Puffer*
+4. **Zeitliche Stabilisierung:** Der neue Zustand muss für eine Mindestdauer bzw. mehrere Messungen bestehen bleiben
+5. **Zustandsmaschine** pro (Benutzer, Ort): `unknown` → `inside` / `outside`. Meldungen gibt es nur bei einem echten Zustandswechsel. Nach einer Verbindungsunterbrechung wird der Zustand neu bestimmt, ohne nachträgliche Falschmeldungen.
+6. **Deduplizierung** wie im Benachrichtigungssystem, dazu Ruhezeiten und Empfänger je Ort
+
+Entfernungen und Bereiche berechnet PostGIS (`geography`, `ST_DWithin`). Die Phase-1-Tests prüfen das bereits.
+
+**Ehrlichkeit:** Jede Position trägt Zeitstempel, Genauigkeit und Quelle. Veraltete Standorte werden gekennzeichnet. Ein simulierter Standort (Tests, Emulator) wird als solcher markiert und nie als echte GPS-Position angezeigt.
+
+**Karte:** MapLibre (Web: `maplibre-gl`, nativ: `@maplibre/maplibre-react-native`) mit OpenStreetMap-Kacheln von OpenFreeMap. Google Maps wird nicht benötigt.
+
+## Vorbereitung 5tratumOS
+
+Die Integration kommt später in ein eigenes Repository `SaAnMi-5tratumOS`. Vorbereitet ist sie über die versionierte REST-API (`/api/v1`). Eine Integration greift nur über die API zu, nicht direkt auf die Datenbank. Am Produktivsystem und an den Mining-Knoten wird nichts verändert.

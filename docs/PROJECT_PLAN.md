@@ -1,0 +1,47 @@
+# Projektplan – SaAnMi APP
+
+Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. Jede Phase endet mit dokumentiertem Abschluss und ausdrücklicher Freigabe, bevor die nächste beginnt.
+
+## Phasen
+
+| Phase | Inhalt | Version | Status |
+|---|---|---|---|
+| 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | **abgeschlossen, Freigabe ausstehend** |
+| 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | offen |
+| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | offen |
+| 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | offen |
+| 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | offen |
+| 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 | offen |
+| 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | offen |
+| 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | offen |
+| 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | offen |
+| 10 | Produktivbetrieb: Oracle-Server, Deployment, HTTPS, Backups, Monitoring, iOS- und Android-Builds | 1.0.0 | offen |
+
+## In Phase 1 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Repository unter **DeepDance77/SaAnMi-APP**, privat | Der Masterauftrag nennt DeepDance1977. Verbunden ist aber das Konto DeepDance77. Abweichung am 02.12.2026 von dir freigegeben. |
+| Eigenes PostgreSQL+PostGIS-Image (`infrastructure/database`) | Das verbreitete Image `postgis/postgis` gibt es nicht offiziell für ARM64. Das eigene Image basiert auf dem offiziellen multi-arch `postgres:16` plus Debian-Paket. |
+| Zwei Datenbankrollen (Admin und Anwendung) | Das Backend arbeitet ohne Superuser-Rechte. Das begrenzt den Schaden bei einer Sicherheitslücke. |
+| UUID-Primärschlüssel, Zeitstempel in UTC | Nicht erratbare IDs; die Anzeige in Europe/Berlin erfolgt in der App. |
+| Expo SDK 58, NativeWind 4.2 (stabile Version) | Aktuelle Versionen zum Projektstart. NativeWind 5 ist noch Release Candidate. |
+| npm-Workspaces als Monorepo-Werkzeug | Bei Node.js enthalten, keine Zusatzwerkzeuge nötig. |
+| Backend mit **einem** Uvicorn-Prozess | WebSocket-Verbindungen liegen im Speicher eines Prozesses. Für eine Familie reicht ein Prozess. Für mehrere Prozesse ist später PostgreSQL LISTEN/NOTIFY vorgesehen. |
+| App-Kennung `de.saanmi.app` (iOS und Android) | Platzhalter. Vor der ersten Store-Veröffentlichung änderbar, danach nicht mehr. |
+| Lizenz: privat, alle Rechte vorbehalten | Familienprojekt ohne Veröffentlichung. Jederzeit änderbar. |
+| GitHub Actions für automatische Tests | Für private Repositories im kostenlosen Kontingent (Standard-Runner). Es werden keine kostenpflichtigen Runner genutzt. |
+
+## Offene Entscheidungen (betreffen spätere Phasen)
+
+Diese Punkte brauchen deine Zustimmung, weil sie Kosten oder grundlegende Weichen betreffen. Zur Freigabe von Phase 1 musst du sie noch nicht entscheiden.
+
+1. **iOS und Apple Developer Program (99 USD pro Jahr)**
+   Ohne das kostenpflichtige Programm gibt es auf dem iPhone keine Push-Nachrichten. Außerdem laufen selbst signierte Apps nach 7 Tagen ab und müssen neu installiert werden, und der Betrieb ist auf eigene Geräte beschränkt. Ankunfts- und Abfahrtsmeldungen per Push auf iPhones (Phase 6) setzen das Programm deshalb praktisch voraus.
+   Die **Webanwendung** funktioniert unabhängig davon. Auf Android ist eine direkte Installation (APK) ohne Google-Konto und ohne Gebühr möglich. Für den Play Store fällt eine einmalige Gebühr an.
+   → Entscheidung spätestens vor Phase 4 (Push-Grundsystem).
+2. **Push-Dienst:** Vorgesehen ist der Expo Push Service. Er ist kostenlos und liefert über APNs (Apple) und FCM (Google) aus. Für FCM ist ein kostenloses Firebase-Projekt nötig.
+3. **Kartenkacheln (Phase 6):** Vorgesehen ist MapLibre mit **OpenFreeMap**: kostenlos, ohne API-Schlüssel, ohne Registrierung, auf OpenStreetMap-Basis. Die Kacheln von tile.openstreetmap.org scheiden für App-Nutzung wegen deren Nutzungsrichtlinie aus. Später ist Self-Hosting als Ausweichlösung möglich.
+4. **Kostenlose Subdomain (Phase 10):** zum Beispiel DuckDNS, mit Let's-Encrypt-Zertifikat über Caddy.
+5. **Oracle Cloud:** Das Always-Free-Kontingent für Ampere A1 liegt seit Mitte 2026 bei **2 OCPU und 12 GB RAM** insgesamt, zuvor waren es 4 OCPU und 24 GB. Die Zielkonfiguration im Masterauftrag passt genau dazu. Größer darf die VM nicht werden, sonst entstehen Kosten oder Oracle deaktiviert die Instanz.
+6. **Rechtliches bei Kinderkonten (Phase 6):** Die Standortfreigabe für Minderjährige braucht Zustimmungs- und Schutzfunktionen. Die rechtliche Prüfung kann ich nicht ersetzen.
