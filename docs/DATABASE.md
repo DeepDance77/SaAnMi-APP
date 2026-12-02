@@ -41,9 +41,10 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0004_shopping_messages` | Phase 5: Geschäfte, Einkaufslisten und -artikel, Gespräche, Mitglieder, Nachrichten, Anhänge |
 | `0005_locator` | Phase 6: Family Locator (9 Tabellen, PostGIS-Spalten mit GiST-Index) |
 | `0007_trips_docs_gallery` | Phase 7: Urlaubsplaner, Dokumente, Galerie (12 Tabellen) |
+| `0008_wishlists_meals_board` | Phase 8: Wunschlisten, Rezepte und Essensplan, Familien-Pinnwand (9 Tabellen) |
 | `0006_webpush_shortcuts` | 0.6.1: `devices.push_token` bis 1000 Zeichen und `devices.web_push_keys` (JSONB) für Web-Push; `family_place_members.shortcut_token_hash` (eindeutig, SHA-256), `shortcut_created_at`, `shortcut_last_used_at` für iPhone-Kurzbefehle. Hinweis: Das Zurückrollen kürzt `push_token` wieder auf 255 Zeichen und scheitert, solange lange Web-Push-Endpunkte gespeichert sind. |
 
-## Aktuelles Schema (Stand Phase 7)
+## Aktuelles Schema (Stand Phase 8)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -135,6 +136,22 @@ Beim Löschen eines Gesprächs oder einer Liste werden abhängige Zeilen mitgel�
 | `photo_comments` | `user_id`, `body` |
 
 Beim Löschen eines Urlaubs bleiben verknüpfte Dokumente und Alben erhalten (`trip_id` wird leer). Beim Löschen eines Albums werden Fotos, Kommentare und Dateien entfernt.
+
+**Wunschlisten, Rezepte und Essensplan, Pinnwand (Phase 8).**
+
+| Tabelle | Inhalt |
+|---|---|
+| `wishlists` | `owner_id`, `title`, `description`, `kind` (personal/shared), `visibility` (family/selected/private) |
+| `wishlist_shares` | Bei „selected“: wer die Liste sehen darf |
+| `wish_items` | `title`, `description`, `url`, `price_cents`, `priority` (1–3), `status` (open/done), `done_at`, `image_path`, `thumb_path`, `position`, `reserved_by`, `reserved_at`, `created_by` |
+| `recipes` | `title`, `description`, `instructions`, `servings` (1–100), `prep_minutes`, `source_url`, `image_path`, `thumb_path`, `created_by` |
+| `recipe_ingredients` | `name`, `amount` (Dezimal 10,3, leer = „nach Geschmack“), `unit`, `note`, `position` |
+| `recipe_favorites` | Persönliche Favoriten (recipe_id, user_id) |
+| `meal_plan_entries` | `day`, `slot` (breakfast/lunch/dinner/snack), `recipe_id` **oder** `title` (beim Löschen des Rezepts bleibt der Titel als Text), `servings`, `note`, `created_by` |
+| `board_posts` | `author_id`, `kind` (info/important/announcement), `title`, `body`, `pinned`, `expires_at`, `image_path`, `thumb_path` |
+| `board_comments` | `post_id`, `user_id`, `body` |
+
+Löscht man eine Wunschliste, ein Rezept oder einen Beitrag, werden Unterelemente und Bilddateien mit entfernt. Reservierungen verweisen per `SET NULL` auf die Person, damit ein deaktiviertes Konto keine Daten blockiert.
 
 ### Rollen-Standardrechte
 

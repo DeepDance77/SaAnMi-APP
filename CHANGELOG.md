@@ -6,6 +6,21 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.8.0] – 2026-12-02 – Phase 8: Wunschlisten, Essensplan, Pinnwand
+
+### Hinzugefügt
+- **Wunschlisten:** eigene Wunschlisten und gemeinsame Familienwünsche; Wünsche mit Link, Preis, Priorität und Bild (ohne Standortdaten); als erfüllt markieren; Sichtbarkeit Familie, ausgewählte Personen oder nur ich; **Reservieren mit Überraschungsschutz** – wer sich etwas wünscht, sieht nicht, ob schon reserviert wurde
+- **Rezepte:** Familienrezepte mit Zutaten (Menge, Einheit, Hinweis), Zubereitung, Foto, Originallink; Suche auch nach Zutaten; persönliche Favoriten; Portionen anpassen rechnet die Mengen um
+- **Essensplan:** Wochenansicht (Montag bis Sonntag) mit Frühstück, Mittag, Abend, Snack; Rezept oder freier Text („Pizza bestellen“)
+- **Zutaten auf die Einkaufsliste:** für ein Rezept oder die ganze geplante Woche, umgerechnet auf die Portionen, gleiche Zutaten zusammengefasst, mit Hinweis „für …“
+- **Familien-Pinnwand:** Info, Wichtig, Ankündigung; Bild; Ablaufzeit; Anheften (Verwaltung); Kommentare; Meldungen an die Familie („Wichtig: …“) und an den Autor bei Kommentaren; live
+- Dashboard-Kacheln „Pinnwand“ und „Essensplan“; Benachrichtigungseinstellung „Pinnwand“
+- Navigation: Pinnwand, Essensplan, Wunschlisten in der Seitenleiste und am Handy unter „Mehr“
+- Datenbankmigration `0008_wishlists_meals_board`
+
+### Behoben
+- **Abmeldung bei zwei offenen Browser-Tabs:** Erneuerten zwei Tabs gleichzeitig ihre Sitzung, hielt der Server das für Token-Diebstahl und meldete überall ab (Fehler seit Phase 2, im Browser-Test entdeckt). Jetzt gibt es dafür 30 Sekunden Kulanz, nur im Browser und ohne neues Refresh-Token
+
 ## [0.7.0] – 2026-12-02 – Phase 7: Urlaub, Dokumente, Galerie
 
 ### Hinzugefügt

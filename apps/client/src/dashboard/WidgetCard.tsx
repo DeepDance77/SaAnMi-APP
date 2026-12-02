@@ -1,14 +1,16 @@
 import { familyColor } from '@saanmi/design-system';
 import type {
   AppNotification,
+  BoardPostOut,
   CalendarOccurrence,
   Conversation,
   FamilyMemberLocation,
+  MealPlanEntry,
   ShoppingListSummary,
   Task,
   UserPublic,
 } from '@saanmi/shared-types';
-import { ROLE_LABELS } from '@saanmi/shared-types';
+import { MEAL_SLOT_LABELS, ROLE_LABELS } from '@saanmi/shared-types';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -34,6 +36,8 @@ export interface DashboardData {
   shopping: ShoppingListSummary[] | null;
   conversations: Conversation[] | null;
   locations: FamilyMemberLocation[] | null;
+  board: BoardPostOut[] | null;
+  meals: MealPlanEntry[] | null;
 }
 
 function dayLabel(iso: string): string {
@@ -213,6 +217,47 @@ function LocatorContent({ items }: { items: FamilyMemberLocation[] | null }) {
   );
 }
 
+function BoardContent({ items }: { items: BoardPostOut[] | null }) {
+  if (!items) return <Loading />;
+  if (!items.length) return <EmptyState icon="clipboard-outline" text="Nichts Neues an der Pinnwand." />;
+  return (
+    <View>
+      {items.slice(0, 3).map((p) => (
+        <Row key={p.id} label={p.title ?? p.body.slice(0, 60)} onPress={() => router.push({ pathname: '/board/[id]', params: { id: p.id } })}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {p.pinned ? '📌 ' : ''}
+              {p.kind === 'important' ? 'Wichtig: ' : ''}
+              {p.title ?? p.body}
+            </Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{formatDateTime(p.created_at)}</Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+function MealsContent({ items }: { items: MealPlanEntry[] | null }) {
+  if (!items) return <Loading />;
+  if (!items.length) return <EmptyState icon="restaurant-outline" text="Für heute und morgen ist nichts geplant." />;
+  const today = dayKey(new Date());
+  return (
+    <View>
+      {items.slice(0, 5).map((e) => (
+        <Row key={e.id} label={`${MEAL_SLOT_LABELS[e.slot]}: ${e.title}`} onPress={() => router.push('/meals')}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{e.title}</Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
+              {e.day === today ? 'Heute' : 'Morgen'} · {MEAL_SLOT_LABELS[e.slot]}
+            </Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
 /** Eine Dashboard-Kachel. Noch nicht gebaute Module zeigen ehrlich ihren Status. */
 export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) {
   const def = WIDGETS[id];
@@ -242,6 +287,12 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
       break;
     case 'locator':
       content = <LocatorContent items={data.locations} />;
+      break;
+    case 'board':
+      content = <BoardContent items={data.board} />;
+      break;
+    case 'meals':
+      content = <MealsContent items={data.meals} />;
       break;
     default:
       content = (

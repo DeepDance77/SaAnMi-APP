@@ -204,3 +204,50 @@ def test_websocket_verlangt_anmeldung(client, make_user, login):
         assert welcome["type"] == "welcome" and welcome["protocol"] == 2
         ws.send_text("ping")
         assert ws.receive_json() == {"type": "pong"}
+
+
+def test_zwei_browser_tabs_erneuern_gleichzeitig_ohne_abmeldung(client, make_user, db):
+    """Zwei Tabs teilen ein Cookie; der zweite kommt mit dem gerade ersetzten Token an."""
+    from app.modules.users.models import AuthSession
+
+    make_user("adult", "andreas")
+    web = {"X-SaAnMi-Client": "web"}
+    r = client.post(
+        "/api/v1/auth/login",
+        json={"login": "andreas", "password": STRONG_PASSWORD, "client": "web"},
+    )
+    old = r.cookies.get("saanmi_refresh")
+    assert old
+    # Tab 1 erneuert (Cookie wird rotiert)
+    client.cookies.set("saanmi_refresh", old, path="/api/v1/auth")
+    r1 = client.post("/api/v1/auth/refresh", headers=web)
+    assert r1.status_code == 200
+    new = r1.cookies.get("saanmi_refresh")
+    assert new and new != old
+    # Tab 2 kommt Sekundenbruchteile später noch mit dem alten Cookie
+    client.cookies.clear()
+    client.cookies.set("saanmi_refresh", old, path="/api/v1/auth")
+    r2 = client.post("/api/v1/auth/refresh", headers=web)
+    assert r2.status_code == 200
+    assert "set-cookie" not in r2.headers  # das neue Cookie aus Tab 1 bleibt gültig
+    h2 = {"Authorization": f"Bearer {r2.json()['access_token']}"}
+    assert client.get("/api/v1/me", headers=h2).status_code == 200
+    assert _events(db, "token_reuse_detected") == []
+    # Das neue Cookie funktioniert weiter
+    client.cookies.clear()
+    client.cookies.set("saanmi_refresh", new, path="/api/v1/auth")
+    r3 = client.post("/api/v1/auth/refresh", headers=web)
+    assert r3.status_code == 200
+    newest = r3.cookies.get("saanmi_refresh")
+
+    # Nach dem kurzen Fenster gilt ein ersetztes Token wieder als gestohlen
+    session = db.scalar(select(AuthSession))
+    session.last_used_at = datetime.now(UTC) - timedelta(minutes=5)
+    db.commit()
+    client.cookies.clear()
+    client.cookies.set("saanmi_refresh", new, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/refresh", headers=web).status_code == 401
+    assert len(_events(db, "token_reuse_detected")) == 1
+    client.cookies.clear()
+    client.cookies.set("saanmi_refresh", newest, path="/api/v1/auth")
+    assert client.post("/api/v1/auth/refresh", headers=web).status_code == 401

@@ -249,6 +249,46 @@ Recht: Bereich `gallery` (Kinder: lesen und hochladen/kommentieren).
 | `GET /gallery/favorites` | Eigene Favoriten (nur aus sichtbaren Alben) |
 | `POST /gallery/photos/{id}/comments`, `DELETE /gallery/comments/{id}` | Kommentare |
 
+### Wunschlisten `/wishlists` (Phase 8)
+
+Recht: Bereich `wishlists` (Kinder: lesen, anlegen, ändern, löschen). Persönliche Listen (`kind=personal`) befüllt und ändert nur die Eigentümerin bzw. der Eigentümer; gemeinsame Familienwünsche (`kind=shared`) alle mit `create`/`update`.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /wishlists`, `POST /wishlists` | Sichtbare Listen mit Zählern; anlegen: `title`, `description`, `kind` (personal/shared), `visibility` (family/selected/private), `share_ids` |
+| `GET/PATCH/DELETE /wishlists/{id}` | Liste mit Wünschen; Titel, Beschreibung, Sichtbarkeit und Freigaben ändert nur der Eigentümer (bzw. `manage`) |
+| `POST /wishlists/{id}/items`, `PATCH/DELETE /wishlists/items/{item_id}` | Wunsch: `title`, `description`, `url` (nur http/https), `price_cents`, `priority` (1 sehr wichtig, 2 normal, 3 wäre schön), `status` (open/done) |
+| `PUT/DELETE /wishlists/items/{item_id}/reservation` | Reservieren (409, wenn schon reserviert oder eigener Wunsch) bzw. aufheben (nur wer reserviert hat) |
+| `PUT /wishlists/items/{item_id}/image`, `GET …/image`, `GET …/thumb` | Bild (WebP ohne Metadaten, max. 1600 px; Vorschau 320 px) |
+
+**Überraschungsschutz:** Bei persönlichen Listen erhält die Eigentümerin `reserved: null` und `reserved_by: null` – sie erfährt nicht einmal, *ob* reserviert wurde. Alle anderen sehen `reserved: true/false` und wer reserviert hat.
+
+### Essensplan und Rezepte `/meals` (Phase 8)
+
+Recht: Bereich `meals` (Kinder: nur lesen). Zutaten auf die Einkaufsliste setzen braucht zusätzlich `shopping:create`.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /meals/recipes?q=&favorites=` | Rezepte; `q` sucht in Titel, Beschreibung und Zutaten |
+| `POST /meals/recipes`, `GET/PUT/DELETE /meals/recipes/{id}` | Rezept: `title`, `description`, `instructions`, `servings` (1–100), `prep_minutes`, `source_url`, `ingredients` (`name`, `amount`, `unit`, `note`). Beim Löschen behalten Planeinträge den Titel als Text |
+| `PUT /meals/recipes/{id}/favorite?favorite=` | Persönlicher Favorit |
+| `PUT /meals/recipes/{id}/image`, `GET …/image`, `GET …/thumb` | Foto (WebP ohne Metadaten) |
+| `GET /meals/plan?start=&days=` | Planeinträge ab `start` (YYYY-MM-DD), 1–31 Tage, nach Tag und Mahlzeit sortiert |
+| `POST /meals/plan`, `PATCH/DELETE /meals/plan/{id}` | Eintrag: `day`, `slot` (breakfast/lunch/dinner/snack), `recipe_id` **oder** `title`, `servings`, `note` |
+| `POST /meals/to-shopping` | `{list_id, recipe_id, servings}` oder `{list_id, start, end}` (alle geplanten Rezepte des Zeitraums). Mengen werden auf die Portionen umgerechnet, gleiche Zutat + Einheit zusammengefasst (Groß-/Kleinschreibung egal). Antwort `{added, items}`, z. B. `"750 g Spaghetti"` |
+
+### Familien-Pinnwand `/board` (Phase 8)
+
+Recht: Bereich `board` (Kinder: lesen und schreiben; Gäste: lesen). Eigene Beiträge ändern/löschen mit `update`/`delete`, fremde und Anheften nur mit `manage`.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /board?include_expired=&limit=` | Beiträge, angeheftete zuerst, dann neueste; abgelaufene nur auf Wunsch |
+| `POST /board` | Multipart: `body`, `kind` (info/important/announcement), `title`, `pinned` (nur Verwaltung), `expires_at` (mit Zeitzone), optional `image`. Meldet allen Leseberechtigten außer dem Autor („Wichtig: …“ bzw. „Ankündigung: …“) |
+| `GET/PATCH/DELETE /board/{id}` | Beitrag mit Kommentaren; `pinned` ändern nur Verwaltung |
+| `POST /board/{id}/comments`, `DELETE /board/comments/{id}` | Kommentare; der Autor des Beitrags wird benachrichtigt |
+| `GET /board/{id}/image`, `/thumb` | Bild (WebP ohne Metadaten) |
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -269,9 +309,12 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 | `{"type":"trip","trip_id"}` (ab Phase 7) | Alle mit Leserecht `trips` |
 | `{"type":"document","document_id"}` (ab Phase 7) | Personen, die das Dokument neu sehen dürfen |
 | `{"type":"gallery","album_id"}` (ab Phase 7) | Alle, die das Album sehen dürfen (bei Änderungen auch die bisherigen) |
+| `{"type":"wishlist","wishlist_id"}` (ab Phase 8) | Alle, die die Liste sehen dürfen (bei Freigabeänderungen auch die bisherigen) |
+| `{"type":"meals"}` (ab Phase 8) | Alle mit Leserecht `meals` |
+| `{"type":"board","post_id"}` (ab Phase 8) | Alle mit Leserecht `board` |
 
 ## Geplant
 
 | Phase | Bereich | Pfade (Entwurf) |
 |---|---|---|
-| 8–9 | Weitere Module | `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |
+| 9 | Haushaltsbudget | `/budget` |

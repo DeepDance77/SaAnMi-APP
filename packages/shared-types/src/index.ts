@@ -102,6 +102,8 @@ export const DASHBOARD_WIDGETS = [
   'reminders',
   'notifications',
   'locator',
+  'board',
+  'meals',
 ] as const;
 export type DashboardWidget = (typeof DASHBOARD_WIDGETS)[number];
 
@@ -119,6 +121,7 @@ export interface NotificationSettings {
   documents: boolean;
   gallery: boolean;
   trips: boolean;
+  board: boolean;
   locator_arrivals: boolean;
   locator_departures: boolean;
 }
@@ -131,6 +134,7 @@ export const NOTIFICATION_LABELS: Record<keyof NotificationSettings, string> = {
   documents: 'Neue Dokumente',
   gallery: 'Neue Fotos',
   trips: 'Urlaubsänderungen',
+  board: 'Pinnwand',
   locator_arrivals: 'Ankunft an Favoritenorten',
   locator_departures: 'Abfahrt von Favoritenorten',
 };
@@ -306,7 +310,7 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string | null;
-  data: { kind?: 'event' | 'task' | 'message' | 'locator' | 'trip' | 'document' | 'gallery'; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
+  data: { kind?: 'event' | 'task' | 'message' | 'locator' | 'trip' | 'document' | 'gallery' | 'board'; post_id?: string; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
   created_at: string;
   read_at: string | null;
   push: { status: PushStatus; devices: number; counts: Record<string, number> };
@@ -404,7 +408,10 @@ export type RealtimeEvent =
   | { type: 'notification' }
   | { type: 'trip'; trip_id: string }
   | { type: 'document'; document_id: string }
-  | { type: 'gallery'; album_id: string };
+  | { type: 'gallery'; album_id: string }
+  | { type: 'wishlist'; wishlist_id: string }
+  | { type: 'meals' }
+  | { type: 'board'; post_id: string };
 
 // ------------------------------------------------------------ Phase 6: Family Locator
 
@@ -663,4 +670,139 @@ export interface PhotoComment {
 
 export interface PhotoDetail extends PhotoOut {
   comments: PhotoComment[];
+}
+
+// ------------------------------------------------ Phase 8: Wunschlisten, Rezepte, Pinnwand
+
+export type WishlistVisibility = 'family' | 'selected' | 'private';
+
+export interface WishItemOut {
+  id: string;
+  title: string;
+  description: string | null;
+  url: string | null;
+  price_cents: number | null;
+  /** 1 = sehr wichtig, 2 = normal, 3 = nice to have */
+  priority: 1 | 2 | 3;
+  status: 'open' | 'done';
+  has_image: boolean;
+  /** null: Die beschenkte Person darf es nicht wissen (Überraschung). */
+  reserved: boolean | null;
+  reserved_by: string | null;
+  reserved_by_me: boolean;
+  created_by: string | null;
+  can_edit: boolean;
+}
+
+export interface WishlistOut {
+  id: string;
+  title: string;
+  description: string | null;
+  kind: 'personal' | 'shared';
+  visibility: WishlistVisibility;
+  owner_id: string;
+  /** nur für den Eigentümer gefüllt */
+  share_ids: string[];
+  item_count: number;
+  open_count: number;
+  can_edit: boolean;
+  can_add: boolean;
+  created_at: string;
+}
+
+export interface WishlistDetail extends WishlistOut {
+  items: WishItemOut[];
+}
+
+export const WISH_PRIORITY_LABELS: Record<1 | 2 | 3, string> = {
+  1: 'Sehr wichtig',
+  2: 'Normal',
+  3: 'Wäre schön',
+};
+
+export interface IngredientOut {
+  id: string;
+  name: string;
+  amount: number | null;
+  unit: string | null;
+  note: string | null;
+}
+
+export interface RecipeOut {
+  id: string;
+  title: string;
+  description: string | null;
+  servings: number;
+  prep_minutes: number | null;
+  has_image: boolean;
+  favorite: boolean;
+  ingredient_count: number;
+  created_by: string | null;
+}
+
+export interface RecipeDetail extends RecipeOut {
+  instructions: string | null;
+  source_url: string | null;
+  ingredients: IngredientOut[];
+}
+
+export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+export const MEAL_SLOTS: MealSlot[] = ['breakfast', 'lunch', 'dinner', 'snack'];
+export const MEAL_SLOT_LABELS: Record<MealSlot, string> = {
+  breakfast: 'Frühstück',
+  lunch: 'Mittagessen',
+  dinner: 'Abendessen',
+  snack: 'Snack',
+};
+
+export interface MealPlanEntry {
+  id: string;
+  /** JJJJ-MM-TT */
+  day: string;
+  slot: MealSlot;
+  recipe_id: string | null;
+  title: string;
+  servings: number;
+  note: string | null;
+}
+
+export interface ToShoppingResult {
+  added: number;
+  items: string[];
+}
+
+export type BoardKind = 'info' | 'important' | 'announcement';
+export const BOARD_KIND_LABELS: Record<BoardKind, string> = {
+  info: 'Info',
+  important: 'Wichtig',
+  announcement: 'Ankündigung',
+};
+
+export interface BoardPostOut {
+  id: string;
+  author_id: string | null;
+  kind: BoardKind;
+  title: string | null;
+  body: string;
+  pinned: boolean;
+  expires_at: string | null;
+  expired: boolean;
+  has_image: boolean;
+  comment_count: number;
+  created_at: string;
+  updated_at: string | null;
+  can_edit: boolean;
+  can_pin: boolean;
+}
+
+export interface BoardComment {
+  id: string;
+  user_id: string | null;
+  body: string;
+  created_at: string;
+  can_delete: boolean;
+}
+
+export interface BoardPostDetail extends BoardPostOut {
+  comments: BoardComment[];
 }

@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.7.0 · **Phase:** 7 (Urlaub, Dokumente, Galerie) · **Stand:** 02.12.2026
+**Version:** 0.8.0 · **Phase:** 8 (Wunschlisten, Essensplan, Pinnwand) · **Stand:** 02.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -13,9 +13,10 @@
 | 5 – Einkaufsmanager und Nachrichten | ✅ freigegeben (PR #5) |
 | 6 – Family Locator | ✅ freigegeben (PR #6, zusammen mit 0.6.1) |
 | 6.1 – kostenlose iPhone-Lösung | ✅ freigegeben (PR #6) |
-| 7 – Urlaub, Dokumente, Galerie | ✅ umgesetzt und lokal getestet, Branch `phase-7/urlaub-dokumente-galerie`, Merge ausstehend |
-| 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ▶ als Nächstes |
-| 9–10 | offen |
+| 7 – Urlaub, Dokumente, Galerie | ✅ freigegeben (PR #7) |
+| 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ✅ umgesetzt und lokal getestet, Branch `phase-8/wunschlisten-rezepte-pinnwand`, Merge ausstehend |
+| 9 – Haushaltsbudget | ▶ als Nächstes |
+| 10 | offen |
 
 ## Phase 6: umgesetzte Komponenten
 
@@ -30,6 +31,17 @@
 | Geräte | iOS/Android: Hintergrundortung + Geofencing des Betriebssystems, Offline-Warteschlange in einer Datei; Browser: nur bei geöffneter App |
 | Daten | nur letzter Standort; Verlauf optional mit Frist; alles löschbar inkl. abgeleiteter Meldungen; Worker zieht Fristen nach |
 | Qualität | ESLint eingeführt (0 Fehler) und in die CI aufgenommen |
+
+## Phase 8: umgesetzte Komponenten
+
+| Bereich | Inhalt |
+|---|---|
+| Wunschlisten | eigene und gemeinsame Listen; Link, Preis, Priorität, Bild; erfüllt; Sichtbarkeit Familie/ausgewählte/nur ich; Reservieren mit Überraschungsschutz im Backend |
+| Rezepte | Zutaten mit Menge/Einheit, Zubereitung, Foto, Link; Suche (auch Zutaten); Favoriten; Portionen umrechnen |
+| Essensplan | Woche Mo–So, vier Mahlzeiten, Rezept oder Text; Woche oder Rezept auf die Einkaufsliste (umgerechnet, zusammengefasst) |
+| Pinnwand | Info/Wichtig/Ankündigung, Bild, Ablaufzeit, Anheften, Kommentare, Meldungen, live |
+| Dashboard | Kacheln „Pinnwand“ und „Essensplan“ |
+| Sitzung | Zwei Browser-Tabs melden sich beim gleichzeitigen Erneuern nicht mehr gegenseitig ab |
 
 ## Phase 7: umgesetzte Komponenten
 
@@ -50,7 +62,20 @@
 
 ## Tatsächlich ausgeführte Tests (02.12.2026)
 
-**Stand 0.7.0** (komplett neu ausgeführt):
+**Stand 0.8.0** (komplett neu ausgeführt):
+
+| Test | Ergebnis |
+|---|---|
+| Backend `ruff` + `pytest` | ✅ **152 von 152**. Neu: 7 Phase-8-Tests (Überraschungsschutz inkl. „nicht einmal ob“, Doppelreservierung 409, nur Reservierende hebt auf, ungültiger Link; Sichtbarkeit privat/ausgewählt/Familie und gemeinsame Liste; Wunschbild ohne GPS; Rezept mit Portionen → Einkaufsliste, Kinder nur lesen, Suche nach Zutat, persönliche Favoriten; Wochenplan mit zusammengefassten Zutaten, gelöschtes Rezept bleibt als Text, Verschieben; Pinnwand mit Meldungen nur an Leseberechtigte, Kommentar-Meldung, Anheften/Bearbeiten/Löschen nach Rechten, Gäste lesen nur; Ablauf von Ankündigungen) und 1 Sitzungstest (zwei Tabs, Gegenprobe: schlägt ohne Korrektur fehl) |
+| Migration `0008_wishlists_meals_board` | ✅ hoch, runter, hoch; `alembic check` ohne Abweichungen |
+| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler (4 Warnungen wie bisher), **66 von 66** (neu: Preise und Mengen deutsch, Portionen umrechnen, Wochen über Monats-, Jahres- und Zeitumstellung, Kachel-Rechte) |
+| **Browser-E2E Phase 8** (Andreas Desktop, Mia und Sabrina Handy) | ✅ **12 von 12**: Mia legt Wunsch mit Preis, Priorität, Bild an (ungültiger Preis verständlich abgelehnt); Andreas reserviert, Sabrina sieht „Reserviert von Andreas“; Mia sieht keinerlei Hinweis; Rezept mit 6 statt 4 Portionen (750 g, 1,5 Dose), Favorit, Einkaufsliste per API nachgeprüft; Essensplan und „Woche auf Einkaufsliste“; Mia ohne Planungsrechte; Sabrinas wichtiger Beitrag, Mia über die Meldung zum Beitrag und Kommentar; Kommentar-Meldung; Anheften sortiert nach oben; Echtzeit ohne Neuladen; Dashboard-Kacheln |
+| **Browser-E2E Regression** | ✅ Phase 2: 11/11 (nach der Sitzungskorrektur 5 Läufe hintereinander), 3: 8/8, 4: 11/11, 5: 10/10, 6: 12/12, 0.6.1: 8/8, 7: 11/11 |
+| CI-Systemtest | Ergänzt um Wunschliste, Rezept → Einkaufsliste und Pinnwand über Caddy; die Befehle habe ich lokal gegen die API geprüft, der Lauf in GitHub Actions folgt mit dem Push |
+
+**Fehler, die die Tests in Phase 8 gefunden haben (behoben):** Gleichzeitiges Erneuern der Sitzung aus zwei Browser-Tabs meldete überall ab (Phase-2-Browser-Test schlug in 1 von 3 Läufen fehl; Ursache im Backend, nicht im Test).
+
+**Stand 0.7.0:**
 
 | Test | Ergebnis |
 |---|---|

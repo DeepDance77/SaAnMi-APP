@@ -17,6 +17,9 @@ const EVENT_TYPES = new Set<string>([
   'trip',
   'document',
   'gallery',
+  'wishlist',
+  'meals',
+  'board',
 ]);
 
 type Listener = (e: RealtimeEvent) => void;
