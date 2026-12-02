@@ -1,0 +1,50 @@
+# --- Geheimnisse (niemals committen) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.p8
+*.jks
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+secrets/
+
+# --- Laufzeitdaten ---
+data/
+backups/
+uploads/
+*.dump
+*.sql.gz
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# --- Node / Expo ---
+node_modules/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+expo-env.d.ts
+coverage/
+ios/
+android/
+
+# --- System / Editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
