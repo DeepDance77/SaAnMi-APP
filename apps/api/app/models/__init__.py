@@ -2,6 +2,15 @@
 
 from app.models.system import AppMeta
 from app.modules.board.models import BoardComment, BoardPost
+from app.modules.budget.models import (
+    BudgetBook,
+    BudgetCategory,
+    BudgetEntry,
+    BudgetEntryShare,
+    BudgetLimitAlert,
+    BudgetMember,
+    BudgetRecurring,
+)
 from app.modules.calendar.models import CalendarEvent, CalendarEventParticipant
 from app.modules.documents.models import Document, DocumentPerson, DocumentShare
 from app.modules.gallery.models import (
@@ -38,6 +47,13 @@ from app.modules.users.models import AuthSession, Family, SecurityEvent, User, U
 from app.modules.wishlists.models import WishItem, Wishlist, WishlistShare  # noqa: E402
 
 __all__ = [
+    "BudgetBook",
+    "BudgetCategory",
+    "BudgetEntry",
+    "BudgetEntryShare",
+    "BudgetLimitAlert",
+    "BudgetMember",
+    "BudgetRecurring",
     "Album",
     "AlbumMember",
     "AppMeta",

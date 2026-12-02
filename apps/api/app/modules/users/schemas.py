@@ -64,6 +64,7 @@ DashboardWidget = Literal[
     "locator",
     "board",
     "meals",
+    "budget",
 ]
 
 
@@ -95,6 +96,7 @@ class NotificationSettings(BaseModel):
     locator_arrivals: bool = True
     locator_departures: bool = True
     board: bool = True
+    budget: bool = True
 
 
 # --- Benutzer ----------------------------------------------------------------

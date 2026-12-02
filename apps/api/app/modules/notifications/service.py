@@ -35,6 +35,7 @@ TYPE_CATEGORY: dict[str, str] = {
     "photo_comment": "gallery",
     "board_post": "board",
     "board_comment": "board",
+    "budget_limit": "budget",
 }
 
 
