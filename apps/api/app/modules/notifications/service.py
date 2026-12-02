@@ -26,6 +26,8 @@ TYPE_CATEGORY: dict[str, str] = {
     "task_due": "tasks",
     "task_reminder": "tasks",
     "message": "messages",
+    "locator_arrival": "locator_arrivals",
+    "locator_departure": "locator_departures",
 }
 
 

@@ -49,6 +49,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       UPLOAD_DIR: /data/uploads
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+      GEOCODER_URL: ${GEOCODER_URL-https://nominatim.openstreetmap.org/search}
     volumes:
       - uploads:/data/uploads
     networks: [backend, frontend]

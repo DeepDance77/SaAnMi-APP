@@ -300,6 +300,15 @@ def healthcheck(max_age: timedelta = timedelta(minutes=2)) -> int:
         db.close()
 
 
+def locator_maintenance(db: Session, now: datetime) -> int:
+    """Family Locator: abgelaufene Pausen/Befristungen nachziehen, Verlauf nach Frist löschen."""
+    from app.modules.locator import service as locator
+
+    changed = locator.normalize_settings(db, now) + locator.purge_history(db, now)
+    db.commit()
+    return changed
+
+
 def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int]:
     now = now or datetime.now(UTC)
     lookback = timedelta(minutes=get_settings().worker_lookback_minutes)
@@ -309,6 +318,7 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
             "reminders": generate_reminders(db, now, lookback),
             "sent": send_queued(db, client, now),
             "confirmed": check_receipts(db, client, now),
+            "locator": locator_maintenance(db, now),
         }
         heartbeat(db, now)
         return result

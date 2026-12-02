@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     # So weit schaut der Worker zurück, um nach einer Unterbrechung Erinnerungen nachzuholen
     worker_lookback_minutes: int = 15
 
+    # Family Locator (Phase 6): Adresssuche über Nominatim (OpenStreetMap).
+    # Nutzungsrichtlinie: max. 1 Anfrage/Sekunde, eigene Kennung, Zwischenspeicher, keine
+    # Autovervollständigung. Leer = Adresssuche abgeschaltet (Orte dann über die Karte setzen).
+    geocoder_url: str = "https://nominatim.openstreetmap.org/search"
+    geocoder_user_agent: str = "SaAnMi-APP/0.6 (private Familien-App)"
+
     @property
     def refresh_cookie_secure(self) -> bool:
         return self.is_production if self.cookie_secure is None else self.cookie_secure

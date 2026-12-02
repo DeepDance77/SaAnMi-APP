@@ -197,8 +197,9 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 |---|---|
 | `{"type":"shopping","list_id","action","by"}` | Alle mit Leserecht für `shopping` |
 | `{"type":"message","conversation_id","message_id","by"}` | Mitglieder des Gesprächs |
-| `{"type":"read","conversation_id","by"}` | Mitglieder des Gesprächs |
-| `{"type":"notification"}` | Empfänger einer neuen Benachrichtigung |
+| `{"type":"read","conversation_id","user_id"}` | Mitglieder des Gesprächs |
+| `{"type":"location","user_id"}` (ab Phase 6) | Alle, die diesen Standort sehen dürfen |
+| `{"type":"notification"}` (ab Phase 6) | Empfänger einer neuen Ankunfts- oder Abfahrtsmeldung |
 
 ## Geplant
 
