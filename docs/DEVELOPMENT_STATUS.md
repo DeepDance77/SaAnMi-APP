@@ -1,7 +1,7 @@
 # Entwicklungsstand – SaAnMi APP
 
 **Version:** 0.2.0 · **Phase:** 2 (Benutzerverwaltung) · **Stand:** 02.12.2026
-**Status:** Phase 2 ist umgesetzt und lokal getestet. Wir **warten auf deine Freigabe** (Merge des Pull Requests).
+**Status:** Phase 2 ist umgesetzt, lokal und in der CI getestet. Wir **warten auf deine Freigabe** (Merge des Pull Requests).
 
 | Phase | Status |
 |---|---|
@@ -41,7 +41,14 @@
 
 ### In der CI (GitHub Actions) zusätzlich
 
-Docker-Images für amd64 und arm64, dazu Start des Gesamtsystems. Neu in Phase 2: Administrator per Kommandozeile im Container anlegen, Anmeldung über Caddy, Zugriffsschutz und Profilbild-Upload ins Docker-Volume. **Das Ergebnis steht im Pull Request.**
+Pull Request #2, Workflow-Lauf [46855388952](https://github.com/DeepDance77/SaAnMi-APP/actions/runs/46855388952), 02.12.2026:
+
+| Job | Ergebnis |
+|---|---|
+| Backend (Lint + Tests inkl. PostgreSQL/PostGIS) | ✅ bestanden |
+| Client (Typecheck + Tests + Web-Build) | ✅ bestanden |
+| Backup- und Wiederherstellungstest | ✅ bestanden |
+| Docker-Images (amd64 + arm64) und Konfiguration | ✅ bestanden: Images für amd64 und arm64 gebaut (inkl. Pillow), Gesamtsystem gestartet, Administrator per Kommandozeile im Container angelegt, Anmeldung über Caddy, Verwaltungs-API ohne Token 401, Profilbild-Upload ins Docker-Volume |
 
 ### Nicht testbar in Phase 2
 
