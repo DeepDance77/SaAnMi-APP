@@ -6,6 +6,42 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.6.1] – 2026-12-02 – Kostenlose iPhone-Lösung
+
+### Hinzugefügt
+- **Web-Push** für Browser und iPhones (Web-App auf dem Home-Bildschirm, iOS 16.4+), ohne Apple Developer Program: Service Worker, Manifest, Symbole, „Push aktivieren“ in den Einstellungen mit Anleitung für iPhones; Versand direkt aus dem Worker (VAPID, `pywebpush`); `python -m app.cli vapid-keys`
+- **iPhone-Kurzbefehle** für Ankunft und Abfahrt: geheime Links je Person und Ort (erneuern, löschen), Schritt-für-Schritt-Anleitung im Orts-Editor, Kopieren per Knopf
+- Datenbankmigration `0006_webpush_shortcuts`
+- CI prüft Service Worker, Manifest und Sicherheitsrichtlinie über Caddy
+
+### Behoben
+- **Karte in Produktion:** Die Sicherheitsrichtlinie (CSP) blockierte die Web-Worker von MapLibre. Ergänzt um `worker-src 'self' blob:`; im Browser mit derselben Richtlinie nachgewiesen.
+- Einstellungen behaupteten „Im Browser gibt es keine Push-Nachrichten“. Das stimmt nicht mehr.
+
+### Entscheidung
+- Das gesamte Projekt bleibt kostenlos: kein Apple Developer Program, kein Play Store (Android per APK). Life360 als Alternative geprüft und verworfen.
+
+## [0.6.0] – 2026-12-02 – Phase 6: SaAnMi Family Locator
+
+### Hinzugefügt
+- **Standortfreigabe** je Person: bewusst einschalten, befristen (1/8/24 Std.), pausieren (1 Std., 8 Std., bis auf Weiteres), beenden; Status immer oben auf der Familienkarte
+- **Sichtbarkeit:** ganze Familie oder nur ausgewählte Personen; Akkustand optional
+- **Kinderkonten:** Freigabe erst nach Zustimmung eines Elternteils, einschalten nur durch das Kind selbst
+- **Familienkarte** (MapLibre, OpenFreeMap): Profilbilder, Genauigkeitskreise, Favoritenorte; Liste mit Ort, Alter, Genauigkeit, „veraltet“ und „Simulation“; Live-Aktualisierung
+- **Favoritenorte** mit Kategorie, Adresssuche (Nominatim) oder Antippen auf der Karte, Radius (100/200/500 m oder eigener), aktiv/deaktiviert
+- **Ankunfts- und Abfahrtsmeldungen** mit zuverlässiger Erkennung (Genauigkeitsfilter, Pufferzone, zeitliche Stabilisierung, GPS-Sprungschutz, Nachreichen nach Verbindungsabbruch); je Person und Ort: Ankunft/Abfahrt getrennt, eigene Empfänger, Ruhezeit
+- Hintergrundortung und Geofencing des Betriebssystems auf iOS/Android (expo-location, expo-task-manager); im Browser nur bei geöffneter App
+- Optionaler Standortverlauf mit Löschfrist; „Alle meine Standortdaten löschen“
+- Dashboard-Kachel „Familienkarte“ mit echten Daten
+- Echtzeit-Ereignisse `location` und `notification`
+- Datenbankmigration `0005_locator`
+- ESLint (Expo-Konfiguration) im Client und in der CI
+
+### Behoben
+- Echtzeit-Client hat neue Ereignistypen verworfen (feste Liste)
+- Testattrappe für `useFocusEffect` lief nur einmal; dadurch blieben Dashboard-Daten im Test ungeladen
+- Doku Phase 5: Lese-Ereignis heißt `user_id` (nicht `by`); `notification`-Ereignis gab es vor Phase 6 nicht
+
 ## [0.5.0] – 2026-12-02 – Phase 5: Einkaufsmanager und Familiennachrichten
 
 ### Hinzugefügt

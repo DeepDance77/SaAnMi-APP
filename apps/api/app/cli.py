@@ -82,6 +82,29 @@ def reset_password(args: argparse.Namespace) -> int:
         db.close()
 
 
+def vapid_keys(_args: argparse.Namespace) -> int:
+    """Erzeugt ein VAPID-Schlüsselpaar für Web-Push (P-256). Kostenlos, einmalig nötig.
+    Der private Schlüssel gehört NUR in die .env auf dem Server, nie ins Repository."""
+    import base64
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    def b64(b: bytes) -> str:
+        return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    private_raw = key.private_numbers().private_value.to_bytes(32, "big")
+    public_raw = key.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+    )
+    print("# In die .env auf dem Server eintragen (nicht ins Repository!):")
+    print(f"VAPID_PUBLIC_KEY={b64(public_raw)}")
+    print(f"VAPID_PRIVATE_KEY={b64(private_raw)}")
+    print("VAPID_SUBJECT=mailto:deine-adresse@example.de")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="SaAnMi APP Verwaltung")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -99,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("reset-password", help="Passwort neu setzen und Konto entsperren")
     r.add_argument("--username", required=True, help="Benutzername oder E-Mail")
     r.set_defaults(func=reset_password)
+
+    v = sub.add_parser("vapid-keys", help="Schlüsselpaar für Web-Push erzeugen")
+    v.set_defaults(func=vapid_keys)
 
     args = parser.parse_args(argv)
     try:

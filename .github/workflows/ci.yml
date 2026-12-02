@@ -71,6 +71,7 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run client:test -- --ci
       - run: npm run build:web
 
@@ -180,6 +181,11 @@ jobs:
             -d '{"title":"CI-Termin","start_at":"2027-01-05T10:00:00+01:00","end_at":"2027-01-05T11:00:00+01:00"}' | grep -q '"id"'
           curl -fsS -X POST http://localhost/api/v1/tasks -H "Authorization: Bearer $TOKEN" \
             -H 'Content-Type: application/json' -d '{"title":"CI-Aufgabe"}' | grep -q '"status":"open"'
+          # Web-App für den Home-Bildschirm (kostenloser Web-Push, auch iPhone) und CSP für die Karte
+          curl -fsSI http://localhost/sw.js | grep -qi 'cache-control: no-cache'
+          curl -fsS http://localhost/manifest.webmanifest | grep -q '"display": "standalone"'
+          curl -fsS http://localhost/ | grep -q 'rel="manifest"'
+          curl -fsSI http://localhost/ | grep -i 'content-security-policy' | grep -q "worker-src 'self' blob:"
           # Einkauf: Standardgeschäfte, Liste und Artikel
           curl -fsS http://localhost/api/v1/shopping/stores -H "Authorization: Bearer $TOKEN" | grep -q '"name":"Aldi"'
           LIST=$(curl -fsS -X POST http://localhost/api/v1/shopping/lists -H "Authorization: Bearer $TOKEN" \

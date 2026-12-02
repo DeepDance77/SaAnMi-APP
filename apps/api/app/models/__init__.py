@@ -2,6 +2,17 @@
 
 from app.models.system import AppMeta
 from app.modules.calendar.models import CalendarEvent, CalendarEventParticipant
+from app.modules.locator.models import (
+    FamilyPlace,
+    GeofenceEvent,
+    GeofenceState,
+    LocationHistory,
+    LocationNotification,
+    LocationSettings,
+    LocationShare,
+    LocationUpdate,
+    PlaceRule,
+)
 from app.modules.messages.models import (
     Conversation,
     ConversationMember,
@@ -22,10 +33,19 @@ __all__ = [
     "ConversationMember",
     "Device",
     "Family",
+    "FamilyPlace",
+    "GeofenceEvent",
+    "GeofenceState",
+    "LocationHistory",
+    "LocationNotification",
+    "LocationSettings",
+    "LocationShare",
+    "LocationUpdate",
     "Message",
     "MessageAttachment",
     "Notification",
     "NotificationDelivery",
+    "PlaceRule",
     "SecurityEvent",
     "ShoppingItem",
     "ShoppingList",

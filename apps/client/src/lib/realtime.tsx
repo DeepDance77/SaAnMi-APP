@@ -7,6 +7,9 @@ import { useAuth } from '@/auth/AuthContext';
 
 import { getAccessToken, getApiBaseUrl, refreshSession } from './api';
 
+/** Ereignisse, die an die Bildschirme weitergegeben werden (siehe docs/API.md). */
+const EVENT_TYPES = new Set<string>(['shopping', 'message', 'read', 'location', 'notification']);
+
 type Listener = (e: RealtimeEvent) => void;
 
 interface RealtimeCtx {
@@ -66,7 +69,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           pingTimer = setInterval(() => ws?.readyState === 1 && ws.send('ping'), 25000);
           return;
         }
-        if (msg.type === 'shopping' || msg.type === 'message' || msg.type === 'read') {
+        if (msg.type && EVENT_TYPES.has(msg.type)) {
           listeners.current.forEach((l) => l(msg as RealtimeEvent));
         }
       };
@@ -125,6 +128,8 @@ export const useRealtime = () => useContext(Ctx);
 export function useRealtimeEvent(filter: (e: RealtimeEvent) => boolean, onEvent: () => void) {
   const { subscribe } = useRealtime();
   const ref = useRef({ filter, onEvent });
-  ref.current = { filter, onEvent };
+  useEffect(() => {
+    ref.current = { filter, onEvent };
+  });
   useEffect(() => subscribe((e) => ref.current.filter(e) && ref.current.onEvent()), [subscribe]);
 }

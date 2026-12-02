@@ -12,7 +12,8 @@
     "client:test": "npm run test --workspace @saanmi/client",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "build:web": "npm run build:web --workspace @saanmi/client"
+    "build:web": "npm run build:web --workspace @saanmi/client",
+    "lint": "npm run lint --workspace @saanmi/client"
   },
   "engines": {
     "node": ">=22"

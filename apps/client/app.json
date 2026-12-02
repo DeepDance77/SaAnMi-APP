@@ -2,7 +2,7 @@
   "expo": {
     "name": "SaAnMi APP",
     "slug": "saanmi-app",
-    "version": "0.5.0",
+    "version": "0.6.1",
     "scheme": "saanmi",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -38,7 +38,21 @@
           "microphonePermission": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SaAnMi APP zeigt deinen Standort deiner Familie, solange du die Freigabe eingeschaltet hast.",
+          "locationAlwaysAndWhenInUsePermission": "Damit deine Familie bei Ankunft und Abfahrt an euren Favoritenorten benachrichtigt wird, braucht SaAnMi APP deinen Standort auch im Hintergrund. Du kannst die Freigabe jederzeit in der App pausieren oder beenden.",
+          "locationAlwaysPermission": "Damit deine Familie bei Ankunft und Abfahrt an euren Favoritenorten benachrichtigt wird, braucht SaAnMi APP deinen Standort auch im Hintergrund.",
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-task-manager",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true

@@ -1,8 +1,8 @@
 import type { NotificationSettings, SessionView, ThemePreference, UserMe } from '@saanmi/shared-types';
 import { NOTIFICATION_LABELS } from '@saanmi/shared-types';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Platform, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { ServerStatus } from '@/components/ServerStatus';
@@ -20,6 +20,8 @@ import {
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useNotifications } from '@/lib/notifications';
+import { disableWebPush, enableWebPush, webPushState } from '@/lib/webpush';
+import type { WebPushState } from '@/lib/webpush';
 
 const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'Wie System' },
@@ -113,6 +115,9 @@ export default function SettingsScreen() {
       </Card>
 
       <SectionTitle>Push auf diesem Gerät</SectionTitle>
+      {Platform.OS === 'web' ? (
+        <WebPushCard />
+      ) : (
       <Card>
         <Muted testID="push-status">
           {push === null
@@ -125,6 +130,7 @@ export default function SettingsScreen() {
           <Button label="Erneut versuchen" variant="secondary" onPress={retryPush} />
         ) : null}
       </Card>
+      )}
 
       <SectionTitle>Angemeldete Geräte</SectionTitle>
       <Card>
@@ -144,5 +150,68 @@ export default function SettingsScreen() {
 
       <Button label="Abmelden" variant="danger" onPress={logout} />
     </Screen>
+  );
+}
+
+const WEB_PUSH_TEXT: Record<WebPushState, string> = {
+  enabled: 'Aktiv – dieser Browser erhält Push-Nachrichten.',
+  available: 'Push-Nachrichten sind für diesen Browser möglich.',
+  needs_home_screen:
+    'iPhone/iPad: Push gibt es kostenlos, wenn SaAnMi als App auf dem Home-Bildschirm liegt (iOS 16.4 oder neuer).',
+  not_configured: 'Push im Browser ist auf dem Server noch nicht eingerichtet (VAPID-Schlüssel fehlen).',
+  denied: 'Benachrichtigungen sind in diesem Browser blockiert. Bitte in den Browser- bzw. Systemeinstellungen erlauben.',
+  unsupported: 'Dieser Browser unterstützt keine Push-Nachrichten. Der Verlauf in der App zeigt alle Meldungen.',
+};
+
+/** Web-Push: kostenlos, auch für iPhones (als Web-App auf dem Home-Bildschirm). */
+function WebPushCard() {
+  const [state, setState] = useState<WebPushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    webPushState()
+      .then((s) => {
+        if (!cancelled) setState(s);
+      })
+      .catch(() => {
+        if (!cancelled) setState('unsupported');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const run = async (fn: () => Promise<WebPushState | void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await fn();
+      setState(next ?? (await webPushState()));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <Muted testID="push-status">{state ? WEB_PUSH_TEXT[state] : 'Wird geprüft …'}</Muted>
+      {state === 'needs_home_screen' ? (
+        <Muted>
+          {'So geht es: In Safari unten auf „Teilen“ tippen → „Zum Home-Bildschirm“ → „Hinzufügen“. ' +
+            'Dann SaAnMi über das neue Symbol öffnen, anmelden und hier „Push aktivieren“ tippen.'}
+        </Muted>
+      ) : null}
+      {state === 'available' ? (
+        <Button label="Push aktivieren" loading={busy} onPress={() => run(enableWebPush)} />
+      ) : null}
+      {state === 'enabled' ? (
+        <Button label="Push in diesem Browser abschalten" variant="secondary" loading={busy} onPress={() => run(disableWebPush)} />
+      ) : null}
+      <ErrorBanner message={error} />
+    </Card>
   );
 }

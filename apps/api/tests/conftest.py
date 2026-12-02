@@ -31,6 +31,7 @@ def _fresh_settings():
         ratelimit.login_limiter,
         ratelimit.refresh_limiter,
         ratelimit.sensitive_limiter,
+        ratelimit.shortcut_limiter,
     ):
         limiter.reset()
     _clear_caches()

@@ -45,6 +45,23 @@ class Settings(BaseSettings):
     # So weit schaut der Worker zurück, um nach einer Unterbrechung Erinnerungen nachzuholen
     worker_lookback_minutes: int = 15
 
+    # Family Locator (Phase 6): Adresssuche über Nominatim (OpenStreetMap).
+    # Nutzungsrichtlinie: max. 1 Anfrage/Sekunde, eigene Kennung, Zwischenspeicher, keine
+    # Autovervollständigung. Leer = Adresssuche abgeschaltet (Orte dann über die Karte setzen).
+    geocoder_url: str = "https://nominatim.openstreetmap.org/search"
+    geocoder_user_agent: str = "SaAnMi-APP/0.6 (private Familien-App)"
+
+    # Web-Push (Phase 6.1): kostenlos, auch für iPhones (Web-App auf dem Home-Bildschirm,
+    # iOS 16.4+), ohne Apple Developer Program. Schlüssel erzeugen: python -m app.cli vapid-keys
+    # Leer = Web-Push abgeschaltet.
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = ""  # Kontakt für die Push-Dienste, z. B. mailto:admin@example.de
+
+    @property
+    def web_push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key and self.vapid_subject)
+
     @property
     def refresh_cookie_secure(self) -> bool:
         return self.is_production if self.cookie_secure is None else self.cookie_secure

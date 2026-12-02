@@ -126,7 +126,8 @@ Antwortfeld `overdue`: offen und Fälligkeit überschritten.
 | GET | `/notifications/unread-count` | `{unread}` |
 | POST | `/notifications/{id}/read` | Als gelesen markieren |
 | POST | `/notifications/read-all` | Alle als gelesen markieren |
-| POST | `/devices` | Push-Token registrieren `{platform: ios\|android\|web, push_token: "ExponentPushToken[…]", device_name}`. Ein bekanntes Token wird dem aktuellen Benutzer zugeordnet. |
+| POST | `/devices` | Gerät für Push registrieren. iOS/Android-App: `{platform, push_token: "ExponentPushToken[…]", device_name}`. Browser/iPhone-Web-App (ab 0.6.1): `{platform: "web", push_token: "<https-Endpunkt des Push-Dienstes>", web_push_keys: {p256dh, auth}, device_name}`. Ein bekanntes Token wird dem aktuellen Benutzer zugeordnet. |
+| GET | `/devices/web-push-key` | Öffentlicher VAPID-Schlüssel `{public_key}`; `null`, wenn Web-Push auf dem Server nicht eingerichtet ist |
 | GET | `/devices` | Eigene Geräte |
 | POST | `/devices/unregister` | `{push_token}`: beim Abmelden keine Push-Nachrichten mehr an dieses Gerät |
 
@@ -135,10 +136,10 @@ Antwortfeld `overdue`: offen und Fälligkeit überschritten.
 | Wert | Bedeutung |
 |---|---|
 | `disabled` | Der Empfänger hat diese Art in seinen Einstellungen abgeschaltet; die Meldung steht nur im Verlauf |
-| `none` | Kein Gerät für Push registriert (z. B. nur Browser) |
+| `none` | Kein Gerät für Push registriert |
 | `pending` | Wartet auf Versand bzw. erneuten Versuch |
 | `sent_to_provider` | Vom Expo Push Service angenommen; die Zustellung ist **noch nicht** bestätigt |
-| `delivered_to_provider` | Quittung: an Apple/Google weitergeleitet. Ob die Meldung auf dem Gerät erschienen ist, kann technisch niemand bestätigen. |
+| `delivered_to_provider` | Quittung: an Apple/Google weitergeleitet (Web-Push: der Push-Dienst des Browsers hat mit HTTP 201 angenommen). Ob die Meldung auf dem Gerät erschienen ist, kann technisch niemand bestätigen. |
 | `failed` | Endgültig fehlgeschlagen (z. B. App deinstalliert) |
 
 **Wer wird benachrichtigt?**
@@ -183,6 +184,28 @@ Recht: Bereich `messages`. Zusätzlich gilt immer: **Nur Mitglieder eines Gespr�
 
 Bilder werden neu kodiert (WebP, max. 2048 px), dabei fallen EXIF- und GPS-Daten weg. Neue Nachrichten erzeugen eine Benachrichtigung vom Typ `message` (Kategorie `messages`) für alle anderen Mitglieder.
 
+### Family Locator `/location` (Phase 6)
+
+Recht: Bereich `locator` (Kinder lesen, Gäste haben keinen Zugriff). Zusätzlich gelten die Freigaben der jeweiligen Person.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /location/settings` | Eigene Freigabe (wirksamer Zustand: on/paused/off, inkl. abgelaufener Pausen) |
+| `PUT /location/settings` | Teiländerung: `sharing` (on/paused/off), `paused_until`, `sharing_until`, `visibility` (family/selected), `viewers` (`[{user_id, expires_at}]`), `history_enabled`, `history_retention_days`, `share_battery`. Kinder ohne Zustimmung: 409 |
+| `GET /location/settings/{user_id}` | Für Verwaltung: Status und Zustimmung eines Kontos (ohne Standort) |
+| `PUT /location/consent/{user_id}` | Eltern: Zustimmung für ein Kinderkonto (`{"consent": true}`), Widerruf beendet die Freigabe |
+| `POST /location/updates` | Bis zu 100 Punkte: `latitude`, `longitude`, `accuracy_m`, `recorded_at` (mit Zeitzone), `source`, optional `mocked`, `speed_mps`, `heading`, Akku, `os_trigger` (enter/exit) mit `os_trigger_place_id`. Antwort: `accepted`, `rejected` (Grund: `gps_sprung`, `zu_alt`, `in_der_zukunft`, `vor_freigabe`), erkannte `events`. Ohne aktive Freigabe: 409 |
+| `GET /location/family` | Alle Familienmitglieder: `status` und, falls sichtbar, `location` (inkl. `age_seconds`, `stale`, `simulated`) und `at_place` |
+| `GET /location/history`, `DELETE /location/history` | Eigener Verlauf |
+| `DELETE /location/data` | Alle eigenen Standortdaten löschen (inkl. Ereignissen und daraus entstandenen Meldungen) |
+| `GET /location/events?limit=` | Eigene Ankünfte/Abfahrten und solche, über die man benachrichtigt wurde |
+| `GET/POST /location/places`, `GET/PATCH/DELETE /location/places/{id}` | Favoritenorte (anlegen: `locator:create`; ändern: Ersteller oder Verwaltung) |
+| `PUT/DELETE /location/places/{id}/rules/{user_id}` | Überwachung und Meldungen für eine Person an einem Ort (nur die Person selbst bzw. Eltern für Kinder) |
+| `GET /location/geofences` | Orte, an denen ich überwacht werde (für das Geofencing des Betriebssystems) |
+| `POST/DELETE /location/places/{id}/rules/{user_id}/shortcut` | iPhone-Kurzbefehl (0.6.1): geheime Links erzeugen/erneuern (`arrive_path`, `leave_path`, nur einmal angezeigt) bzw. löschen |
+| `POST /location/shortcut/{token}/arrive` bzw. `/leave` | **Ohne Anmeldung** (Link = Schlüssel), für die Kurzbefehle-App. Antwort `{"result": "arrival"/"departure"/"unchanged", "text"}`. Freigabe nicht aktiv oder Ort deaktiviert: 409; unbekannter Link: 404; zu viele Aufrufe: 429 |
+| `GET /location/geocode?q=` | Adresssuche (Nominatim, über den Server, zwischengespeichert, max. 1/s). Nicht erreichbar: 502; abgeschaltet: 503 |
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -197,12 +220,12 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 |---|---|
 | `{"type":"shopping","list_id","action","by"}` | Alle mit Leserecht für `shopping` |
 | `{"type":"message","conversation_id","message_id","by"}` | Mitglieder des Gesprächs |
-| `{"type":"read","conversation_id","by"}` | Mitglieder des Gesprächs |
-| `{"type":"notification"}` | Empfänger einer neuen Benachrichtigung |
+| `{"type":"read","conversation_id","user_id"}` | Mitglieder des Gesprächs |
+| `{"type":"location","user_id"}` (ab Phase 6) | Alle, die diesen Standort sehen dürfen |
+| `{"type":"notification"}` (ab Phase 6) | Empfänger einer neuen Ankunfts- oder Abfahrtsmeldung |
 
 ## Geplant
 
 | Phase | Bereich | Pfade (Entwurf) |
 |---|---|---|
-| 6 | Family Locator | `PUT /location/settings`, `POST /location/updates`, `GET /location/family`, `/location/shares`, `/places`, `POST /places/{id}/events` |
 | 7–9 | Weitere Module | `/trips`, `/documents`, `/gallery`, `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |

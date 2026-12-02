@@ -114,7 +114,7 @@ Der Verteiler ist auch aus synchronem Code (FastAPI-Threadpool, Worker im selben
 
 Im Client verbindet `RealtimeProvider` (`src/lib/realtime.tsx`) automatisch neu (mit wachsender Wartezeit), sendet alle 25 Sekunden ein Ping und holt bei Code 4401 ein neues Access-Token. Bildschirme abonnieren Ereignisse mit `useRealtimeEvent`.
 
-**Phase 6:** Standortaktualisierungen auf der Live-Karte nutzen denselben Weg.
+**Phase 6:** Standortänderungen (`location`) gehen nur an Berechtigte. Bei Pause oder Ende bekommen auch die bisherigen Betrachter das Ereignis, damit der Standort bei ihnen sofort verschwindet.
 
 ## Benachrichtigungssystem (umgesetzt in Phase 4)
 
@@ -136,28 +136,43 @@ Statuswerte: `queued` → `sent_to_provider` → `delivered_to_provider` / `fail
   4. Lebenszeichen schreiben (`/health/ready` → `worker_last_seen`)
 - Der Expo Push Service ist kostenlos und leitet an APNs (Apple) und FCM (Google) weiter. Die Zugangsdaten für Apple und Google liegen bei Expo (EAS Credentials), nicht im Repository.
 
-## SaAnMi Family Locator (Umsetzung Phase 6)
+## SaAnMi Family Locator (umgesetzt in Phase 6)
 
-**Im Gerät:**
-- `expo-location` + `expo-task-manager`: Standortaktualisierungen im Hintergrund, angepasst an die Bewegung (Distanzfilter, längere Intervalle im Stillstand)
-- Geofencing über das Betriebssystem (`startGeofencingAsync`), denn es ist energiesparend und weckt die App beim Betreten oder Verlassen
-- Offline-Warteschlange: Ereignisse werden mit dem Zeitstempel der Messung gespeichert und nachgereicht
-- **Sichtbarkeit:** Die Freigabe ist immer in der App erkennbar. Auf Android läuft ein Vordergrunddienst mit dauerhafter Benachrichtigung. Es gibt keine heimliche Ortung.
+**Im Gerät** (`apps/client/src/locator/`):
 
-**Im Server:** Der Server prüft jedes Geräteereignis selbst. Das ist die Grundlage für zuverlässige Meldungen:
+| Datei | Aufgabe |
+|---|---|
+| `LocationSharing.tsx` | Liest die Freigabe vom Server. Ortung läuft **nur** bei „an“ und stoppt bei Pause, Ende, Abmelden oder wenn der Server ablehnt (409). Änderungen von anderen Geräten kommen per Echtzeit. |
+| `tracking.native.ts` | iOS/Android: `expo-location` + `expo-task-manager`. Mit „Immer erlauben“ im Hintergrund (ausgewogene Genauigkeit, ab 50 m Bewegung, gebündelt, automatische Pause bei Stillstand auf iOS). Android zeigt einen Vordergrunddienst mit dauerhafter Benachrichtigung, iOS den Standortindikator. Zusätzlich meldet das Betriebssystem die eigenen Favoritenorte an (Geofencing, max. 20 Bereiche) und weckt die App beim Betreten oder Verlassen. Ohne „Immer“ wird nur übertragen, solange die App geöffnet ist. |
+| `tracking.ts` | Browser: `navigator.geolocation.watchPosition`, **nur solange SaAnMi geöffnet ist** (Browser erlauben keine Hintergrundortung). Das wird in der App angezeigt. |
+| `sender.ts` | Warteschlange: sammelt ohne Internet (Handy: Datei, max. 500 Punkte) und reicht in zeitlicher Reihenfolge nach. Gleichzeitig eingereihte Punkte gehen nicht verloren. Gesendet wird nur bei relevanter Änderung (≥ 25 m bzw. mehr als die Ungenauigkeit, deutlich genauere Messung oder alle 2 Minuten). |
+| `LocatorMap.tsx` / `.native.tsx` | Karte mit MapLibre (Web `maplibre-gl` 5, nativ `@maplibre/maplibre-react-native`), Stil von OpenFreeMap. Personen mit Profilbild/Initialen, Genauigkeitskreis, Favoritenorte mit Radius. Veraltete Standorte sind blass und gestrichelt, Simulationen orange beschriftet. |
 
-1. **Genauigkeitsfilter:** Messungen mit einer Ungenauigkeit über dem Ortsradius oder über einem Grenzwert werden verworfen
-2. **Sprungschutz:** Eine nötige Geschwindigkeit über 300 km/h zwischen zwei Messungen gilt als GPS-Sprung
-3. **Hysterese:** Eintritt erst innerhalb von *Radius*, Austritt erst außerhalb von *Radius + Puffer*
-4. **Zeitliche Stabilisierung:** Der neue Zustand muss für eine Mindestdauer bzw. mehrere Messungen bestehen bleiben
-5. **Zustandsmaschine** pro (Benutzer, Ort): `unknown` → `inside` / `outside`. Meldungen gibt es nur bei einem echten Zustandswechsel. Nach einer Verbindungsunterbrechung wird der Zustand neu bestimmt, ohne nachträgliche Falschmeldungen.
-6. **Deduplizierung** wie im Benachrichtigungssystem, dazu Ruhezeiten und Empfänger je Ort
+**Im Server** (`apps/api/app/modules/locator/`): Der Server entscheidet über Ankunft und Abfahrt, nicht das Gerät. Die Logik liegt als reine Funktion in `geofence.py` und ist einzeln getestet:
 
-Entfernungen und Bereiche berechnet PostGIS (`geography`, `ST_DWithin`). Die Phase-1-Tests prüfen das bereits.
+1. **Genauigkeitsfilter:** Messungen über 150 m Ungenauigkeit zählen nicht. „Drinnen“ gilt nur, wenn die Messung im Radius liegt und genau genug ist (≤ Radius, mindestens 75 m erlaubt).
+2. **Pufferzone (Hysterese):** „Draußen“ gilt erst, wenn der Punkt auch bei einem Messfehler Richtung Ortsmitte noch außerhalb von *Radius + Puffer* liegt (Puffer = max. 25 m oder 20 % des Radius). Dazwischen gibt es keine Aussage.
+3. **Sprungschutz:** Mehr als 500 m (abzüglich Ungenauigkeit) mit über ~250 km/h innerhalb von 10 Minuten gilt als GPS-Sprung. Der Punkt wird verworfen.
+4. **Zeitliche Stabilisierung:** Ein Wechsel braucht zwei übereinstimmende Messungen im Abstand von mindestens 30 s oder drei Messungen. Ausnahme: Das Betriebssystem meldet selbst Ein- oder Austritt, und die Messung ist genau (≤ 50 m).
+5. **Zustandsmaschine** pro (Benutzer, Ort) in `geofence_states`: Der erste Nachweis setzt nur den Zustand (keine erfundene Ankunft). Meldungen gibt es nur beim Zustandswechsel, also keine doppelten. Ein einzelner Ausreißer setzt einen angefangenen Wechsel zurück.
+6. **Verbindungsunterbrechung:** Nachgereichte Punkte werden nach Messzeit verarbeitet. Das Ereignis bekommt den Zeitpunkt des ersten Nachweises und vermerkt die Lücke (`after_gap_minutes`). Punkte von vor der Freigabe (mehr als 2 Minuten) werden nicht übernommen.
+7. **Meldungen:** je Ort und Person getrennt für Ankunft und Abfahrt, eigene Empfänger, optionale Ruhezeit (deutsche Zeit, auch über Mitternacht). Sie laufen über das Benachrichtigungssystem aus Phase 4 (Push, Verlauf, Zustellstatus, Deduplizierung über `geofence:<Ereignis>`).
 
-**Ehrlichkeit:** Jede Position trägt Zeitstempel, Genauigkeit und Quelle. Veraltete Standorte werden gekennzeichnet. Ein simulierter Standort (Tests, Emulator) wird als solcher markiert und nie als echte GPS-Position angezeigt.
+Abstände berechnet PostGIS (`geography`, `ST_Distance`). Die Spalte `geog` wird aus Breite und Länge generiert und hat einen GiST-Index.
 
-**Karte:** MapLibre (Web: `maplibre-gl`, nativ: `@maplibre/maplibre-react-native`) mit OpenStreetMap-Kacheln von OpenFreeMap. Google Maps wird nicht benötigt.
+**Ehrlichkeit:** Jede Position trägt Messzeit, Empfangszeit, Genauigkeit und Quelle. Älter als 30 Minuten heißt „veraltet“. Meldet Android eine simulierte Position („mocked“), wird sie als `simulated` gespeichert und überall als Simulation gekennzeichnet, Meldungen beginnen dann mit „[Simulation]“. Die App behauptet keine sekundengenaue Aktualisierung.
+
+**Grenzen der Plattformen:** iOS und Android begrenzen Hintergrundortung (Energiesparen, Hersteller-Akkuoptimierungen). Meldungen können sich deshalb um einige Minuten verzögern. Die App fordert „Immer erlauben“ an und erklärt warum, kann aber nichts erzwingen.
+
+## Kostenlose iPhone-Lösung (Version 0.6.1)
+
+Ohne Apple Developer Program (Vorgabe: alles kostenlos):
+
+- **Web-App auf dem Home-Bildschirm:** `apps/client/public/` enthält `manifest.webmanifest`, Symbole und eine eigene `index.html` mit Manifest- und Apple-Tags. Der Expo-Export übernimmt den Ordner.
+- **Web-Push:** `public/sw.js` (Service Worker, ohne Offline-Zwischenspeicher) zeigt Meldungen an und öffnet beim Antippen die passende Seite. `src/lib/webpush.ts` fragt um Erlaubnis (nur auf Tippen; iOS verlangt das), meldet den Browser beim Push-Dienst an (VAPID) und registriert das Abo als Gerät `platform="web"`. Der Worker verschlüsselt und sendet direkt an den Push-Dienst des Browsers (Apple, Google, Mozilla). Das ist kostenlos und braucht kein Konto. Beim Abmelden wird das Abo gelöscht.
+- **Ankunft/Abfahrt per Kurzbefehl:** Die Kurzbefehle-App erkennt das Ankommen/Verlassen eines Ortes selbst und ruft einen geheimen Link auf (`POST /location/shortcut/{token}/arrive|leave`). Der Server nutzt dieselbe Zustandsmaschine (keine Doppelmeldungen) und dieselben Meldeeinstellungen. Ohne Koordinaten bleibt die Karte unverändert.
+- **Grenze:** Eine Live-Position im Hintergrund gibt es auf iPhones so nicht, nur bei geöffneter App.
+- **Android:** native App als APK (kostenlos, ohne Play Store) mit voller Hintergrundortung.
 
 ## Vorbereitung 5tratumOS
 

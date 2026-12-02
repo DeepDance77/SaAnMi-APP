@@ -70,7 +70,10 @@ class Device(UUIDPrimaryKeyMixin, Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     platform: Mapped[str] = mapped_column(String(10), nullable=False)
-    push_token: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
+    # Expo-Token (iOS/Android) bzw. Endpunkt-URL des Browser-Push-Dienstes (Web)
+    push_token: Mapped[str] = mapped_column(String(1000), unique=True, nullable=False)
+    # Nur Web-Push: öffentliche Schlüssel des Browsers (p256dh, auth) zur Verschlüsselung
+    web_push_keys: Mapped[dict[str, str] | None] = mapped_column(JSONB)
     device_name: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

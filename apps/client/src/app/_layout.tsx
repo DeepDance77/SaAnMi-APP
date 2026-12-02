@@ -5,6 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/auth/AuthContext';
+// Hintergrundaufgaben für die Ortung müssen beim Start registriert sein (iOS/Android)
+import '@/locator/tracking';
 import { ThemeController, useThemeColors } from '@/theme/theme';
 
 function RootStack() {

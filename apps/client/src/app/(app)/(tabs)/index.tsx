@@ -1,5 +1,5 @@
 import { columnsFor } from '@saanmi/design-system';
-import type { AppNotification, CalendarOccurrence, Conversation, ShoppingListSummary, Task } from '@saanmi/shared-types';
+import type { AppNotification, CalendarOccurrence, Conversation, ShoppingListSummary, Task, FamilyMemberLocation } from '@saanmi/shared-types';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -31,6 +31,7 @@ export default function DashboardScreen() {
     notifications: null,
     shopping: null,
     conversations: null,
+    locations: null,
   });
   const widgetsKey = (user?.settings.dashboard_widgets ?? []).join(',');
 
@@ -63,6 +64,9 @@ export default function DashboardScreen() {
     if (ids.includes('shopping')) {
       api<ShoppingListSummary[]>('/shopping/lists').then(set('shopping')).catch(() => set('shopping')(empty()));
     }
+    if (ids.includes('locator')) {
+      api<FamilyMemberLocation[]>('/location/family').then(set('locations')).catch(() => set('locations')(empty()));
+    }
     if (ids.includes('messages')) {
       api<Conversation[]>('/conversations').then(set('conversations')).catch(() => set('conversations')(empty()));
     }
@@ -70,8 +74,8 @@ export default function DashboardScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, widgetsKey, can, refresh]);
   useFocusEffect(load);
-  // Echtzeit: Einkauf und Nachrichten auf dem Dashboard aktuell halten
-  useRealtimeEvent((e) => e.type === 'shopping' || e.type === 'message', load);
+  // Echtzeit: Einkauf, Nachrichten und Standorte auf dem Dashboard aktuell halten
+  useRealtimeEvent((e) => e.type === 'shopping' || e.type === 'message' || e.type === 'location', load);
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);

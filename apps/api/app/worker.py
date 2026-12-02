@@ -10,6 +10,7 @@ gilt erst als "delivered_to_provider", wenn Expo eine positive Quittung liefert.
 """
 
 import argparse
+import json
 import logging
 import signal
 import time
@@ -170,13 +171,15 @@ def send_queued(db: Session, client: httpx.Client, now: datetime) -> int:
     if not rows:
         return 0
     sendable = []
+    accepted = 0
     for d, n, dev in rows:
         if dev.disabled_at is not None:
             d.status = "failed"
             d.error = "Gerät deaktiviert"
+        elif dev.platform == "web":
+            accepted += _send_web(d, n, dev, now)
         else:
             sendable.append((d, n, dev))
-    accepted = 0
     if sendable:
         messages = [
             {
@@ -226,6 +229,68 @@ def send_queued(db: Session, client: httpx.Client, now: datetime) -> int:
     return accepted
 
 
+def web_push(endpoint: str, keys: dict, payload: str, ttl: int) -> int:
+    """Schickt eine verschlüsselte Web-Push-Nachricht (RFC 8030/8291, VAPID).
+    Liefert den HTTP-Status des Push-Dienstes. Eigene Funktion, damit Tests sie ersetzen können."""
+    from pywebpush import WebPushException, webpush
+
+    s = get_settings()
+    try:
+        resp = webpush(
+            subscription_info={"endpoint": endpoint, "keys": keys},
+            data=payload,
+            vapid_private_key=s.vapid_private_key,
+            vapid_claims={"sub": s.vapid_subject},
+            ttl=ttl,
+            timeout=20,
+        )
+        return resp.status_code
+    except WebPushException as e:
+        if e.response is not None:
+            return e.response.status_code
+        raise
+
+
+def _send_web(d: NotificationDelivery, n: Notification, dev: Device, now: datetime) -> int:
+    """Web-Push an einen Browser. 201 heißt: vom Push-Dienst (z. B. Apple) angenommen –
+    das entspricht „an den Anbieter übergeben“, nicht „auf dem Gerät angezeigt“."""
+    if not get_settings().web_push_enabled:
+        d.status = "failed"
+        d.error = "Web-Push auf dem Server nicht eingerichtet"
+        return 0
+    payload = json.dumps(
+        {
+            "title": n.title,
+            "body": n.body or "",
+            "data": {**n.data, "notification_id": str(n.id)},
+        },
+        ensure_ascii=False,
+    )
+    d.updated_at = now
+    try:
+        status = web_push(dev.push_token, dev.web_push_keys or {}, payload, ttl=24 * 3600)
+    except Exception as e:  # noqa: BLE001 – Netzwerkfehler o. Ä.: später erneut
+        _retry_or_fail(d, f"Web-Push nicht erreichbar: {type(e).__name__}", now)
+        return 0
+    if status in (200, 201, 202):
+        d.status = "delivered_to_provider"
+        d.attempts += 1
+        d.error = None
+        return 1
+    if status in (404, 410):
+        # Abo abgelaufen oder im Browser widerrufen
+        d.status = "failed"
+        d.error = "Browser-Abo nicht mehr gültig"
+        _disable_device(dev, "WebPushGone", now)
+        return 0
+    if status in (400, 403, 413):
+        d.status = "failed"
+        d.error = f"Push-Dienst lehnt ab (HTTP {status})"
+        return 0
+    _retry_or_fail(d, f"Push-Dienst antwortet HTTP {status}", now)
+    return 0
+
+
 def check_receipts(db: Session, client: httpx.Client, now: datetime) -> int:
     """Holt Quittungen für übergebene Meldungen ab. Liefert die Zahl bestätigter."""
     pending = db.scalars(
@@ -239,6 +304,8 @@ def check_receipts(db: Session, client: httpx.Client, now: datetime) -> int:
     if not pending:
         return 0
     by_ticket = {d.provider_ticket_id: d for d in pending if d.provider_ticket_id}
+    if not by_ticket:
+        return 0
     try:
         resp = client.post(
             get_settings().expo_receipts_url,
@@ -300,6 +367,15 @@ def healthcheck(max_age: timedelta = timedelta(minutes=2)) -> int:
         db.close()
 
 
+def locator_maintenance(db: Session, now: datetime) -> int:
+    """Family Locator: abgelaufene Pausen/Befristungen nachziehen, Verlauf nach Frist löschen."""
+    from app.modules.locator import service as locator
+
+    changed = locator.normalize_settings(db, now) + locator.purge_history(db, now)
+    db.commit()
+    return changed
+
+
 def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int]:
     now = now or datetime.now(UTC)
     lookback = timedelta(minutes=get_settings().worker_lookback_minutes)
@@ -309,6 +385,7 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
             "reminders": generate_reminders(db, now, lookback),
             "sent": send_queued(db, client, now),
             "confirmed": check_receipts(db, client, now),
+            "locator": locator_maintenance(db, now),
         }
         heartbeat(db, now)
         return result

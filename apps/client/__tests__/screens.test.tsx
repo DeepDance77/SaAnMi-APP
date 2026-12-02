@@ -7,9 +7,10 @@ jest.mock('expo-router', () => ({
     return <Text>{`redirect:${href}`}</Text>;
   },
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  // Wie im echten Router: erneut ausführen, wenn sich der Callback ändert
   useFocusEffect: (cb: () => void) => {
     const { useEffect } = require('react');
-    useEffect(cb, []);
+    useEffect(cb, [cb]);
   },
 }));
 
@@ -123,6 +124,28 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
     if (u.endsWith('/auth/refresh'))
       return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: mia });
     if (u.endsWith('/users')) return json([mia]);
+    if (u.endsWith('/location/family'))
+      return json([
+        {
+          user_id: mia.id,
+          status: 'on',
+          at_place: 'Schule',
+          location: {
+            latitude: 52.5,
+            longitude: 13.4,
+            accuracy_m: 20,
+            motion: 'stationary',
+            source: 'gps',
+            simulated: false,
+            recorded_at: new Date().toISOString(),
+            received_at: new Date().toISOString(),
+            age_seconds: 120,
+            stale: false,
+            battery_level: null,
+            battery_charging: null,
+          },
+        },
+      ]);
     return json({}, 404);
   });
   await render(
@@ -141,7 +164,9 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
     expect(screen.queryByTestId(`widget-${id}`)).toBeNull();
   }
   expect(await screen.findByText('Kind')).toBeTruthy(); // Rolle in der Familienkachel
-  expect(screen.getByText('Wird in Phase 6 freigeschaltet.')).toBeTruthy();
+  // Familienkarte mit echten Daten (seit Phase 6)
+  expect(await screen.findByText('Mia · Schule')).toBeTruthy();
+  expect(screen.getByText('vor 2 Min.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Startseite anpassen' })).toBeTruthy();
 });
 

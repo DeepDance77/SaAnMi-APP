@@ -39,8 +39,10 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0002_users` | Phase 2: `families`, `users`, `user_permissions`, `auth_sessions`, `security_events` |
 | `0003_calendar_tasks` | Phase 4: Kalender, Aufgaben, Benachrichtigungen, Geräte, Zustellversuche |
 | `0004_shopping_messages` | Phase 5: Geschäfte, Einkaufslisten und -artikel, Gespräche, Mitglieder, Nachrichten, Anhänge |
+| `0005_locator` | Phase 6: Family Locator (9 Tabellen, PostGIS-Spalten mit GiST-Index) |
+| `0006_webpush_shortcuts` | 0.6.1: `devices.push_token` bis 1000 Zeichen und `devices.web_push_keys` (JSONB) für Web-Push; `family_place_members.shortcut_token_hash` (eindeutig, SHA-256), `shortcut_created_at`, `shortcut_last_used_at` für iPhone-Kurzbefehle. Hinweis: Das Zurückrollen kürzt `push_token` wieder auf 255 Zeichen und scheitert, solange lange Web-Push-Endpunkte gespeichert sind. |
 
-## Aktuelles Schema (Stand Phase 5)
+## Aktuelles Schema (Stand Phase 6)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -99,6 +101,22 @@ Einträge: `schema_baseline = 0001`, `installed_at = <Zeitpunkt>`.
 
 Beim Löschen eines Gesprächs oder einer Liste werden abhängige Zeilen mitgelöscht (`ON DELETE CASCADE`).
 
+**Family Locator (Phase 6).** Koordinaten stehen in `latitude`/`longitude` (WGS84). Daraus generiert PostgreSQL die Spalte `geog geography(Point,4326)` (`GENERATED ALWAYS … STORED`) mit GiST-Index.
+
+| Tabelle | Inhalt |
+|---|---|
+| `location_settings` | Je Benutzer: `sharing` (off/on/paused), `paused_until`, `sharing_until` (befristete Freigabe), `sharing_since`, `visibility` (family/selected), `history_enabled`, `history_retention_days` (1–365, Standard 7), `share_battery`, `guardian_consent_at/by` (Zustimmung der Eltern bei Kinderkonten). Ohne Zeile gilt: aus. |
+| `location_shares` | Bei „nur ausgewählte“: (owner_id, viewer_id), optional `expires_at` |
+| `location_updates` | **Nur der letzte** Standort je Benutzer: Position, `accuracy_m`, `speed_mps`, `heading`, `motion` (moving/stationary/unknown), Akku (nur wenn freigegeben), `source` (gps/network/browser/simulated), `recorded_at` (Messung), `received_at` (Empfang). Wird beim Beenden der Freigabe gelöscht. |
+| `location_history` | Optionaler, ausgedünnter Verlauf (höchstens ein Punkt pro Minute oder nach 50 m). Wird nach der persönlichen Frist vom Worker gelöscht. |
+| `family_places` | Favoritenorte: `name`, `category` (home, work, school, kindergarten, sports, gym, friends, family, other), `address`, Mittelpunkt, `radius_m` (50–5000), `active`, `created_by` |
+| `family_place_members` | Überwachung je (Ort, Benutzer): `notify_arrival`, `notify_departure`, getrennte Empfängerlisten (`arrival_recipient_ids`, `departure_recipient_ids`), Ruhezeit `quiet_start`/`quiet_end` |
+| `geofence_states` | Zustandsmaschine je (Benutzer, Ort): `state`, `state_since`, angefangener Wechsel (`candidate`, `candidate_since`, `candidate_count`, `candidate_best_accuracy`, `candidate_gap_s`), `last_evidence_at` |
+| `geofence_events` | Ankunft/Abfahrt mit `occurred_at` (erster Nachweis), `detected_at`, `simulated`, `details` (Abstand, Genauigkeit, Anzahl Messungen, Art der Bestätigung, ggf. Lücke) und `notification_status` (z. B. `sent:2`, `quiet_hours`, `disabled`) |
+| `location_notifications` | Versandte Ortsmeldung je Empfänger, verknüpft mit `notifications` (Zustellstatus dort). Eindeutig je (Ereignis, Empfänger). |
+
+„Alle meine Standortdaten löschen“ entfernt letzten Standort, Verlauf, Zustände, Ereignisse und die daraus entstandenen Benachrichtigungen bei den Empfängern.
+
 ### Rollen-Standardrechte
 
 | Bereich | Erwachsener | Kind | Gast |
@@ -118,21 +136,5 @@ Administratoren haben immer alle Rechte. Die Werte stehen in `apps/api/app/modul
 ## Geplantes Datenmodell (Überblick)
 
 Die Tabellen werden in der jeweiligen Phase angelegt und hier dann genau beschrieben.
-
-**Phase 6 – Family Locator** (Tabellen laut Masterauftrag Abschnitt 10.9)
-
-| Tabelle | Zweck |
-|---|---|
-| `location_settings` | Pro Benutzer: Freigabe an/aus/pausiert (bis), Verlauf an/aus, Aufbewahrungsdauer |
-| `location_shares` | Wer darf wessen Standort sehen (optional zeitlich begrenzt) |
-| `location_updates` | **Letzter** bekannter Standort pro Benutzer: Position, Genauigkeit, Zeitpunkt der Messung, Bewegungsstatus, Akku (optional), Quelle (gps/network/simuliert) |
-| `location_history` | Optionaler Verlauf; abschaltbar, löschbar, automatisch begrenzt |
-| `family_places` | Favoritenorte: Name, Adresse, Mittelpunkt (geography), Radius in Metern, aktiv, Ersteller |
-| `family_place_members` | Für welche Benutzer ein Ort überwacht wird, mit eigener Einstellung je Benutzer und Ort: Ankunft/Abfahrt getrennt, Empfänger, Ruhezeiten |
-| `geofence_states` | Zustandsmaschine pro (Benutzer, Ort): inside/outside/unknown, seit wann |
-| `geofence_events` | Erkannte Ankünfte und Abfahrten mit Begründung (Genauigkeit, Stabilisierung) |
-| `location_notifications` | Versandte Ortsmeldungen mit Deduplizierungsschlüssel und Zustellstatus |
-
-Für schnelle Abfragen bekommen die Geodaten-Spalten räumliche Indizes (GiST).
 
 **Phase 7–9** – `trips`, `trip_participants`, `packing_lists`, `documents`, `document_shares`, `albums`, `photos`, `photo_comments`, `wishlists`, `wishlist_items`, `recipes`, `recipe_ingredients`, `meal_plans`, `board_posts`, `board_comments`, `budget_categories`, `budget_entries`, `budget_limits`

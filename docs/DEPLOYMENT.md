@@ -129,17 +129,25 @@ docker compose ps && docker compose logs --tail=50 api
 
 ## 3. Push-Benachrichtigungen einrichten (Phase 4)
 
-Der Server versendet Push-Nachrichten über den **kostenlosen Expo Push Service**. Die Web-App braucht nichts davon; sie zeigt alle Meldungen im Verlauf (Glocke).
+Der Server versendet Push-Nachrichten **kostenlos** auf zwei Wegen: an die Android-App über den Expo Push Service und an Browser bzw. iPhones (Web-App auf dem Home-Bildschirm) per **Web-Push**. Alle Meldungen stehen außerdem im Verlauf (Glocke).
 
-**Einmalig nötig (alles kostenlos, außer iOS):**
+**Einmalig nötig (alles kostenlos):**
 
 1. **Expo-Konto** anlegen (https://expo.dev). Danach im Projektordner `apps/client`:
    `npx eas-cli@latest init`. Das trägt die **EAS-Projekt-ID** in `app.json` (`extra.eas.projectId`) ein. Die ID ist kein Geheimnis.
 2. **Android:** In einem kostenlosen **Firebase-Projekt** (Google-Konto) eine Android-App mit der Kennung `de.saanmi.app` anlegen.
    - Den **FCM-V1-Dienstkonto-Schlüssel** in EAS hochladen: `npx eas-cli credentials`, dann Android, dann „Google Service Account Key for FCM V1“.
    - Die Datei `google-services.json` gehört **nicht** ins Repository (steht in `.gitignore`). Sie wird beim Build über EAS-Secrets bzw. eine Umgebungsvariable eingebunden.
-3. **iOS:** Push braucht das **Apple Developer Program (99 USD/Jahr)**. Es wird nur nach deiner ausdrücklichen Zustimmung eingerichtet. Danach erzeugt EAS den APNs-Schlüssel automatisch.
+3. **Web-Push (Browser und iPhone):** Schlüsselpaar erzeugen mit `docker compose run --rm api python -m app.cli vapid-keys` und die drei Zeilen `VAPID_*` in die `.env` eintragen (der private Schlüssel ist geheim). Danach `docker compose up -d`.
+   **iPhone/iPad (iOS 16.4+):** SaAnMi in Safari öffnen → Teilen → „Zum Home-Bildschirm“ → über das neue Symbol öffnen, anmelden → Einstellungen → „Push aktivieren“. Kein Apple Developer Program nötig.
+   **Ankunft/Abfahrt auf dem iPhone:** Favoritenort öffnen → „Links für Kurzbefehl erstellen“ → die Anleitung in der App befolgen (Kurzbefehle-App, Automation „Ankommen“/„Verlassen“, Aktion „Inhalte von URL abrufen“ mit Methode POST).
 4. Optional, wenn im Expo-Konto „Enhanced Security for Push“ aktiviert ist: Zugriffstoken als `EXPO_ACCESS_TOKEN` in `.env` eintragen.
+
+### Family Locator (Phase 6)
+
+- **Karte:** Standard ist `https://tiles.openfreemap.org/styles/liberty` (kostenlos, ohne Schlüssel). Ein anderer Stil lässt sich beim Bauen der App mit `EXPO_PUBLIC_MAP_STYLE_URL` setzen.
+- **Adresssuche:** `GEOCODER_URL` in `.env` (Standard: Nominatim). Leer lassen schaltet die Suche ab; Orte werden dann auf der Karte gesetzt. Der API-Container braucht dafür ausgehenden Internetzugang (vorhanden über das Netz `frontend`).
+- **Native Apps:** Karte und Hintergrundortung brauchen einen Development- bzw. Release-Build (nicht Expo Go). Die Berechtigungstexte und Hintergrundmodi stehen in `apps/client/app.json` (Plugins `expo-location`, `expo-task-manager`, `@maplibre/maplibre-react-native`).
 
 **Prüfen:** In der App unter Einstellungen → „Push auf diesem Gerät“ steht „Aktiv“. Im Benachrichtigungsverlauf zeigt jede Meldung ihren Push-Status. Der Worker läuft, wenn `/api/v1/health/ready` ein aktuelles `worker_last_seen` liefert. Logs: `docker compose logs -f worker`.
 

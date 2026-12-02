@@ -15,8 +15,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #2) |
 | 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | ✅ abgeschlossen, freigegeben (PR #3) |
 | 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | ✅ abgeschlossen (PR #4) |
-| 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | **abgeschlossen, Merge ausstehend** |
-| 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 | offen |
+| 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | ✅ abgeschlossen (PR #5) |
+| 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 / 0.6.1 | **abgeschlossen, Merge ausstehend** (0.6.1: kostenlose iPhone-Lösung) |
 | 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | offen |
 | 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | offen |
 | 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | offen |
@@ -88,16 +88,40 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Standardgeschäfte werden bei Bedarf angelegt, Reihenfolge familienweit, Favoriten persönlich | Sofort nutzbar; die Sortierung entspricht dem gemeinsamen Einkaufsweg |
 | Navigation am Smartphone: Start, Kalender, Einkauf, Nachrichten, Mehr | Fünf Tabs sind das Maximum für eine gut bedienbare Leiste; Aufgaben, Familie und Einstellungen liegen unter „Mehr“ |
 
+## In Phase 6 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Der **Server** erkennt Ankunft und Abfahrt (Geofencing des Betriebssystems liefert nur Hinweise) | Einheitlich für iOS, Android und Web, nachvollziehbar (Begründung je Ereignis) und testbar |
+| Lieber keine als eine falsche Meldung: Genauigkeitsfilter, Pufferzone, zwei bis drei Messungen, Sprungschutz | Vorgabe des Masterauftrags; der Preis ist eine Verzögerung von ca. 30 s bis wenigen Minuten |
+| Nur der letzte Standort wird gespeichert, Verlauf ist optional (Standard aus, Frist 7 Tage) | Datensparsamkeit |
+| Den Verlauf sieht nur die Person selbst | Kein Bewegungsprofil anderer Familienmitglieder |
+| Kinder: Zustimmung der Eltern + Einschalten durch das Kind; Eltern sehen aktive Freigaben immer | Schutz ohne heimliche Ortung; rechtliche Prüfung bleibt nötig |
+| Meldeeinstellungen legt die überwachte Person selbst fest (bei Kindern auch die Eltern) | Selbstbestimmung, wie im Masterauftrag gefordert |
+| Familienkarte am Smartphone unter „Mehr“ und als Dashboard-Kachel, nicht als 6. Tab | Fünf Tabs bleiben gut bedienbar |
+| Karte: MapLibre + OpenFreeMap; Adresssuche: Nominatim über den Server | Kostenlos, ohne Schlüssel. Nominatim-Richtlinie wird eingehalten (Kennung, Zwischenspeicher, max. 1/s, keine Autovervollständigung) |
+| ESLint (Expo-Konfiguration) eingeführt und in die CI aufgenommen | Vorgabe der Projektregeln; Effekt-Datenladen in älteren Bildschirmen vorerst als Warnung |
+
+## In Version 0.6.1 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Alles bleibt kostenlos (Vorgabe vom 02.12.2026): kein Apple Developer Program, kein Play Store | Ausdrücklicher Wunsch; iPhones über Web-App + Web-Push + Kurzbefehle, Android per APK |
+| Web-Push mit eigenem VAPID-Schlüsselpaar, Versand direkt aus dem Worker (`pywebpush`) | Kein Drittanbieterkonto nötig; Status „vom Push-Dienst angenommen“ (HTTP 201) wird ehrlich als solcher geführt |
+| Kurzbefehl-Endpunkt öffentlich, aber nur mit geheimem Link (nur Hash gespeichert), ratenbegrenzt, nur bei aktiver Freigabe | Die Kurzbefehle-App kann sich nicht anmelden; ein widerrufbarer Einzweck-Schlüssel je Person und Ort ist das kleinste Risiko |
+| Kurzbefehl-Ereignisse ohne Koordinaten verändern die Karte nicht | Es wird nichts behauptet, was nicht gemessen wurde |
+| Sicherheitsrichtlinie (CSP) um `worker-src 'self' blob:` ergänzt | Ohne diese Angabe blockiert der Browser die Karten-Worker von MapLibre (im Test nachgewiesen) |
+
 ## Offene Entscheidungen (betreffen spätere Phasen)
 
 Diese Punkte brauchen deine Zustimmung, weil sie Kosten oder grundlegende Weichen betreffen. Zur Freigabe von Phase 1 musst du sie noch nicht entscheiden.
 
-1. **iOS und Apple Developer Program (99 USD pro Jahr)**
-   Ohne das kostenpflichtige Programm gibt es auf dem iPhone keine Push-Nachrichten. Außerdem laufen selbst signierte Apps nach 7 Tagen ab und müssen neu installiert werden, und der Betrieb ist auf eigene Geräte beschränkt. Ankunfts- und Abfahrtsmeldungen per Push auf iPhones (Phase 6) setzen das Programm deshalb praktisch voraus.
-   Die **Webanwendung** funktioniert unabhängig davon. Auf Android ist eine direkte Installation (APK) ohne Google-Konto und ohne Gebühr möglich. Für den Play Store fällt eine einmalige Gebühr an.
-   → Entscheidung spätestens vor Phase 4 (Push-Grundsystem).
-2. **Push-Dienst:** Vorgesehen ist der Expo Push Service. Er ist kostenlos und liefert über APNs (Apple) und FCM (Google) aus. Für FCM ist ein kostenloses Firebase-Projekt nötig.
-3. **Kartenkacheln (Phase 6):** Vorgesehen ist MapLibre mit **OpenFreeMap**: kostenlos, ohne API-Schlüssel, ohne Registrierung, auf OpenStreetMap-Basis. Die Kacheln von tile.openstreetmap.org scheiden für App-Nutzung wegen deren Nutzungsrichtlinie aus. Später ist Self-Hosting als Ausweichlösung möglich.
+1. **iOS ohne Apple Developer Program – entschieden am 02.12.2026: Das ganze Projekt bleibt kostenlos.**
+   Auf iPhones läuft SaAnMi als **Web-App auf dem Home-Bildschirm** (iOS 16.4+): kostenloser Web-Push über Apples Push-Dienst ohne Entwicklerkonto. Ankunft und Abfahrt meldet die **Kurzbefehle-App** (Automation „Ankommen“/„Verlassen“) über einen geheimen Link. Eine dauerhafte Live-Position im Hintergrund gibt es auf iPhones damit nicht (nur bei geöffneter App). Das wird in der App offen gesagt.
+   **Android:** Die native App wird kostenlos direkt als APK installiert, ohne Play Store (keine Gebühr), mit Hintergrundortung und Push.
+   Alternative Life360 geprüft und verworfen: im Gratis-Tarif 2 Orte, 2 Tage Verlauf, Berichte über den Verkauf von Standortdaten, keine Verbindung zu SaAnMi.
+2. **Push-Dienst:** Expo Push Service (kostenlos) für die Android-App; für FCM ist ein kostenloses Firebase-Projekt nötig. Browser und iPhones bekommen Web-Push (VAPID, kostenlos, ohne Konto).
+3. **Kartenkacheln (umgesetzt in Phase 6):** MapLibre mit **OpenFreeMap**: kostenlos, ohne API-Schlüssel, ohne Registrierung, auf OpenStreetMap-Basis. Die Kacheln von tile.openstreetmap.org scheiden für App-Nutzung wegen deren Nutzungsrichtlinie aus. Später ist Self-Hosting als Ausweichlösung möglich.
 4. **Kostenlose Subdomain (Phase 10):** zum Beispiel DuckDNS, mit Let's-Encrypt-Zertifikat über Caddy.
 5. **Oracle Cloud:** Das Always-Free-Kontingent für Ampere A1 liegt seit Mitte 2026 bei **2 OCPU und 12 GB RAM** insgesamt, zuvor waren es 4 OCPU und 24 GB. Die Zielkonfiguration im Masterauftrag passt genau dazu. Größer darf die VM nicht werden, sonst entstehen Kosten oder Oracle deaktiviert die Instanz.
 6. **Rechtliches bei Kinderkonten (Phase 6):** Die Standortfreigabe für Minderjährige braucht Zustimmungs- und Schutzfunktionen. Die rechtliche Prüfung kann ich nicht ersetzen.

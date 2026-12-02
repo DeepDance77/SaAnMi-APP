@@ -11,6 +11,7 @@ import {
   setOnAuthLost,
 } from '@/lib/api';
 import { unregisterPush } from '@/lib/push';
+import { disableWebPush } from '@/lib/webpush';
 
 type AuthState =
   | { status: 'loading'; user: null }
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await unregisterPush();
+    await disableWebPush(); // Browser: keine Meldungen für den abgemeldeten Benutzer mehr
     await logoutRequest();
     setState({ status: 'signedOut', user: null });
   }, []);

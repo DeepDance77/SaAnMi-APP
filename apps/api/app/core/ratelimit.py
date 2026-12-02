@@ -68,3 +68,4 @@ def enforce(limiter: RateLimiter, key: str) -> None:
 login_limiter = RateLimiter(limit=10, window_seconds=300)
 refresh_limiter = RateLimiter(limit=60, window_seconds=300)
 sensitive_limiter = RateLimiter(limit=10, window_seconds=300)  # Passwortänderung u. Ä.
+shortcut_limiter = RateLimiter(limit=30, window_seconds=300)  # iPhone-Kurzbefehl-Links

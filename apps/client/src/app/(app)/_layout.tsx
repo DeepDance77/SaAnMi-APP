@@ -5,6 +5,7 @@ import { Loading } from '@/components/ui';
 import { FamilyProvider } from '@/lib/family';
 import { NotificationsProvider } from '@/lib/notifications';
 import { RealtimeProvider } from '@/lib/realtime';
+import { LocationSharingProvider } from '@/locator/LocationSharing';
 import { useThemeColors } from '@/theme/theme';
 
 /** Alle Bildschirme in (app) sind nur angemeldet erreichbar. */
@@ -18,7 +19,9 @@ export default function AppLayout() {
     <FamilyProvider>
       <RealtimeProvider>
         <NotificationsProvider>
-          <AppStack />
+          <LocationSharingProvider>
+            <AppStack />
+          </LocationSharingProvider>
         </NotificationsProvider>
       </RealtimeProvider>
     </FamilyProvider>
@@ -47,6 +50,9 @@ function AppStack() {
       <Stack.Screen name="tasks/edit" options={{ title: 'Aufgabe' }} />
       <Stack.Screen name="shopping/[id]" options={{ title: 'Einkaufsliste' }} />
       <Stack.Screen name="shopping/stores" options={{ title: 'Geschäfte' }} />
+      <Stack.Screen name="locator/settings" options={{ title: 'Standort-Einstellungen' }} />
+      <Stack.Screen name="locator/places" options={{ title: 'Favoritenorte' }} />
+      <Stack.Screen name="locator/place" options={{ title: 'Ort' }} />
       <Stack.Screen name="messages/new" options={{ title: 'Neue Unterhaltung' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Unterhaltung' }} />
     </Stack>
