@@ -212,6 +212,17 @@ jobs:
             | grep -q '"750 g Nudeln"'
           curl -fsS -X POST http://localhost/api/v1/board -H "Authorization: Bearer $TOKEN" \
             -F body=CI-Pinnwand -F kind=important | grep -q '"kind":"important"'
+          # Phase 9: Haushaltsbuch mit Standardkategorien, Buchung, Monatsübersicht, CSV-Export
+          BOOK=$(curl -fsS -X POST http://localhost/api/v1/budget/books -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d '{"name":"CI-Haushalt"}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+          curl -fsS -X POST "http://localhost/api/v1/budget/books/$BOOK/entries" -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d '{"kind":"expense","amount_cents":4299,"booked_on":"2027-03-05"}' \
+            | grep -q '"amount_cents":4299'
+          curl -fsS "http://localhost/api/v1/budget/books/$BOOK/summary?month=2027-03" -H "Authorization: Bearer $TOKEN" \
+            | grep -q '"expense_cents":4299'
+          curl -fsS "http://localhost/api/v1/budget/books/$BOOK/export.csv?year=2027" -H "Authorization: Bearer $TOKEN" \
+            | grep -q ';Ausgabe;-42,99;'
           # WebSocket über Caddy: Anmeldung und Ping (Python-Bibliothek websockets)
           pip install -q websockets
           python3 - <<PY

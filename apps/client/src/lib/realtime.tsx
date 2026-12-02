@@ -20,6 +20,7 @@ const EVENT_TYPES = new Set<string>([
   'wishlist',
   'meals',
   'board',
+  'budget',
 ]);
 
 type Listener = (e: RealtimeEvent) => void;

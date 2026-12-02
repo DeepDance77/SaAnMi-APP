@@ -376,6 +376,15 @@ def locator_maintenance(db: Session, now: datetime) -> int:
     return changed
 
 
+def budget_recurring(db: Session, now: datetime) -> int:
+    """Haushaltsbudget: fällige Daueraufträge buchen (Stichtag in Berliner Zeit)."""
+    from app.modules.budget import service as budget
+
+    created = budget.book_recurring(db, budget.berlin_today(now))
+    db.commit()
+    return created
+
+
 def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int]:
     now = now or datetime.now(UTC)
     lookback = timedelta(minutes=get_settings().worker_lookback_minutes)
@@ -386,6 +395,7 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
             "sent": send_queued(db, client, now),
             "confirmed": check_receipts(db, client, now),
             "locator": locator_maintenance(db, now),
+            "budget": budget_recurring(db, now),
         }
         heartbeat(db, now)
         return result

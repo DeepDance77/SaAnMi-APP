@@ -104,6 +104,7 @@ export const DASHBOARD_WIDGETS = [
   'locator',
   'board',
   'meals',
+  'budget',
 ] as const;
 export type DashboardWidget = (typeof DASHBOARD_WIDGETS)[number];
 
@@ -122,6 +123,7 @@ export interface NotificationSettings {
   gallery: boolean;
   trips: boolean;
   board: boolean;
+  budget: boolean;
   locator_arrivals: boolean;
   locator_departures: boolean;
 }
@@ -135,6 +137,7 @@ export const NOTIFICATION_LABELS: Record<keyof NotificationSettings, string> = {
   gallery: 'Neue Fotos',
   trips: 'Urlaubsänderungen',
   board: 'Pinnwand',
+  budget: 'Budgetgrenzen (ohne Beträge)',
   locator_arrivals: 'Ankunft an Favoritenorten',
   locator_departures: 'Abfahrt von Favoritenorten',
 };
@@ -310,7 +313,7 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string | null;
-  data: { kind?: 'event' | 'task' | 'message' | 'locator' | 'trip' | 'document' | 'gallery' | 'board'; post_id?: string; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
+  data: { kind?: 'event' | 'task' | 'message' | 'locator' | 'trip' | 'document' | 'gallery' | 'board' | 'budget'; post_id?: string; book_id?: string; month?: string; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
   created_at: string;
   read_at: string | null;
   push: { status: PushStatus; devices: number; counts: Record<string, number> };
@@ -411,7 +414,8 @@ export type RealtimeEvent =
   | { type: 'gallery'; album_id: string }
   | { type: 'wishlist'; wishlist_id: string }
   | { type: 'meals' }
-  | { type: 'board'; post_id: string };
+  | { type: 'board'; post_id: string }
+  | { type: 'budget'; book_id: string };
 
 // ------------------------------------------------------------ Phase 6: Family Locator
 
@@ -805,4 +809,98 @@ export interface BoardComment {
 
 export interface BoardPostDetail extends BoardPostOut {
   comments: BoardComment[];
+}
+
+// ------------------------------------------------------------ Phase 9: Haushaltsbudget
+
+export type BudgetRole = 'viewer' | 'editor' | 'owner';
+export const BUDGET_ROLE_LABELS: Record<BudgetRole, string> = {
+  viewer: 'Ansehen',
+  editor: 'Buchen',
+  owner: 'Verwalten',
+};
+
+export interface BudgetMember {
+  user_id: string;
+  role: BudgetRole;
+  /** false: Person hat kein Bereichsrecht „Budget“ und sieht das Buch trotzdem nicht */
+  has_access: boolean;
+}
+
+export interface BudgetBook {
+  id: string;
+  name: string;
+  my_role: BudgetRole;
+  members: BudgetMember[];
+  created_at: string;
+}
+
+export type BudgetKind = 'income' | 'expense';
+export type BudgetEntryKind = BudgetKind | 'settlement';
+
+export interface BudgetCategory {
+  id: string;
+  kind: BudgetKind;
+  name: string;
+  color: string;
+  monthly_limit_cents: number | null;
+  archived: boolean;
+  position: number;
+}
+
+export interface BudgetEntry {
+  id: string;
+  kind: BudgetEntryKind;
+  amount_cents: number;
+  category_id: string | null;
+  /** JJJJ-MM-TT */
+  booked_on: string;
+  note: string | null;
+  paid_by: string | null;
+  share_ids: string[];
+  recurring: boolean;
+  created_by: string | null;
+}
+
+export interface BudgetRecurring {
+  id: string;
+  kind: BudgetKind;
+  amount_cents: number;
+  category_id: string | null;
+  note: string;
+  paid_by: string | null;
+  day_of_month: number;
+  start_on: string;
+  end_on: string | null;
+  active: boolean;
+  last_booked_month: string | null;
+}
+
+export interface BudgetCategorySummary {
+  id: string | null;
+  name: string;
+  kind: BudgetKind;
+  color: string;
+  total_cents: number;
+  monthly_limit_cents: number | null;
+  percent: number | null;
+}
+
+export interface BudgetSummary {
+  /** JJJJ-MM */
+  month: string;
+  income_cents: number;
+  expense_cents: number;
+  balance_cents: number;
+  categories: BudgetCategorySummary[];
+  paid_by: { user_id: string; paid_cents: number }[];
+  /** positiv = andere schulden dieser Person Geld */
+  balances: { user_id: string; balance_cents: number }[];
+  suggestions: { from_user: string; to_user: string; amount_cents: number }[];
+}
+
+export interface BudgetTrendPoint {
+  month: string;
+  income_cents: number;
+  expense_cents: number;
 }

@@ -18,8 +18,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | ✅ abgeschlossen (PR #5) |
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 / 0.6.1 | ✅ abgeschlossen (PR #6) |
 | 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | ✅ abgeschlossen (PR #7) |
-| 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | **abgeschlossen, Merge ausstehend** |
-| 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | offen |
+| 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | ✅ abgeschlossen (PR #8) |
+| 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | **abgeschlossen, Merge ausstehend** |
 | 10 | Produktivbetrieb: Oracle-Server, Deployment, HTTPS, Backups, Monitoring, iOS- und Android-Builds | 1.0.0 | offen |
 
 ## In Phase 1 getroffene Entscheidungen
@@ -136,6 +136,20 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Gelöschte Rezepte bleiben im Essensplan als Text stehen | Der Plan der Woche soll nicht plötzlich Lücken haben |
 | Pinnwand-Ankündigungen mit Ablaufzeit | Hinweise wie „Schornsteinfeger am Dienstag“ verschwinden von selbst |
 | Gleichzeitiges Erneuern aus zwei Browser-Tabs meldet nicht mehr überall ab (30 Sekunden Kulanz, nur Web, ohne neues Refresh-Token) | Im Browser-Test entdeckter Fehler aus Phase 2; die Diebstahlerkennung bleibt sonst unverändert |
+
+## In Phase 9 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Haushaltsbücher mit eigener Mitgliederliste; Administratoren sehen fremde Bücher nicht | „Finanzdaten besonders schützen, individuelle Berechtigungen“: Familie kann gemeinsame und private Bücher führen, wie bei Dokumenten |
+| Zwei Prüfungen: Bereichsrecht **und** Buchrolle | Die bestehende Rechteverwaltung (z. B. Kind „nur lesen“) bleibt wirksam, auch wenn die Buchrolle mehr erlauben würde |
+| Beträge als ganze Cent | Keine Rundungsfehler; Aufteilung auf den Cent genau |
+| Grenzwarnungen ohne Beträge, nur 80 % und 100 %, nur laufender Monat | Sperrbildschirm und Push-Dienste sehen keine Finanzdaten; keine Meldungsflut bei Nachträgen |
+| Gemeinsame Kosten mit Salden und Ausgleichsbuchung | Typischer Familienfall („wer hat wie viel ausgelegt“), ohne echte Überweisung auszulösen |
+| Daueraufträge bucht der Server, fällige Monate sofort | Miete/Gehalt müssen nicht jeden Monat eingetippt werden; nach einem Ausfall wird nachgeholt |
+| Diagramme ohne zusätzliche Bibliothek | Einfache Säulen und Balken genügen; weniger Abhängigkeiten auf Web, iOS und Android |
+| CSV statt Excel-Datei | Öffnet in Excel, LibreOffice und Numbers; kostenlos und ohne weitere Bibliothek |
+| Kontoanbindung (Online-Banking) bewusst nicht | Bräuchte kostenpflichtige Dienste oder Bankzugänge auf dem Server – widerspricht „kostenlos“ und dem Schutzbedarf |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 

@@ -66,6 +66,9 @@ function AppStack() {
       <Stack.Screen name="meals/plan-entry" options={{ title: 'Essen planen' }} />
       <Stack.Screen name="board/new" options={{ title: 'Neuer Beitrag' }} />
       <Stack.Screen name="board/[id]" options={{ title: 'Beitrag' }} />
+      <Stack.Screen name="budget/entry" options={{ title: 'Buchung' }} />
+      <Stack.Screen name="budget/book" options={{ title: 'Haushaltsbuch' }} />
+      <Stack.Screen name="budget/recurring" options={{ title: 'Daueraufträge' }} />
       <Stack.Screen name="locator/settings" options={{ title: 'Standort-Einstellungen' }} />
       <Stack.Screen name="locator/places" options={{ title: 'Favoritenorte' }} />
       <Stack.Screen name="locator/place" options={{ title: 'Ort' }} />

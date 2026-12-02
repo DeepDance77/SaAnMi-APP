@@ -2,6 +2,8 @@ import { columnsFor } from '@saanmi/design-system';
 import type {
   AppNotification,
   BoardPostOut,
+  BudgetBook,
+  BudgetSummary,
   CalendarOccurrence,
   Conversation,
   FamilyMemberLocation,
@@ -44,6 +46,7 @@ export default function DashboardScreen() {
     locations: null,
     board: null,
     meals: null,
+    budget: null,
   });
   const widgetsKey = (user?.settings.dashboard_widgets ?? []).join(',');
 
@@ -85,6 +88,15 @@ export default function DashboardScreen() {
     if (ids.includes('meals')) {
       api<MealPlanEntry[]>(`/meals/plan?start=${dayKey(now)}&days=2`).then(set('meals')).catch(() => set('meals')(empty()));
     }
+    if (ids.includes('budget')) {
+      api<BudgetBook[]>('/budget/books')
+        .then(async (books) => {
+          if (!books.length) return set('budget')({ name: null, summary: null });
+          const summary = await api<BudgetSummary>(`/budget/books/${books[0].id}/summary`);
+          set('budget')({ name: books[0].name, summary });
+        })
+        .catch(() => set('budget')({ name: null, summary: null }));
+    }
     if (ids.includes('messages')) {
       api<Conversation[]>('/conversations').then(set('conversations')).catch(() => set('conversations')(empty()));
     }
@@ -93,7 +105,7 @@ export default function DashboardScreen() {
   }, [user?.id, widgetsKey, can, refresh]);
   useFocusEffect(load);
   // Echtzeit: Einkauf, Nachrichten und Standorte auf dem Dashboard aktuell halten
-  useRealtimeEvent((e) => ['shopping', 'message', 'location', 'board', 'meals'].includes(e.type), load);
+  useRealtimeEvent((e) => ['shopping', 'message', 'location', 'board', 'meals', 'budget'].includes(e.type), load);
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);

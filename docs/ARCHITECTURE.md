@@ -179,6 +179,13 @@ Abstände berechnet PostGIS (`geography`, `ST_Distance`). Die Spalte `geog` wird
 - **Pinnwand:** Meldungen über den bestehenden Benachrichtigungsdienst (Kategorie `board`, abschaltbar), Anheften nur Verwaltung, `expires_at` blendet Ankündigungen automatisch aus.
 - **Client:** Tabs „Pinnwand“, „Essensplan“, „Wunschlisten“ (am Handy unter „Mehr“); Unterseiten unter `app/(app)/wishlists|meals|board`. Preise, Mengen und Wochen rechnet `src/meals/format.ts` (deutsche Schreibweise, Europe/Berlin). Neue Dashboard-Kacheln „Pinnwand“ und „Essensplan“.
 
+## Haushaltsbudget (Phase 9)
+
+- **Modul:** `app/modules/budget` mit `models.py`, `service.py` (reine Fachlogik: Monate, Aufteilung auf den Cent, Salden, Ausgleichsvorschläge, Daueraufträge, Grenzwarnungen) und `router.py`. Jede Route geht über `_book()`, das Bereichsrecht **und** Buchrolle prüft.
+- **Gemeinsame Kosten:** Jede Buchung mit Zahler und Aufteilung wirkt auf Salden (Zahler +Betrag, Beteiligte −Anteil; Rest-Cent fest nach ID verteilt). Ein Ausgleich ist dieselbe Regel mit genau einer empfangenden Person und zählt nicht als Ausgabe. Vorschläge verbinden größte Schuldner mit größten Gläubigern (möglichst wenige Überweisungen).
+- **Daueraufträge:** Der Worker (`budget_recurring`) bucht fällige Monate nach Berliner Datum, holt ausgefallene Monate nach und bucht nichts doppelt (`last_booked_month`, Zeilensperre).
+- **Client:** Tab „Budget“ (am Handy unter „Mehr“), `src/budget/BookView.tsx` mit Monatsübersicht, Grenzbalken (Ampel ab 80 %), Verlaufsdiagramm aus einfachen Views (keine zusätzliche Bibliothek, Werte auch als Screenreader-Text), gemeinsamen Kosten und Buchungsliste. Unterseiten `app/(app)/budget/entry|book|recurring`. Rechenfunktionen in `src/budget/format.ts`. Dashboard-Kachel „Haushaltsbudget“.
+
 ## Kostenlose iPhone-Lösung (Version 0.6.1)
 
 Ohne Apple Developer Program (Vorgabe: alles kostenlos):

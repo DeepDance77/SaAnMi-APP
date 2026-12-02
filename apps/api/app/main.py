@@ -12,6 +12,7 @@ from app.core.config import get_settings
 from app.core.middleware import SecurityHeadersMiddleware
 from app.modules.auth import router as auth_router
 from app.modules.board import router as board_router
+from app.modules.budget import router as budget_router
 from app.modules.calendar import router as calendar_router
 from app.modules.documents import router as documents_router
 from app.modules.gallery import router as gallery_router
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(wishlists_router.router, prefix=API_PREFIX)
     app.include_router(meals_router.router, prefix=API_PREFIX)
     app.include_router(board_router.router, prefix=API_PREFIX)
+    app.include_router(budget_router.router, prefix=API_PREFIX)
     return app
 
 
