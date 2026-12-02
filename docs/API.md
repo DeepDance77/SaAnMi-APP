@@ -149,6 +149,40 @@ Antwortfeld `overdue`: offen und Fälligkeit überschritten.
 
 `GET /health/ready` meldet zusätzlich `worker_last_seen`, das letzte Lebenszeichen des Hintergrunddienstes.
 
+### Einkauf `/shopping` (Phase 5)
+
+Recht: Bereich `shopping` (Lesen, Erstellen, Bearbeiten, Löschen, Verwalten).
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /shopping/stores` | Geschäfte in Familienreihenfolge, mit eigenem Favoritenkennzeichen. Beim ersten Aufruf werden Aldi, Lidl, REWE, EDEKA, dm, Baumarkt und Sonstige angelegt |
+| `POST /shopping/stores`, `PATCH/DELETE /shopping/stores/{id}` | Geschäft anlegen, umbenennen, löschen (Verwalten bzw. Bearbeiten) |
+| `PUT /shopping/stores/order` | Reihenfolge setzen (`{"store_ids":[…]}`) |
+| `PUT /shopping/stores/{id}/favorite?favorite=true` | Persönlicher Favorit |
+| `GET/POST /shopping/lists`, `GET/PATCH/DELETE /shopping/lists/{id}` | Listen mit Zählern (offen/erledigt) bzw. mit Artikeln |
+| `POST /shopping/lists/{id}/items` | Artikel: Name, Menge, Notiz, Kategorie, Geschäft (sonst das der Liste) |
+| `PATCH/DELETE /shopping/items/{id}` | Ändern, abhaken (`checked` setzt Zeitpunkt und Person) |
+| `POST /shopping/lists/{id}/clear-checked` | Erledigte Artikel entfernen |
+
+Artikel kommen sortiert nach Geschäftsreihenfolge, Kategorie und Position.
+
+### Nachrichten `/conversations` (Phase 5)
+
+Recht: Bereich `messages`. Zusätzlich gilt immer: **Nur Mitglieder eines Gesprächs** sehen es, seine Nachrichten und Anhänge. Auch Administratoren lesen fremde Gespräche nicht.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /conversations` | Eigene Gespräche mit letzter Nachricht und Ungelesen-Zähler |
+| `GET /conversations/unread-count` | Summe ungelesener Nachrichten |
+| `POST /conversations` | `{"member_ids":[…],"title":…}`. Ein Gegenüber ohne Titel: Einzelchat (ein bestehender wird wiederverwendet), sonst Gruppe |
+| `GET /conversations/{id}` | Gespräch mit Mitgliedern und deren Lesezeitpunkten |
+| `GET /conversations/{id}/messages?before=&limit=` | Nachrichten, neueste zuerst, seitenweise |
+| `POST /conversations/{id}/messages` | Multipart: `body` und bis zu 5 Dateien `attachments` (Bilder JPEG/PNG/WebP/HEIC, PDF; max. 10 MB je Datei) |
+| `POST /conversations/{id}/read` | Als gelesen markieren (Lesebestätigung) |
+| `GET /attachments/{id}` | Anhang herunterladen (nur Mitglieder) |
+
+Bilder werden neu kodiert (WebP, max. 2048 px), dabei fallen EXIF- und GPS-Daten weg. Neue Nachrichten erzeugen eine Benachrichtigung vom Typ `message` (Kategorie `messages`) für alle anderen Mitglieder.
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -157,10 +191,18 @@ Antwortfeld `overdue`: offen und Fälligkeit überschritten.
 
 Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten über 4 KB beendet er mit Code 1009.
 
+**Ereignisse (ab Phase 5).** Der Server sendet nur Hinweise, keine Inhalte. Der Client lädt danach über die REST-Schnittstelle neu, wo die Rechte geprüft werden.
+
+| Ereignis | Empfänger |
+|---|---|
+| `{"type":"shopping","list_id","action","by"}` | Alle mit Leserecht für `shopping` |
+| `{"type":"message","conversation_id","message_id","by"}` | Mitglieder des Gesprächs |
+| `{"type":"read","conversation_id","by"}` | Mitglieder des Gesprächs |
+| `{"type":"notification"}` | Empfänger einer neuen Benachrichtigung |
+
 ## Geplant
 
 | Phase | Bereich | Pfade (Entwurf) |
 |---|---|---|
-| 5 | Einkauf, Nachrichten | `/shopping/lists`, `/stores`, `/conversations`, `/messages` |
 | 6 | Family Locator | `PUT /location/settings`, `POST /location/updates`, `GET /location/family`, `/location/shares`, `/places`, `POST /places/{id}/events` |
 | 7–9 | Weitere Module | `/trips`, `/documents`, `/gallery`, `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |

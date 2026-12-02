@@ -6,6 +6,21 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.5.0] – 2026-12-02 – Phase 5: Einkaufsmanager und Familiennachrichten
+
+### Hinzugefügt
+- **Einkaufsmanager:** mehrere Listen, Artikel mit Menge, Notiz und Kategorie, Geschäfte (Aldi, Lidl, REWE, EDEKA, dm, Baumarkt, Sonstige; frei änderbar und sortierbar), persönliche Lieblingsgeschäfte, Sortierung nach Geschäft, Abhaken mit Person und Zeitpunkt, erledigte Artikel entfernen
+- **Echtzeit:** Änderungen an Einkaufslisten und neue Nachrichten erscheinen sofort auf allen Geräten (WebSocket, Anzeige „● Live“); automatischer Neuaufbau der Verbindung
+- **Familiennachrichten:** Einzel- und Gruppenchats, Verlauf mit Nachladen, Bilder und PDF-Anhänge, Lesebestätigung („✓ gesendet“, „✓✓ gelesen“), Ungelesen-Zähler am Tab, Push-Benachrichtigung bei neuen Nachrichten
+- Dashboard-Kacheln „Einkauf“ und „Nachrichten“ mit echten Daten
+- Navigation am Smartphone: Start, Kalender, Einkauf, Nachrichten, Mehr
+- Datenbankmigration `0004_shopping_messages`
+- Gesundheitsprüfung für den Hintergrunddienst `worker` (`python -m app.worker --healthcheck`)
+
+### Behoben
+- Ausgeblendete Tabs waren am Smartphone gar nicht mehr erreichbar (z. B. `/settings`)
+- CI: Worker-Image wurde aus dem Internet gesucht statt lokal gebaut; `docker compose up --wait` brach ab, weil der Worker keine Gesundheitsprüfung hatte
+
 ## [0.4.0] – 2026-12-02 – Phase 4: Kalender, Aufgaben, Benachrichtigungen
 
 ### Hinzugefügt

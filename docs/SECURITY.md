@@ -36,6 +36,11 @@
 | Push-Tokens | Nur gültige Expo-Tokens. Beim Abmelden wird das Gerät deaktiviert, vom Push-Dienst abgelehnte Tokens automatisch. Push-Inhalte enthalten nur Titel und kurzen Text, keine Dokumente oder Standorte. | ✔ `test_notifications.py` |
 | Eingabegrenzen | Wiederholungsregeln nur in erlaubter Teilmenge (max. 1000 Wiederholungen); Abfragezeitraum max. 400 Tage; max. 5 Erinnerungen | ✔ `test_timeutil.py`, `test_calendar.py` |
 
+| Privatsphäre im Chat | Gespräche, Nachrichten und Anhänge sehen nur Mitglieder; auch Administratoren nicht. Gesprächspartner müssen zur eigenen Familie gehören. | ✔ `test_messages.py` |
+| Chat-Anhänge | Inhaltsprüfung (Bilder mit Pillow, PDF an der Signatur), max. 10 MB und 5 je Nachricht, Bilder als WebP **ohne EXIF/GPS**, zufällige Dateinamen außerhalb des Web-Verzeichnisses, Download nur nach Mitgliedsprüfung | ✔ `test_messages.py` |
+| Echtzeit-Ereignisse | Ohne Inhalte, nur an Berechtigte (Bereichs-Leserecht bzw. Gesprächsmitglieder); Inhalte nur über die geprüfte REST-Schnittstelle | ✔ `test_shopping.py`, `test_messages.py` |
+| Einkauf | Familiengrenzen für Listen, Artikel und Geschäfte; Gäste nur lesend | ✔ `test_shopping.py` |
+
 **Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh` und der WebSocket, der selbst prüft. Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
@@ -43,8 +48,8 @@
 ## Geplant
 
 
-**Phase 5/7 – Datei-Uploads**
-Prüfung von Typ und Größe (inhaltsbasiert, nicht nur nach Dateiendung), zufällige Dateinamen, Speicherung außerhalb des Web-Verzeichnisses, Auslieferung nur nach Rechteprüfung, Entfernen von EXIF-Standortdaten aus Fotos (abschaltbar)
+**Phase 7 – Dokumente und Galerie**
+Dieselben Regeln wie für Chat-Anhänge (seit Phase 5 umgesetzt), dazu Freigaben je Dokument. In der Galerie soll das Entfernen der Standortdaten abschaltbar sein.
 
 **Phase 6 – Standortdaten**
 - Freigabe nur nach bewusster Aktivierung, jederzeit pausier- und beendbar, immer sichtbar
