@@ -82,6 +82,15 @@ jobs:
               echo "SAANMI_KEY_PASSWORD=$KEY_PASSWORD"
             } >> "$GITHUB_ENV"
             echo "SAANMI_SIGNING=signiert" >> "$GITHUB_ENV"
+            echo "SAANMI_EXPECT_DN=CN=SaAnMi APP" >> "$GITHUB_ENV"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            # Testbau: Wegwerf-Schlüssel mit demselben Skript, das du für den echten nutzt –
+            # so ist der Weg „eigener Schlüssel“ bei jedem Testbau mitgeprüft.
+            SAANMI_KEYSTORE_QUIET=1 ./infrastructure/scripts/android-keystore.sh "$RUNNER_TEMP" > "$RUNNER_TEMP/ks.env"
+            echo "::add-mask::$(grep '^SAANMI_KEYSTORE_PASSWORD=' "$RUNNER_TEMP/ks.env" | cut -d= -f2)"
+            cat "$RUNNER_TEMP/ks.env" >> "$GITHUB_ENV" && rm "$RUNNER_TEMP/ks.env"
+            echo "SAANMI_SIGNING=test" >> "$GITHUB_ENV"
+            echo "SAANMI_EXPECT_DN=CN=SaAnMi APP" >> "$GITHUB_ENV"
           else
             echo "::warning::Kein eigener Signaturschlüssel hinterlegt – Testbau mit Debug-Schlüssel (nicht für die Familie verteilen)."
             echo "SAANMI_SIGNING=test" >> "$GITHUB_ENV"
@@ -102,7 +111,13 @@ jobs:
           NAME="SaAnMi-APP-${SAANMI_VERSION}-${SAANMI_SIGNING}.apk"
           mkdir -p out && cp "$SRC" "out/$NAME"
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
-          "$APKSIGNER" verify --print-certs "out/$NAME" | grep -E "Signer #1 certificate (DN|SHA-256)"
+          "$APKSIGNER" verify --verbose --print-certs "out/$NAME" > signatur.txt
+          grep -E "Verified using|certificate (DN|SHA-256)" signatur.txt
+          if [ -n "${SAANMI_EXPECT_DN:-}" ]; then
+            grep -q "certificate DN: .*${SAANMI_EXPECT_DN}" signatur.txt \
+              || { echo "::error::APK ist nicht mit dem eigenen Schlüssel signiert"; cat signatur.txt; exit 1; }
+            echo "Signatur: eigener Schlüssel (${SAANMI_EXPECT_DN})"
+          fi
           (cd out && sha256sum "$NAME" | tee "$NAME.sha256")
           ls -lh out
 
