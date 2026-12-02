@@ -1,5 +1,12 @@
 import { familyColor } from '@saanmi/design-system';
-import type { AppNotification, CalendarOccurrence, Task, UserPublic } from '@saanmi/shared-types';
+import type {
+  AppNotification,
+  CalendarOccurrence,
+  Conversation,
+  ShoppingListSummary,
+  Task,
+  UserPublic,
+} from '@saanmi/shared-types';
 import { ROLE_LABELS } from '@saanmi/shared-types';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -8,6 +15,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState, Icon } from '@/components/ui';
 import { dayKey, timeText, WEEKDAYS_SHORT, berlinParts } from '@/lib/berlin';
+import { useConversationTitle } from '@/lib/chat';
 import { formatDateTime } from '@/lib/format';
 import { useFamily } from '@/lib/family';
 import { useThemeColors } from '@/theme/theme';
@@ -21,6 +29,8 @@ export interface DashboardData {
   myTasks: Task[] | null;
   dueSoon: Task[] | null;
   notifications: AppNotification[] | null;
+  shopping: ShoppingListSummary[] | null;
+  conversations: Conversation[] | null;
 }
 
 function dayLabel(iso: string): string {
@@ -131,6 +141,44 @@ function NotificationContent({ items }: { items: AppNotification[] | null }) {
   );
 }
 
+function ShoppingContent({ items }: { items: ShoppingListSummary[] | null }) {
+  if (!items) return <Loading />;
+  if (!items.length) return <EmptyState icon="cart-outline" text="Keine Einkaufslisten." />;
+  return (
+    <View>
+      {items.slice(0, 4).map((l) => (
+        <Row key={l.id} label={l.name} onPress={() => router.push({ pathname: '/shopping/[id]', params: { id: l.id } })}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{l.name}</Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{l.open_items} offen</Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+function MessagesContent({ items }: { items: Conversation[] | null }) {
+  const titleOf = useConversationTitle();
+  if (!items) return <Loading />;
+  const unread = items.filter((c) => c.unread > 0);
+  if (!unread.length) return <EmptyState icon="chatbubbles-outline" text="Keine ungelesenen Nachrichten." />;
+  return (
+    <View>
+      {unread.slice(0, 4).map((c) => (
+        <Row key={c.id} label={titleOf(c)} onPress={() => router.push({ pathname: '/messages/[id]', params: { id: c.id } })}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm font-semibold text-light-text dark:text-dark-text">
+              {titleOf(c)} ({c.unread})
+            </Text>
+            <Text numberOfLines={1} className="text-xs text-light-textMuted dark:text-dark-textMuted">{c.last_message_preview}</Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
 /** Eine Dashboard-Kachel. Noch nicht gebaute Module zeigen ehrlich ihren Status. */
 export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) {
   const def = WIDGETS[id];
@@ -151,6 +199,12 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
       break;
     case 'notifications':
       content = <NotificationContent items={data.notifications} />;
+      break;
+    case 'shopping':
+      content = <ShoppingContent items={data.shopping} />;
+      break;
+    case 'messages':
+      content = <MessagesContent items={data.conversations} />;
       break;
     default:
       content = (

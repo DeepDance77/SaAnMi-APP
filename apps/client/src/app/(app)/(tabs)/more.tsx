@@ -1,0 +1,22 @@
+import { router } from 'expo-router';
+
+import { useAuth } from '@/auth/AuthContext';
+import { Card, ListItem, Screen } from '@/components/ui';
+
+/** „Mehr“ (nur Smartphone): weitere Bereiche, die nicht in die Tab-Leiste passen. */
+export default function MoreScreen() {
+  const { can } = useAuth();
+  return (
+    <Screen>
+      <Card>
+        {can('tasks', 'read') ? <ListItem icon="checkbox" title="Aufgaben" onPress={() => router.push('/tasks')} /> : null}
+        {can('users', 'read') ? <ListItem icon="people" title="Familie" onPress={() => router.push('/family')} /> : null}
+        <ListItem icon="notifications" title="Benachrichtigungen" onPress={() => router.push('/notifications')} />
+        <ListItem icon="settings" title="Einstellungen" onPress={() => router.push('/settings')} />
+        {can('users', 'manage') ? (
+          <ListItem icon="shield-checkmark" title="Benutzerverwaltung" onPress={() => router.push('/admin/users')} />
+        ) : null}
+      </Card>
+    </Screen>
+  );
+}

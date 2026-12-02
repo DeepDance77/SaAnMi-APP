@@ -2,7 +2,7 @@
   "expo": {
     "name": "SaAnMi APP",
     "slug": "saanmi-app",
-    "version": "0.3.0",
+    "version": "0.5.0",
     "scheme": "saanmi",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -37,7 +37,8 @@
           "cameraPermission": "SaAnMi APP benötigt Zugriff auf die Kamera, damit du ein Profilbild aufnehmen kannst.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true

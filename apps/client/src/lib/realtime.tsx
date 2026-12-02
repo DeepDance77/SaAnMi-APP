@@ -1,0 +1,130 @@
+import type { RealtimeEvent } from '@saanmi/shared-types';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { AppState, Platform } from 'react-native';
+
+import { useAuth } from '@/auth/AuthContext';
+
+import { getAccessToken, getApiBaseUrl, refreshSession } from './api';
+
+type Listener = (e: RealtimeEvent) => void;
+
+interface RealtimeCtx {
+  connected: boolean;
+  subscribe: (listener: Listener) => () => void;
+}
+
+const Ctx = createContext<RealtimeCtx>({ connected: false, subscribe: () => () => {} });
+
+/** WebSocket-Adresse aus der API-Adresse ableiten (http -> ws, https -> wss, relativ -> gleicher Host). */
+export function wsUrl(apiBase = getApiBaseUrl(), location?: { protocol: string; host: string }): string {
+  if (apiBase.startsWith('http')) return `${apiBase.replace(/^http/, 'ws')}/v1/ws`;
+  const loc = location ?? (typeof window !== 'undefined' ? window.location : { protocol: 'http:', host: 'localhost' });
+  const proto = loc.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${proto}//${loc.host}${apiBase}/v1/ws`;
+}
+
+/**
+ * Echtzeitverbindung: meldet sich mit dem Access-Token an, verbindet sich bei
+ * Abbruch mit wachsender Wartezeit neu (1 s … 30 s) und sendet alle 25 s ein Ping.
+ * Fällt die Verbindung aus, laden die Bildschirme beim Öffnen trotzdem aktuelle Daten.
+ */
+export function RealtimeProvider({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  const [connected, setConnected] = useState(false);
+  const listeners = useRef(new Set<Listener>());
+  const userId = user?.id;
+
+  useEffect(() => {
+    if (!userId) return;
+    let ws: WebSocket | null = null;
+    let stopped = false;
+    let attempt = 0;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let pingTimer: ReturnType<typeof setInterval> | undefined;
+
+    const connect = async () => {
+      if (stopped) return;
+      let token = getAccessToken();
+      if (!token) {
+        await refreshSession();
+        token = getAccessToken();
+      }
+      if (!token || stopped) return schedule();
+      ws = new WebSocket(wsUrl());
+      ws.onopen = () => ws?.send(JSON.stringify({ type: 'auth', token }));
+      ws.onmessage = (ev) => {
+        let msg: { type?: string };
+        try {
+          msg = JSON.parse(String(ev.data));
+        } catch {
+          return;
+        }
+        if (msg.type === 'welcome') {
+          attempt = 0;
+          setConnected(true);
+          pingTimer = setInterval(() => ws?.readyState === 1 && ws.send('ping'), 25000);
+          return;
+        }
+        if (msg.type === 'shopping' || msg.type === 'message' || msg.type === 'read') {
+          listeners.current.forEach((l) => l(msg as RealtimeEvent));
+        }
+      };
+      ws.onclose = (ev) => {
+        setConnected(false);
+        clearInterval(pingTimer);
+        if (ev.code === 4401) refreshSession(); // Token abgelaufen -> erneuern, dann neu verbinden
+        schedule();
+      };
+      ws.onerror = () => ws?.close();
+    };
+
+    const schedule = () => {
+      if (stopped) return;
+      attempt += 1;
+      retryTimer = setTimeout(connect, Math.min(30000, 1000 * 2 ** Math.min(attempt, 5)));
+    };
+
+    connect();
+    const sub =
+      Platform.OS === 'web'
+        ? null
+        : AppState.addEventListener('change', (s) => {
+            if (s === 'active' && (!ws || ws.readyState > 1)) {
+              clearTimeout(retryTimer);
+              attempt = 0;
+              connect();
+            }
+          });
+    return () => {
+      stopped = true;
+      clearTimeout(retryTimer);
+      clearInterval(pingTimer);
+      sub?.remove();
+      ws?.close();
+      setConnected(false);
+    };
+  }, [userId]);
+
+  const value = useMemo<RealtimeCtx>(
+    () => ({
+      connected,
+      subscribe: (l) => {
+        listeners.current.add(l);
+        return () => listeners.current.delete(l);
+      },
+    }),
+    [connected],
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export const useRealtime = () => useContext(Ctx);
+
+/** Ruft `onEvent` für passende Echtzeit-Ereignisse auf. */
+export function useRealtimeEvent(filter: (e: RealtimeEvent) => boolean, onEvent: () => void) {
+  const { subscribe } = useRealtime();
+  const ref = useRef({ filter, onEvent });
+  ref.current = { filter, onEvent };
+  useEffect(() => subscribe((e) => ref.current.filter(e) && ref.current.onEvent()), [subscribe]);
+}

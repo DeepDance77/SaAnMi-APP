@@ -1,5 +1,5 @@
 import { columnsFor } from '@saanmi/design-system';
-import type { AppNotification, CalendarOccurrence, Task } from '@saanmi/shared-types';
+import type { AppNotification, CalendarOccurrence, Conversation, ShoppingListSummary, Task } from '@saanmi/shared-types';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { greeting, todayLabel } from '@/lib/format';
 import { useFamily } from '@/lib/family';
 import { useNotifications } from '@/lib/notifications';
+import { useRealtimeEvent } from '@/lib/realtime';
 import { useThemeColors } from '@/theme/theme';
 
 /** Familien-Dashboard: persönliche Begrüßung und anpassbare Kacheln je Berechtigung. */
@@ -28,6 +29,8 @@ export default function DashboardScreen() {
     myTasks: null,
     dueSoon: null,
     notifications: null,
+    shopping: null,
+    conversations: null,
   });
   const widgetsKey = (user?.settings.dashboard_widgets ?? []).join(',');
 
@@ -57,10 +60,18 @@ export default function DashboardScreen() {
         .then(set('notifications'))
         .catch(() => set('notifications')(empty()));
     }
+    if (ids.includes('shopping')) {
+      api<ShoppingListSummary[]>('/shopping/lists').then(set('shopping')).catch(() => set('shopping')(empty()));
+    }
+    if (ids.includes('messages')) {
+      api<Conversation[]>('/conversations').then(set('conversations')).catch(() => set('conversations')(empty()));
+    }
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, widgetsKey, can, refresh]);
   useFocusEffect(load);
+  // Echtzeit: Einkauf und Nachrichten auf dem Dashboard aktuell halten
+  useRealtimeEvent((e) => e.type === 'shopping' || e.type === 'message', load);
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);
