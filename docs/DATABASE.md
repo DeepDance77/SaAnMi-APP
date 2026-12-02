@@ -64,7 +64,7 @@ Einträge: `schema_baseline = 0001`, `installed_at = <Zeitpunkt>`.
 | role | varchar(20) | `admin` / `adult` / `child` / `guest` (Check-Constraint) |
 | is_active | boolean | deaktivierte Konten können sich nicht anmelden |
 | avatar_path, avatar_updated_at | | relativer Pfad im Upload-Verzeichnis |
-| settings, notification_settings | jsonb | per Pydantic geprüft (z. B. `theme`, Benachrichtigungsarten) |
+| settings, notification_settings | jsonb | per Pydantic geprüft: `theme`, `dashboard_widgets` (seit Phase 3), Benachrichtigungsarten |
 | failed_login_count, locked_until | | Kontosperre nach Fehlversuchen |
 | password_changed_at, last_login_at, created_at, updated_at | timestamptz | |
 

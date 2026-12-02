@@ -5,8 +5,8 @@ const tokens = require('../../packages/design-system/src/tokens.js');
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
-  // Phase 1: Systemeinstellung (hell/dunkel). Manuelle Umschaltung folgt in Phase 3.
-  darkMode: 'media',
+  // 'class': Hell/Dunkel wird von der App gesteuert (Einstellung „Wie System“, „Hell“, „Dunkel“)
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

@@ -7,6 +7,10 @@ jest.mock('expo-router', () => ({
     return <Text>{`redirect:${href}`}</Text>;
   },
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+  useFocusEffect: (cb: () => void) => {
+    const { useEffect } = require('react');
+    useEffect(cb, []);
+  },
 }));
 
 const store: { token: string | null } = { token: null };
@@ -20,7 +24,7 @@ jest.mock('@/lib/tokenStore', () => ({
 }));
 
 import { AuthProvider } from '@/auth/AuthContext';
-import HomeScreen from '@/app/(app)/index';
+import HomeScreen from '@/app/(app)/(tabs)/index';
 import LoginScreen from '@/app/login';
 
 const json = (body: unknown, status = 200) =>
@@ -111,7 +115,7 @@ test('Login: erfolgreiche Anmeldung leitet zur Startseite', async () => {
   expect(store.token).toBe('R');
 });
 
-test('Startseite: Begrüßung, nur erlaubte Module, keine Verwaltung für Kinder', async () => {
+test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
   store.token = 'R';
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
     const u = String(url);
@@ -126,9 +130,34 @@ test('Startseite: Begrüßung, nur erlaubte Module, keine Verwaltung für Kinder
     </AuthProvider>,
   );
   expect(await screen.findByText(/Mia!/)).toBeTruthy();
-  expect(screen.getByText('Familienkalender')).toBeTruthy();
-  expect(screen.getByText('SaAnMi Family Locator')).toBeTruthy();
-  expect(screen.queryByText('Haushaltsbudget')).toBeNull();
-  expect(screen.queryByText('Benutzerverwaltung')).toBeNull();
-  expect(screen.getByText('Mein Profil')).toBeTruthy();
+  // Kind: Familie, Kalender, Einkauf, Benachrichtigungen, Karte – keine Aufgaben/Nachrichten
+  for (const id of ['family', 'calendar', 'shopping', 'notifications', 'locator']) {
+    expect(screen.getByTestId(`widget-${id}`)).toBeTruthy();
+  }
+  for (const id of ['tasks', 'messages', 'reminders']) {
+    expect(screen.queryByTestId(`widget-${id}`)).toBeNull();
+  }
+  expect(await screen.findByText('Kind')).toBeTruthy(); // Rolle in der Familienkachel
+  expect(screen.getByText('Wird in Phase 6 freigeschaltet.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Startseite anpassen' })).toBeTruthy();
+});
+
+test('Startseite: gespeicherte Auswahl und Reihenfolge werden übernommen', async () => {
+  store.token = 'R';
+  const custom = { ...mia, settings: { theme: 'system', dashboard_widgets: ['locator', 'family', 'tasks'] } };
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const u = String(url);
+    if (u.endsWith('/auth/refresh'))
+      return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: custom });
+    if (u.endsWith('/users')) return json([mia]);
+    return json({}, 404);
+  });
+  await render(
+    <AuthProvider>
+      <HomeScreen />
+    </AuthProvider>,
+  );
+  await screen.findByText(/Mia!/);
+  const ids = screen.getAllByTestId(/^widget-/).map((n) => n.props.testID);
+  expect(ids).toEqual(['widget-locator', 'widget-family']); // 'tasks' fehlt: keine Berechtigung
 });

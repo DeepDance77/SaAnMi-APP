@@ -53,9 +53,23 @@ def check_password(v: str) -> str:
 # --- Einstellungen ---------------------------------------------------------
 
 
+DashboardWidget = Literal[
+    "family", "calendar", "tasks", "shopping", "messages", "reminders", "notifications", "locator"
+]
+
+
 class UserSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     theme: Literal["system", "light", "dark"] = "system"
+    # Sichtbare Dashboard-Kacheln in gewünschter Reihenfolge; None = Standardauswahl
+    dashboard_widgets: list[DashboardWidget] | None = Field(default=None, max_length=20)
+
+    @field_validator("dashboard_widgets")
+    @classmethod
+    def _unique(cls, v: list[str] | None) -> list[str] | None:
+        if v is not None and len(set(v)) != len(v):
+            raise ValueError("Jede Kachel darf nur einmal vorkommen")
+        return v
 
 
 class NotificationSettings(BaseModel):

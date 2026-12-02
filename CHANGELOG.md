@@ -6,6 +6,25 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.3.0] – 2026-12-02 – Phase 3: Dashboard und Designsystem
+
+### Hinzugefügt
+- Hauptnavigation: Tab-Leiste am Smartphone, Seitenleiste ab Tablet-Breite; Tabs je Berechtigung (Start, Familie, Einstellungen, Verwaltung)
+- Familien-Dashboard mit persönlicher Begrüßung (Tageszeit in deutscher Zeit), Datum und Kacheln für Familie, Termine, Aufgaben, Einkauf, Nachrichten, Erinnerungen, Benachrichtigungen und Familienkarte; nur Kacheln mit Berechtigung
+- Dashboard anpassen: Kacheln ein-/ausblenden und sortieren, gespeichert im Profil (`settings.dashboard_widgets`, im Backend geprüft)
+- Responsives Raster: 1/2/3 Spalten für Handy/Tablet/Desktop
+- Manueller Hell/Dunkel-Schalter („Wie System“, „Hell“, „Dunkel“), wirkt sofort und auf allen Geräten
+- Familienseite und Einstellungsseite (Darstellung, Benachrichtigungen, angemeldete Geräte, Serverstatus, Abmelden)
+- Designsystem: Breakpoints und Layout-Hilfen in den Tokens; neue Komponenten (Icon, IconButton, ListItem, SectionTitle, EmptyState, Badge); Symbole über Ionicons
+
+### Geändert
+- Profilseite enthält nur noch persönliche Daten, Profilbild und Passwort; Darstellung, Benachrichtigungen und Geräte sind in die Einstellungen umgezogen
+
+### Behoben
+- Begrüßung zeigte wegen deutscher Zeitformatierung („07 Uhr“) immer „Guten Abend“
+- „Wie System“ ignorierte im Web ein dunkel eingestelltes Gerät
+- Aktiver Eintrag der Seitenleiste war schlecht lesbar (Blau auf Blau)
+
 ## [0.2.0] – 2026-12-02 – Phase 2: Benutzerverwaltung
 
 ### Hinzugefügt

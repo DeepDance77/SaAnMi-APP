@@ -323,3 +323,28 @@ def test_cli_legt_admin_an_und_setzt_passwort_zurueck(client, db_ready, monkeypa
     login("andreas", "Notfall-Passwort-1")
     monkeypatch.setenv("SAANMI_NEW_PASSWORD", "kurz")
     assert cli.main(["reset-password", "--username", "andreas"]) == 2
+
+
+def test_dashboard_einstellungen_werden_geprueft_und_gespeichert(client, make_user, login):
+    make_user("adult", "papa")
+    h, body = login("papa")
+    assert body["user"]["settings"]["dashboard_widgets"] is None  # Standardauswahl
+    r = client.patch(
+        "/api/v1/me",
+        headers=h,
+        json={"settings": {"theme": "dark", "dashboard_widgets": ["tasks", "family"]}},
+    )
+    assert r.status_code == 200
+    assert r.json()["settings"] == {"theme": "dark", "dashboard_widgets": ["tasks", "family"]}
+    dup = client.patch(
+        "/api/v1/me", headers=h, json={"settings": {"dashboard_widgets": ["tasks", "tasks"]}}
+    )
+    assert dup.status_code == 422
+    unknown = client.patch(
+        "/api/v1/me", headers=h, json={"settings": {"dashboard_widgets": ["kasino"]}}
+    )
+    assert unknown.status_code == 422
+    assert client.get("/api/v1/me", headers=h).json()["settings"]["dashboard_widgets"] == [
+        "tasks",
+        "family",
+    ]

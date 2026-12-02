@@ -17,6 +17,7 @@ export interface Tokens {
   memberColors: string[];
   radius: { sm: number; md: number; lg: number; xl: number };
   spacing: Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>;
+  breakpoints: { tablet: number; desktop: number };
 }
 
 declare const tokens: Tokens;
