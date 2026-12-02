@@ -13,8 +13,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 |---|---|---|---|
 | 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #1) |
 | 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #2) |
-| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | **abgeschlossen, Merge ausstehend** |
-| 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | offen |
+| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | ✅ abgeschlossen (PR für `phase-3/dashboard-design`) |
+| 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | **abgeschlossen, Merge ausstehend** |
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | offen |
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 | offen |
 | 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | offen |
@@ -60,6 +60,21 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Kacheln noch nicht gebauter Module zeigen ehrlich „Wird in Phase N freigeschaltet“ | Keine Platzhalter-Daten, die echt aussehen |
 | Symbole: Ionicons (in Expo enthalten) | Kostenlos, einheitlich auf Web, iOS und Android, keine zusätzliche Abhängigkeit |
 | Hell/Dunkel: eigene Auflösung von „Wie System“ | NativeWind ignoriert im Web bei „system“ ein dunkles Gerät; im Browser-Test entdeckt und behoben |
+
+## In Phase 4 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Wiederholungen als RFC-5545-Regel (wie Google/Apple-Kalender), berechnet in Europe/Berlin | Standardformat, später Import/Export (iCal) möglich; Termine bleiben über die Zeitumstellung hinweg auf derselben Uhrzeit |
+| Einzelne Vorkommen löschbar (`exdates`); „nur dieses Vorkommen ändern“ noch nicht | Deckt den häufigsten Fall ab; Ausnahmen mit geänderten Daten können später ergänzt werden |
+| Private Termine auch für Administratoren unsichtbar | Datenschutz innerhalb der Familie |
+| Gemeinsame Termine benachrichtigen die ganze Familie; Erinnerungen nur Teilnehmer bzw. Ersteller | Neuigkeiten für alle, aber keine Erinnerungsflut |
+| Abgeschaltete Benachrichtigungsarten bleiben im Verlauf, nur ohne Push | Nichts geht verloren, aber das Handy bleibt ruhig |
+| Hintergrunddienst als eigener Docker-Dienst `worker` | Unabhängig vom Web-Backend neu startbar; Erinnerungen laufen auch ohne geöffnete App |
+| Expo Push Service (kostenlos) statt eigener APNs/FCM-Anbindung | Weniger eigener Code, eine Schnittstelle für beide Plattformen; Zustellquittungen verfügbar |
+| Push im Browser: nicht vorgesehen | Die Glocke mit Verlauf deckt das Web ab; Web-Push wäre ein zusätzlicher Dienst |
+| Datum/Uhrzeit als Texteingabe (TT.MM.JJJJ, HH:MM) | Funktioniert gleich auf Web, iOS und Android ohne zusätzliche Bibliothek; ein grafischer Datumswähler ist später möglich |
+| Ferien manuell als Kategorie „Ferien“ | Ein automatischer Import (z. B. Schulferien je Bundesland) wäre ein externer Dienst; als spätere Erweiterung möglich |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 
