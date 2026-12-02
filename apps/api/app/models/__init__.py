@@ -1,6 +1,7 @@
 """Alle Datenmodelle werden hier importiert, damit Alembic sie findet."""
 
 from app.models.system import AppMeta
+from app.modules.board.models import BoardComment, BoardPost
 from app.modules.calendar.models import CalendarEvent, CalendarEventParticipant
 from app.modules.documents.models import Document, DocumentPerson, DocumentShare
 from app.modules.gallery.models import (
@@ -22,6 +23,7 @@ from app.modules.locator.models import (
     LocationUpdate,
     PlaceRule,
 )
+from app.modules.meals.models import MealPlanEntry, Recipe, RecipeFavorite, RecipeIngredient
 from app.modules.messages.models import (
     Conversation,
     ConversationMember,
@@ -33,12 +35,15 @@ from app.modules.shopping.models import ShoppingItem, ShoppingList, Store, Store
 from app.modules.tasks.models import Task, TaskAssignee, TaskCompletion
 from app.modules.trips.models import PackingItem, Trip, TripParticipant
 from app.modules.users.models import AuthSession, Family, SecurityEvent, User, UserPermission
+from app.modules.wishlists.models import WishItem, Wishlist, WishlistShare  # noqa: E402
 
 __all__ = [
     "Album",
     "AlbumMember",
     "AppMeta",
     "AuthSession",
+    "BoardComment",
+    "BoardPost",
     "CalendarEvent",
     "CalendarEventParticipant",
     "Conversation",
@@ -56,6 +61,7 @@ __all__ = [
     "LocationSettings",
     "LocationShare",
     "LocationUpdate",
+    "MealPlanEntry",
     "Message",
     "MessageAttachment",
     "Notification",
@@ -66,6 +72,9 @@ __all__ = [
     "PhotoFavorite",
     "PhotoPerson",
     "PlaceRule",
+    "Recipe",
+    "RecipeFavorite",
+    "RecipeIngredient",
     "SecurityEvent",
     "ShoppingItem",
     "ShoppingList",
@@ -78,4 +87,7 @@ __all__ = [
     "TripParticipant",
     "User",
     "UserPermission",
+    "WishItem",
+    "Wishlist",
+    "WishlistShare",
 ]
