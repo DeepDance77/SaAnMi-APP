@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     # Secure-Cookie nur über HTTPS; in der lokalen Entwicklung (http) abschaltbar
     cookie_secure: bool | None = None
 
+    # Push und Hintergrunddienst (Phase 4)
+    expo_push_url: str = "https://exp.host/--/api/v2/push/send"
+    expo_receipts_url: str = "https://exp.host/--/api/v2/push/getReceipts"
+    # Optional: Zugriffstoken, falls im Expo-Konto "Enhanced Security for Push" aktiv ist
+    expo_access_token: str | None = None
+    worker_interval_seconds: int = 30
+    # So weit schaut der Worker zurück, um nach einer Unterbrechung Erinnerungen nachzuholen
+    worker_lookback_minutes: int = 15
+
     @property
     def refresh_cookie_secure(self) -> bool:
         return self.is_production if self.cookie_secure is None else self.cookie_secure

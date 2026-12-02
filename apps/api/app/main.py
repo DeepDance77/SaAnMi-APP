@@ -11,6 +11,9 @@ from app.api import health, realtime
 from app.core.config import get_settings
 from app.core.middleware import SecurityHeadersMiddleware
 from app.modules.auth import router as auth_router
+from app.modules.calendar import router as calendar_router
+from app.modules.notifications import router as notifications_router
+from app.modules.tasks import router as tasks_router
 from app.modules.users import router as users_router
 
 API_PREFIX = "/api/v1"
@@ -41,6 +44,9 @@ def create_app() -> FastAPI:
     app.include_router(realtime.router, prefix=API_PREFIX)
     app.include_router(auth_router.router, prefix=API_PREFIX)
     app.include_router(users_router.router, prefix=API_PREFIX)
+    app.include_router(calendar_router.router, prefix=API_PREFIX)
+    app.include_router(tasks_router.router, prefix=API_PREFIX)
+    app.include_router(notifications_router.router, prefix=API_PREFIX)
     return app
 
 
