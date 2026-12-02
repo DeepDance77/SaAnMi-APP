@@ -107,7 +107,7 @@ Erneuerung mit altem, bereits ersetztem Token → alle Sitzungen beendet (Diebst
 
 Ein Client bekommt nur Ereignisse, die er auch über die REST-API lesen dürfte.
 
-## Benachrichtigungssystem (ab Phase 4)
+## Benachrichtigungssystem (umgesetzt in Phase 4)
 
 ```
 Ereignis (z. B. Termin, Ankunft) ─► notifications (Verlauf in der App)
@@ -117,6 +117,15 @@ Ereignis (z. B. Termin, Ankunft) ─► notifications (Verlauf in der App)
 ```
 
 Statuswerte: `queued` → `sent_to_provider` → `delivered_to_provider` / `failed`. Die App behauptet **nie**, dass eine Nachricht zugestellt wurde, wenn nur der Versand angestoßen wurde. Ein Deduplizierungsschlüssel pro Ereignis und Empfänger verhindert doppelte Meldungen.
+
+**Umsetzung:**
+- `app/modules/notifications/service.py` → `notify()`: von allen Modulen genutzt. Legt Verlaufseinträge an und, je nach Benachrichtigungseinstellungen des Empfängers, Zustellversuche für seine aktiven Geräte.
+- `app/worker.py` läuft als **eigener Docker-Dienst `worker`**, alle 30 Sekunden:
+  1. Erinnerungen erzeugen: Termine (auch Wiederholungen) und Aufgaben, mit 15 Minuten Rückschau, damit nach einer Unterbrechung nichts verloren geht
+  2. Wartende Meldungen in Paketen von 100 an den Expo Push Service übergeben
+  3. Nach 15 Minuten die Quittungen abholen. Ungültige Geräte werden deaktiviert, Fehler werden mit Wartezeit wiederholt.
+  4. Lebenszeichen schreiben (`/health/ready` → `worker_last_seen`)
+- Der Expo Push Service ist kostenlos und leitet an APNs (Apple) und FCM (Google) weiter. Die Zugangsdaten für Apple und Google liegen bei Expo (EAS Credentials), nicht im Repository.
 
 ## SaAnMi Family Locator (Umsetzung Phase 6)
 

@@ -13,6 +13,8 @@ export type ColorMode = 'light' | 'dark';
 export const colors = tokens.colors;
 /** Farben zur Kennzeichnung einzelner Familienmitglieder (Kalender, Karte). */
 export const memberColors = tokens.memberColors;
+/** Farbe gemeinsamer Familientermine (ohne bestimmte Teilnehmer). */
+export const familyColor = tokens.familyColor;
 export const radius = tokens.radius;
 export const spacing = tokens.spacing;
 export const breakpoints = tokens.breakpoints;

@@ -28,6 +28,8 @@ class ReadinessResponse(BaseModel):
     status: Literal["ok", "unavailable"]
     database: Literal["ok", "unavailable"]
     postgis: str | None = None
+    # Letztes Lebenszeichen des Hintergrunddienstes (Erinnerungen/Push); None = noch nie gelaufen
+    worker_last_seen: datetime | None = None
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -48,7 +50,15 @@ def readiness(response: Response, db: Session = Depends(get_db)) -> ReadinessRes
     """Readiness: Datenbank erreichbar und PostGIS installiert."""
     try:
         postgis_version = db.execute(text("SELECT postgis_lib_version()")).scalar_one()
+        beat = db.execute(
+            text("SELECT value FROM app_meta WHERE key = 'worker_heartbeat'")
+        ).scalar()
     except SQLAlchemyError:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return ReadinessResponse(status="unavailable", database="unavailable")
-    return ReadinessResponse(status="ok", database="ok", postgis=str(postgis_version))
+    return ReadinessResponse(
+        status="ok",
+        database="ok",
+        postgis=str(postgis_version),
+        worker_last_seen=datetime.fromisoformat(beat) if beat else None,
+    )

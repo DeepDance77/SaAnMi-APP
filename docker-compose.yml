@@ -53,6 +53,35 @@ services:
       - uploads:/data/uploads
     networks: [backend, frontend]
 
+  # Hintergrunddienst: Erinnerungen, Push-Versand (Expo -> APNs/FCM), Zustellquittungen
+  worker:
+    # Gleiches Image wie "api"; eigener build-Abschnitt, damit Compose es lokal baut
+    # statt es aus dem Internet laden zu wollen (dort gibt es kein saanmi/api)
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: saanmi/api:latest
+    pull_policy: build
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      api:
+        condition: service_healthy   # api führt beim Start die Migrationen aus
+    environment:
+      SAANMI_ENV: ${SAANMI_ENV:-production}
+      TZ: ${TZ:-Europe/Berlin}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY:?}
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+    healthcheck:
+      # Gesund, wenn das Lebenszeichen in der Datenbank höchstens 2 Minuten alt ist
+      test: ["CMD", "python", "-m", "app.worker", "--healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
+    networks: [backend, frontend]   # frontend: Internetzugang zum Push-Dienst
+
   caddy:
     build:
       context: .

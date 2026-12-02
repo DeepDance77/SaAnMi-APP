@@ -127,7 +127,23 @@ docker compose ps && docker compose logs --tail=50 api
 | Datenbank-Konsole | `docker compose exec db psql -U saanmi_admin -d saanmi` |
 | Alles stoppen | `docker compose down` (**ohne** `-v`, sonst werden die Daten gelöscht!) |
 
-## 3. Releases
+## 3. Push-Benachrichtigungen einrichten (Phase 4)
+
+Der Server versendet Push-Nachrichten über den **kostenlosen Expo Push Service**. Die Web-App braucht nichts davon; sie zeigt alle Meldungen im Verlauf (Glocke).
+
+**Einmalig nötig (alles kostenlos, außer iOS):**
+
+1. **Expo-Konto** anlegen (https://expo.dev). Danach im Projektordner `apps/client`:
+   `npx eas-cli@latest init`. Das trägt die **EAS-Projekt-ID** in `app.json` (`extra.eas.projectId`) ein. Die ID ist kein Geheimnis.
+2. **Android:** In einem kostenlosen **Firebase-Projekt** (Google-Konto) eine Android-App mit der Kennung `de.saanmi.app` anlegen.
+   - Den **FCM-V1-Dienstkonto-Schlüssel** in EAS hochladen: `npx eas-cli credentials`, dann Android, dann „Google Service Account Key for FCM V1“.
+   - Die Datei `google-services.json` gehört **nicht** ins Repository (steht in `.gitignore`). Sie wird beim Build über EAS-Secrets bzw. eine Umgebungsvariable eingebunden.
+3. **iOS:** Push braucht das **Apple Developer Program (99 USD/Jahr)**. Es wird nur nach deiner ausdrücklichen Zustimmung eingerichtet. Danach erzeugt EAS den APNs-Schlüssel automatisch.
+4. Optional, wenn im Expo-Konto „Enhanced Security for Push“ aktiviert ist: Zugriffstoken als `EXPO_ACCESS_TOKEN` in `.env` eintragen.
+
+**Prüfen:** In der App unter Einstellungen → „Push auf diesem Gerät“ steht „Aktiv“. Im Benachrichtigungsverlauf zeigt jede Meldung ihren Push-Status. Der Worker läuft, wenn `/api/v1/health/ready` ein aktuelles `worker_last_seen` liefert. Logs: `docker compose logs -f worker`.
+
+## 4. Releases
 
 - Jede abgeschlossene Phase wird im `CHANGELOG.md` beschrieben und als Git-Tag `vX.Y.Z` mit GitHub-Release veröffentlicht.
 - Entwickelt wird auf Branches (`phase-N/...`, `fix/...`). Änderungen kommen per Pull Request nach `main`, wenn die automatischen Tests grün sind.

@@ -208,3 +208,124 @@ export interface TokenResponse {
   refresh_token: string | null;
   user: UserMe;
 }
+
+// ---------------------------------------------------------------- Phase 4
+
+export const EVENT_CATEGORIES = ['appointment', 'birthday', 'school_holiday', 'vacation', 'other'] as const;
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+export const EVENT_CATEGORY_LABELS: Record<EventCategory, string> = {
+  appointment: 'Termin',
+  birthday: 'Geburtstag',
+  school_holiday: 'Ferien',
+  vacation: 'Urlaub',
+  other: 'Sonstiges',
+};
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  start_at: string;
+  end_at: string;
+  all_day: boolean;
+  category: EventCategory;
+  is_private: boolean;
+  recurrence: string | null;
+  exdates: string[];
+  participant_ids: string[];
+  reminder_minutes: number[];
+  created_by: string | null;
+}
+
+export type CalendarEventInput = Omit<CalendarEvent, 'id' | 'exdates' | 'created_by'>;
+
+export interface CalendarOccurrence {
+  event_id: string;
+  title: string;
+  location: string | null;
+  start_at: string;
+  end_at: string;
+  all_day: boolean;
+  category: EventCategory;
+  is_private: boolean;
+  recurring: boolean;
+  participant_ids: string[];
+}
+
+export type TaskPriority = 'low' | 'normal' | 'high';
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
+  low: 'Niedrig',
+  normal: 'Normal',
+  high: 'Hoch',
+};
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string | null;
+  due_at: string | null;
+  priority: TaskPriority;
+  status: 'open' | 'done';
+  recurrence: string | null;
+  assignee_ids: string[];
+  reminder_minutes: number[];
+  created_by: string | null;
+  completed_at: string | null;
+  completed_by: string | null;
+  overdue: boolean;
+}
+
+export type TaskInput = Pick<
+  Task,
+  'title' | 'description' | 'due_at' | 'priority' | 'recurrence' | 'assignee_ids' | 'reminder_minutes'
+>;
+
+/** Ehrlicher Push-Status einer Benachrichtigung (siehe docs/API.md). */
+export type PushStatus =
+  | 'none'
+  | 'disabled'
+  | 'pending'
+  | 'sent_to_provider'
+  | 'delivered_to_provider'
+  | 'failed';
+
+export const PUSH_STATUS_LABELS: Record<PushStatus, string> = {
+  none: 'Nur in der App (kein Gerät für Push registriert)',
+  disabled: 'Nur in der App (Push für diese Art abgeschaltet)',
+  pending: 'Push wird gesendet …',
+  sent_to_provider: 'Push an den Push-Dienst übergeben',
+  delivered_to_provider: 'Push an Apple/Google weitergeleitet',
+  failed: 'Push fehlgeschlagen',
+};
+
+export interface AppNotification {
+  id: string;
+  type: string;
+  category: string;
+  title: string;
+  body: string | null;
+  data: { kind?: 'event' | 'task'; event_id?: string; task_id?: string; [k: string]: unknown };
+  created_at: string;
+  read_at: string | null;
+  push: { status: PushStatus; devices: number; counts: Record<string, number> };
+}
+
+/** Wiederholungen, die die Oberfläche anbietet (Backend versteht mehr, siehe RFC 5545). */
+export const RECURRENCE_OPTIONS: { value: string | null; label: string }[] = [
+  { value: null, label: 'Einmalig' },
+  { value: 'FREQ=DAILY', label: 'Täglich' },
+  { value: 'FREQ=WEEKLY', label: 'Wöchentlich' },
+  { value: 'FREQ=WEEKLY;INTERVAL=2', label: 'Alle 2 Wochen' },
+  { value: 'FREQ=MONTHLY', label: 'Monatlich' },
+  { value: 'FREQ=YEARLY', label: 'Jährlich' },
+];
+
+export const REMINDER_OPTIONS: { minutes: number; label: string }[] = [
+  { minutes: 0, label: 'Zum Termin' },
+  { minutes: 15, label: '15 Min. vorher' },
+  { minutes: 60, label: '1 Std. vorher' },
+  { minutes: 1440, label: '1 Tag vorher' },
+  { minutes: 10080, label: '1 Woche vorher' },
+];

@@ -10,6 +10,7 @@ import {
   setAccessToken,
   setOnAuthLost,
 } from '@/lib/api';
+import { unregisterPush } from '@/lib/push';
 
 type AuthState =
   | { status: 'loading'; user: null }
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    await unregisterPush();
     await logoutRequest();
     setState({ status: 'signedOut', user: null });
   }, []);

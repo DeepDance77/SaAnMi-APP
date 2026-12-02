@@ -37,8 +37,9 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 |---|---|
 | `0001_baseline` | Erweiterungen postgis, pgcrypto, citext; Tabelle `app_meta` |
 | `0002_users` | Phase 2: `families`, `users`, `user_permissions`, `auth_sessions`, `security_events` |
+| `0003_calendar_tasks` | Phase 4: Kalender, Aufgaben, Benachrichtigungen, Geräte, Zustellversuche |
 
-## Aktuelles Schema (Stand Phase 2)
+## Aktuelles Schema (Stand Phase 4)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -74,6 +75,18 @@ Einträge: `schema_baseline = 0001`, `installed_at = <Zeitpunkt>`.
 
 **`security_events`**: Sicherheitsprotokoll mit `event_type`, `user_id` (betroffen), `actor_id` (handelnd), IP, User-Agent und `details` (jsonb, ohne Geheimnisse). Beim Löschen eines Benutzers bleibt das Protokoll erhalten, die Verweise werden auf NULL gesetzt.
 
+**`calendar_events`**: `title`, `description`, `location`, `start_at`/`end_at` (timestamptz, UTC), `all_day`, `category` (Check-Constraint), `is_private`, `recurrence` (RFC-5545-Regel), `exdates` (timestamptz[], ausgelassene Vorkommen), `reminder_minutes` (int[]), `created_by`. Index (family_id, start_at). Check: Ende ≥ Beginn.
+**`calendar_event_participants`**: (event_id, user_id).
+
+**`tasks`**: `title`, `description`, `due_at`, `priority` (low/normal/high), `status` (open/done), `recurrence`, `reminder_minutes`, `completed_at`, `completed_by`, `created_by`. Index (family_id, status, due_at).
+**`task_assignees`**: (task_id, user_id). **`task_completions`**: Verlauf jeder Erledigung (wer, wann, welche Fälligkeit).
+
+**`notifications`**: ein Eintrag je Empfänger: `type`, `category`, `title`, `body`, `data` (jsonb, z. B. Verweis auf Termin), `push_requested`, `read_at`. **Eindeutig (user_id, dedupe_key)**: Dieselbe Meldung wird nie doppelt angelegt, auch nicht nach Neustarts oder bei mehrfachen Durchläufen des Workers.
+**`devices`**: Push-Token (eindeutig), Plattform, Gerätename, `disabled_at`/`disabled_reason` (z. B. `DeviceNotRegistered`, `logout`).
+**`notification_deliveries`**: ein Zustellversuch je Meldung und Gerät: `status` (queued/sent_to_provider/delivered_to_provider/failed), `provider_ticket_id`, `error`, `attempts`, `next_attempt_at` (Wiederholung mit 2, 4, 8, 16 Minuten Abstand, max. 5 Versuche).
+
+**`app_meta`** enthält zusätzlich `worker_heartbeat`, das letzte Lebenszeichen des Hintergrunddienstes.
+
 ### Rollen-Standardrechte
 
 | Bereich | Erwachsener | Kind | Gast |
@@ -93,9 +106,6 @@ Administratoren haben immer alle Rechte. Die Werte stehen in `apps/api/app/modul
 ## Geplantes Datenmodell (Überblick)
 
 Die Tabellen werden in der jeweiligen Phase angelegt und hier dann genau beschrieben.
-
-**Phase 4 – Kalender, Aufgaben, Benachrichtigungen**
-`calendar_events`, `calendar_event_participants`, `recurrence_rules`, `tasks`, `task_assignees`, `reminders`, `devices` (Push-Tokens), `notifications`, `notification_preferences`, `notification_deliveries`
 
 **Phase 5** – `shopping_lists`, `shopping_items`, `stores`, `store_favorites`, `conversations`, `conversation_members`, `messages`, `message_reads`, `attachments`
 

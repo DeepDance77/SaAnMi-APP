@@ -89,6 +89,66 @@ Alle Endpunkte verlangen **users:manage**. Nur Administratoren dürfen Administr
 
 Schutzregeln: Der letzte aktive Administrator kann nicht gelöscht, deaktiviert oder herabgestuft werden. Niemand kann sich selbst löschen, deaktivieren oder die eigene Rolle ändern.
 
+### Kalender `/calendar` (Phase 4)
+
+Sichtbar sind alle Termine der Familie mit **calendar:read**. **Private** Termine sehen nur Ersteller und Teilnehmer, auch Administratoren nicht.
+
+| Methode | Pfad | Recht | Beschreibung |
+|---|---|---|---|
+| GET | `/calendar/occurrences?start=…&end=…[&mine=true]` | calendar:read | Alle Vorkommen im Zeitraum (max. 400 Tage), Wiederholungen aufgelöst, sortiert |
+| POST | `/calendar/events` | calendar:create | Termin anlegen |
+| GET | `/calendar/events/{id}` | calendar:read | Termin (Serie) |
+| PATCH | `/calendar/events/{id}` | calendar:update | Ändern; das Ergebnis wird vollständig geprüft |
+| POST | `/calendar/events/{id}/skip` | calendar:update | `{occurrence_start}`: ein Vorkommen einer Serie auslassen |
+| DELETE | `/calendar/events/{id}` | calendar:delete | Termin bzw. ganze Serie löschen |
+
+Felder eines Termins: `title`, `description`, `location`, `start_at`/`end_at` (ISO 8601 **mit Zeitzone**), `all_day` (dann ist `end_at` exklusiv, also 00:00 des Folgetags), `category` (`appointment`, `birthday`, `school_holiday`, `vacation`, `other`), `is_private`, `recurrence` (RFC-5545-Regel ohne DTSTART, z. B. `FREQ=WEEKLY;BYDAY=MO,WE`; erlaubt: FREQ DAILY/WEEKLY/MONTHLY/YEARLY, INTERVAL, COUNT ≤ 1000, UNTIL, BYDAY, BYMONTHDAY, BYMONTH), `participant_ids`, `reminder_minutes` (bis zu 5 Werte, 0 bis 40 320).
+
+Wiederholungen werden in **Europe/Berlin** berechnet: Ein wöchentlicher Termin um 10:00 bleibt auch nach der Zeitumstellung um 10:00 Ortszeit.
+
+### Aufgaben `/tasks` (Phase 4)
+
+| Methode | Pfad | Recht | Beschreibung |
+|---|---|---|---|
+| GET | `/tasks?status=open\|done\|all&mine=true` | tasks:read | Offene sortiert nach Fälligkeit und Priorität, erledigte nach Erledigungszeit |
+| POST | `/tasks` | tasks:create | `{title, description, due_at, priority: low\|normal\|high, recurrence, assignee_ids, reminder_minutes}` |
+| GET / PATCH / DELETE | `/tasks/{id}` | read / update / delete | |
+| POST | `/tasks/{id}/complete` | tasks:update | Erledigt. Bei **wiederkehrenden** Aufgaben bleibt die Aufgabe offen und die Fälligkeit rückt auf das nächste Vorkommen; der Verlauf steht in `task_completions`. |
+| POST | `/tasks/{id}/reopen` | tasks:update | Wieder öffnen |
+
+Antwortfeld `overdue`: offen und Fälligkeit überschritten.
+
+### Benachrichtigungen und Geräte (Phase 4)
+
+| Methode | Pfad | Beschreibung |
+|---|---|---|
+| GET | `/notifications?unread_only=true&limit=50` | Eigener Verlauf, neueste zuerst, mit **Push-Status** |
+| GET | `/notifications/unread-count` | `{unread}` |
+| POST | `/notifications/{id}/read` | Als gelesen markieren |
+| POST | `/notifications/read-all` | Alle als gelesen markieren |
+| POST | `/devices` | Push-Token registrieren `{platform: ios\|android\|web, push_token: "ExponentPushToken[…]", device_name}`. Ein bekanntes Token wird dem aktuellen Benutzer zugeordnet. |
+| GET | `/devices` | Eigene Geräte |
+| POST | `/devices/unregister` | `{push_token}`: beim Abmelden keine Push-Nachrichten mehr an dieses Gerät |
+
+**Push-Status (`push.status`), bewusst ehrlich formuliert:**
+
+| Wert | Bedeutung |
+|---|---|
+| `disabled` | Der Empfänger hat diese Art in seinen Einstellungen abgeschaltet; die Meldung steht nur im Verlauf |
+| `none` | Kein Gerät für Push registriert (z. B. nur Browser) |
+| `pending` | Wartet auf Versand bzw. erneuten Versuch |
+| `sent_to_provider` | Vom Expo Push Service angenommen; die Zustellung ist **noch nicht** bestätigt |
+| `delivered_to_provider` | Quittung: an Apple/Google weitergeleitet. Ob die Meldung auf dem Gerät erschienen ist, kann technisch niemand bestätigen. |
+| `failed` | Endgültig fehlgeschlagen (z. B. App deinstalliert) |
+
+**Wer wird benachrichtigt?**
+- Neuer bzw. geänderter Termin: die Teilnehmer; bei gemeinsamen Terminen ohne Teilnehmer die ganze Familie (jeweils ohne den Auslöser)
+- Terminerinnerung: die Teilnehmer, sonst der Ersteller
+- Neue Zuweisung einer Aufgabe: die neu Zuständigen
+- Aufgabe fällig und Aufgabenerinnerung: die Zuständigen, sonst der Ersteller
+
+`GET /health/ready` meldet zusätzlich `worker_last_seen`, das letzte Lebenszeichen des Hintergrunddienstes.
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -101,8 +161,6 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 
 | Phase | Bereich | Pfade (Entwurf) |
 |---|---|---|
-| 4 | Kalender, Aufgaben | `/calendar/events`, `/tasks`, `/reminders` |
-| 4 | Geräte, Benachrichtigungen | `POST /devices`, `/notifications`, `/notification-preferences` |
 | 5 | Einkauf, Nachrichten | `/shopping/lists`, `/stores`, `/conversations`, `/messages` |
 | 6 | Family Locator | `PUT /location/settings`, `POST /location/updates`, `GET /location/family`, `/location/shares`, `/places`, `POST /places/{id}/events` |
 | 7–9 | Weitere Module | `/trips`, `/documents`, `/gallery`, `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |

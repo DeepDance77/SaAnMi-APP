@@ -1,16 +1,52 @@
-import type { UserPublic } from '@saanmi/shared-types';
+import { familyColor } from '@saanmi/design-system';
+import type { AppNotification, CalendarOccurrence, Task, UserPublic } from '@saanmi/shared-types';
 import { ROLE_LABELS } from '@saanmi/shared-types';
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { EmptyState, Icon } from '@/components/ui';
+import { dayKey, timeText, WEEKDAYS_SHORT, berlinParts } from '@/lib/berlin';
+import { formatDateTime } from '@/lib/format';
+import { useFamily } from '@/lib/family';
 import { useThemeColors } from '@/theme/theme';
 
 import type { WidgetId } from './widgets';
 import { WIDGETS } from './widgets';
 
+export interface DashboardData {
+  family: UserPublic[] | null;
+  upcoming: CalendarOccurrence[] | null;
+  myTasks: Task[] | null;
+  dueSoon: Task[] | null;
+  notifications: AppNotification[] | null;
+}
+
+function dayLabel(iso: string): string {
+  const today = dayKey(new Date());
+  const tomorrow = dayKey(new Date(Date.now() + 86400000));
+  const k = dayKey(iso);
+  if (k === today) return 'Heute';
+  if (k === tomorrow) return 'Morgen';
+  const p = berlinParts(iso);
+  return `${WEEKDAYS_SHORT[p.weekday]}, ${p.day}.${p.month}.`;
+}
+
+function Row({ children, onPress, label }: { children: ReactNode; onPress: () => void; label: string }) {
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} className="flex-row items-center gap-2 py-1">
+      {children}
+    </Pressable>
+  );
+}
+
+function Loading() {
+  return <EmptyState icon="hourglass-outline" text="Wird geladen …" />;
+}
+
 function FamilyContent({ family }: { family: UserPublic[] | null }) {
-  if (!family) return <EmptyState icon="people-outline" text="Familie wird geladen …" />;
+  if (!family) return <Loading />;
   return (
     <View className="flex-row flex-wrap gap-4">
       {family.map((m) => (
@@ -28,10 +64,99 @@ function FamilyContent({ family }: { family: UserPublic[] | null }) {
   );
 }
 
+function CalendarContent({ items }: { items: CalendarOccurrence[] | null }) {
+  const { colorOf } = useFamily();
+  if (!items) return <Loading />;
+  if (!items.length) return <EmptyState icon="calendar-clear-outline" text="Keine Termine in den nächsten 14 Tagen." />;
+  return (
+    <View>
+      {items.slice(0, 5).map((o) => (
+        <Row
+          key={`${o.event_id}-${o.start_at}`}
+          label={o.title}
+          onPress={() => router.push({ pathname: '/calendar/edit', params: { id: o.event_id, occ: o.start_at } })}
+        >
+          <View style={{ width: 4, height: 28, borderRadius: 2, backgroundColor: o.participant_ids[0] ? colorOf(o.participant_ids[0]) : familyColor }} />
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{o.title}</Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
+              {dayLabel(o.start_at)}
+              {o.all_day ? '' : ` · ${timeText(o.start_at)}`}
+            </Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+function TaskContent({ items, emptyText }: { items: Task[] | null; emptyText: string }) {
+  const { c } = useThemeColors();
+  if (!items) return <Loading />;
+  if (!items.length) return <EmptyState icon="checkmark-done-outline" text={emptyText} />;
+  return (
+    <View>
+      {items.slice(0, 5).map((t) => (
+        <Row key={t.id} label={t.title} onPress={() => router.push({ pathname: '/tasks/edit', params: { id: t.id } })}>
+          <Icon name={t.priority === 'high' ? 'alert-circle' : 'ellipse-outline'} size={18} color={t.priority === 'high' ? c.warning : c.textMuted} />
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{t.title}</Text>
+            {t.due_at ? (
+              <Text className={`text-xs ${t.overdue ? 'text-light-danger dark:text-dark-danger' : 'text-light-textMuted dark:text-dark-textMuted'}`}>
+                {t.overdue ? 'Überfällig · ' : ''}
+                {dayLabel(t.due_at)} · {timeText(t.due_at)}
+              </Text>
+            ) : null}
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+function NotificationContent({ items }: { items: AppNotification[] | null }) {
+  if (!items) return <Loading />;
+  if (!items.length) return <EmptyState icon="notifications-off-outline" text="Keine neuen Benachrichtigungen." />;
+  return (
+    <View>
+      {items.slice(0, 4).map((n) => (
+        <Row key={n.id} label={n.title} onPress={() => router.push('/notifications')}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{n.title}</Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{formatDateTime(n.created_at)}</Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
 /** Eine Dashboard-Kachel. Noch nicht gebaute Module zeigen ehrlich ihren Status. */
-export function WidgetCard({ id, family }: { id: WidgetId; family: UserPublic[] | null }) {
+export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) {
   const def = WIDGETS[id];
   const { c } = useThemeColors();
+  let content: ReactNode;
+  switch (id) {
+    case 'family':
+      content = <FamilyContent family={data.family} />;
+      break;
+    case 'calendar':
+      content = <CalendarContent items={data.upcoming} />;
+      break;
+    case 'tasks':
+      content = <TaskContent items={data.myTasks} emptyText="Keine offenen Aufgaben für dich." />;
+      break;
+    case 'reminders':
+      content = <TaskContent items={data.dueSoon} emptyText="In den nächsten 7 Tagen ist nichts fällig." />;
+      break;
+    case 'notifications':
+      content = <NotificationContent items={data.notifications} />;
+      break;
+    default:
+      content = (
+        <EmptyState icon={`${def.icon}-outline` as never} text={`Wird in Phase ${def.availableFrom} freigeschaltet.`} />
+      );
+  }
   return (
     <View
       testID={`widget-${id}`}
@@ -41,14 +166,7 @@ export function WidgetCard({ id, family }: { id: WidgetId; family: UserPublic[] 
         <Icon name={def.icon} size={20} color={c.primary} />
         <Text className="text-base font-semibold text-light-text dark:text-dark-text">{def.title}</Text>
       </View>
-      {id === 'family' ? (
-        <FamilyContent family={family} />
-      ) : (
-        <EmptyState
-          icon={`${def.icon}-outline` as never}
-          text={`Wird in Phase ${def.availableFrom} freigeschaltet.`}
-        />
-      )}
+      {content}
     </View>
   );
 }

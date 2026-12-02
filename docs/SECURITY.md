@@ -31,6 +31,11 @@
 | Sicherheitsprotokoll | Tabelle `security_events`: Anmeldungen, Fehlversuche, Sperren, Abmeldungen, Token-Missbrauch, Passwort-, Rechte-, Rollen- und Kontoänderungen, Löschungen; ohne Passwörter und Tokens | ✔ `test_users.py` |
 | WebSocket-Anmeldung | Token in der ersten Nachricht (nicht in der URL); ohne Anmeldung Abbruch mit Code 4401 | ✔ `test_auth.py`, `test_api.py` |
 
+| Private Termine | Nur Ersteller und Teilnehmer sehen sie, auch Administratoren nicht. Gilt für Liste, Einzelabruf und Benachrichtigungen. | ✔ `test_calendar.py` |
+| Familien- und Empfängergrenzen | Teilnehmer und Zuständige müssen zur eigenen Familie gehören; Benachrichtigungen sind nur für den Empfänger sichtbar | ✔ `test_calendar.py`, `test_notifications.py` |
+| Push-Tokens | Nur gültige Expo-Tokens. Beim Abmelden wird das Gerät deaktiviert, vom Push-Dienst abgelehnte Tokens automatisch. Push-Inhalte enthalten nur Titel und kurzen Text, keine Dokumente oder Standorte. | ✔ `test_notifications.py` |
+| Eingabegrenzen | Wiederholungsregeln nur in erlaubter Teilmenge (max. 1000 Wiederholungen); Abfragezeitraum max. 400 Tage; max. 5 Erinnerungen | ✔ `test_timeutil.py`, `test_calendar.py` |
+
 **Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh` und der WebSocket, der selbst prüft. Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.

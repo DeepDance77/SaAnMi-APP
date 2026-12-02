@@ -6,6 +6,22 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.4.0] – 2026-12-02 – Phase 4: Kalender, Aufgaben, Benachrichtigungen
+
+### Hinzugefügt
+- **Familienkalender:** Termine mit Ort, Notizen, Teilnehmern, Kategorien (Termin, Geburtstag, Ferien, Urlaub, Sonstiges), ganztägig und mehrtägig, privat; Wiederholungen (täglich bis jährlich, RFC 5545, Berechnung in Europe/Berlin), einzelne Vorkommen auslassen; Erinnerungen; Tages-, Wochen- und Monatsansicht; Farbe je Familienmitglied; Filter „Nur meine“
+- **Aufgaben:** Zuständige, Fälligkeit, Priorität, Wiederholung (Fälligkeit rückt beim Erledigen weiter, mit Verlauf), Erinnerungen, Erledigt/Wieder öffnen, Filter Meine/Alle offenen/Erledigt, überfällige Aufgaben hervorgehoben
+- **Benachrichtigungssystem:** gemeinsamer Dienst für alle Module, Verlauf in der App mit Glocke und Zähler, Deduplizierung, Push nach persönlichen Einstellungen, ehrlicher Zustellstatus
+- **Push-Grundsystem:** Geräte-Registrierung (Expo Push Token), Hintergrunddienst `worker` (Erinnerungen, Versand, Quittungen, Wiederholungen bei Fehlern, Deaktivierung ungültiger Geräte), Lebenszeichen in `/health/ready`
+- Dashboard-Kacheln „Nächste Termine“, „Meine Aufgaben“, „Bald fällig“ und „Benachrichtigungen“ mit echten Daten
+- Navigation: Tabs Start, Kalender, Aufgaben, Familie, Einstellungen; Benutzerverwaltung jetzt unter Einstellungen
+- Datenbankmigration `0003_calendar_tasks`
+
+### Behoben
+- Schneller Filter- oder Ansichtswechsel konnte veraltete Ergebnisse anzeigen (ältere Antwort überschrieb neuere)
+- Worker hätte Quittungen nach der Datenbankuhr statt nach eigener Zeit abgefragt
+- Zwei Uhrzeitfelder im Terminformular hatten für Screenreader denselben Namen
+
 ## [0.3.0] – 2026-12-02 – Phase 3: Dashboard und Designsystem
 
 ### Hinzugefügt
