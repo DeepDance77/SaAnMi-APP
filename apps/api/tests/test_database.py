@@ -1,0 +1,112 @@
+"""Integrationstests gegen eine echte PostgreSQL-Datenbank mit PostGIS.
+
+Ausführen mit:
+  TEST_DATABASE_URL=postgresql+psycopg://saanmi:saanmi@localhost:5432/saanmi_test pytest
+"""
+
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, inspect, text
+
+pytestmark = pytest.mark.integration
+
+API_DIR = Path(__file__).resolve().parents[1]
+
+
+def _alembic(url: str) -> Config:
+    cfg = Config(str(API_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(API_DIR / "migrations"))
+    cfg.attributes["database_url"] = url
+    return cfg
+
+
+@pytest.fixture
+def migrated(pg_url):
+    cfg = _alembic(pg_url)
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+    yield pg_url
+
+
+def test_migration_legt_erweiterungen_und_tabelle_an(migrated):
+    engine = create_engine(migrated)
+    with engine.connect() as conn:
+        ext = set(conn.execute(text("SELECT extname FROM pg_extension")).scalars())
+        assert {"postgis", "pgcrypto", "citext"} <= ext
+        assert "app_meta" in inspect(conn).get_table_names()
+        baseline = conn.execute(
+            text("SELECT value FROM app_meta WHERE key='schema_baseline'")
+        ).scalar_one()
+        assert baseline == "0001"
+    engine.dispose()
+
+
+def test_postgis_berechnet_entfernungen(migrated):
+    """Plausibilitätstest für den späteren Family Locator (Geofencing-Grundlage)."""
+    engine = create_engine(migrated)
+    with engine.connect() as conn:
+        # Brandenburger Tor -> Berliner Fernsehturm, ca. 2,3 km
+        meters = conn.execute(
+            text(
+                "SELECT ST_Distance("
+                "ST_SetSRID(ST_MakePoint(13.377704, 52.516275), 4326)::geography,"
+                "ST_SetSRID(ST_MakePoint(13.409419, 52.520817), 4326)::geography)"
+            )
+        ).scalar_one()
+        assert 2100 < meters < 2300
+        inside = conn.execute(
+            text(
+                "SELECT ST_DWithin("
+                "ST_SetSRID(ST_MakePoint(13.3777, 52.5163), 4326)::geography,"
+                "ST_SetSRID(ST_MakePoint(13.377704, 52.516275), 4326)::geography, 100)"
+            )
+        ).scalar_one()
+        assert inside is True
+    engine.dispose()
+
+
+def test_downgrade_und_erneutes_upgrade(migrated):
+    cfg = _alembic(migrated)
+    command.downgrade(cfg, "base")
+    engine = create_engine(migrated)
+    with engine.connect() as conn:
+        assert "app_meta" not in inspect(conn).get_table_names()
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        assert "app_meta" in inspect(conn).get_table_names()
+    engine.dispose()
+
+
+def test_modelle_und_migrationen_sind_synchron(migrated):
+    """Autogenerate darf keine Unterschiede finden – sonst fehlt eine Migration."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    import app.models  # noqa: F401
+    from app.db.base import Base
+
+    engine = create_engine(migrated)
+    with engine.connect() as conn:
+        ctx = MigrationContext.configure(
+            conn,
+            opts={
+                "compare_type": True,
+                "include_object": lambda o, n, t, r, c: (
+                    not (t == "table" and n in {"spatial_ref_sys"})
+                ),
+            },
+        )
+        diff = compare_metadata(ctx, Base.metadata)
+    engine.dispose()
+    assert diff == []
+
+
+def test_readiness_mit_datenbank_ok(migrated, client):
+    r = client.get("/api/v1/health/ready")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["database"] == "ok"
+    assert body["postgis"]

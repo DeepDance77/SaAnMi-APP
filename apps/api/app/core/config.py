@@ -1,0 +1,58 @@
+"""Zentrale Konfiguration. Alle Werte kommen aus Umgebungsvariablen (.env).
+
+Im Quellcode stehen keine Geheimnisse. In Produktion verweigert die Anwendung
+den Start, wenn unsichere Platzhalter gesetzt sind.
+"""
+
+from functools import lru_cache
+from typing import Annotated, Literal
+
+from pydantic import Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+_PLACEHOLDER_MARK = "CHANGE_ME"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    saanmi_env: Literal["development", "test", "production"] = "development"
+    app_name: str = "SaAnMi APP"
+    tz: str = "Europe/Berlin"
+
+    database_url: str = "postgresql+psycopg://saanmi:saanmi@localhost:5432/saanmi"
+    secret_key: str = Field(default="dev-only-insecure-secret-key-change-me-0000")
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
+
+    upload_dir: str = "./data/uploads"
+    max_upload_mb: int = 25
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        if isinstance(value, str):
+            return [o.strip() for o in value.split(",") if o.strip()]
+        return value
+
+    @model_validator(mode="after")
+    def _production_must_be_secure(self) -> "Settings":
+        if self.saanmi_env == "production":
+            problems = []
+            if len(self.secret_key) < 32 or _PLACEHOLDER_MARK in self.secret_key.upper():
+                problems.append("SECRET_KEY ist zu kurz oder ein Platzhalter")
+            if _PLACEHOLDER_MARK in self.database_url.upper():
+                problems.append("DATABASE_URL enthält einen Platzhalter")
+            if "*" in self.cors_origins:
+                problems.append("CORS_ORIGINS darf in Produktion nicht '*' sein")
+            if problems:
+                raise ValueError("Unsichere Produktionskonfiguration: " + "; ".join(problems))
+        return self
+
+    @property
+    def is_production(self) -> bool:
+        return self.saanmi_env == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
