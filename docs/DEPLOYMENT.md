@@ -214,3 +214,42 @@ Der Server versendet Push-Nachrichten **kostenlos** auf zwei Wegen: an die Andro
 
 - Jede abgeschlossene Phase wird im `CHANGELOG.md` beschrieben und als Git-Tag `vX.Y.Z` mit GitHub-Release veröffentlicht.
 - Entwickelt wird auf Branches (`phase-N/...`, `fix/...`). Änderungen kommen per Pull Request nach `main`, wenn die automatischen Tests grün sind.
+
+## 5. Android-App (APK, ohne Play Store)
+
+Die Android-App baut GitHub Actions kostenlos, ohne Expo- oder Google-Konto. Auf iPhones läuft SaAnMi als Web-App vom Home-Bildschirm (Abschnitt 2.5).
+
+### 5.1 Einmalig: eigenen Signaturschlüssel anlegen
+
+Android installiert ein Update nur, wenn es mit **demselben Schlüssel** signiert ist wie die installierte App. Den Schlüssel erzeugt ein Skript, z. B. auf dem Server; es braucht nur `openssl`:
+
+```bash
+cd /srv/saanmi/app
+./infrastructure/scripts/android-keystore.sh ~
+```
+
+Das Skript zeigt vier Werte. 👤 Trage sie bei GitHub ein unter *Repository → Settings → Secrets and variables → Actions → New repository secret*:
+
+| Secret | Wert |
+|---|---|
+| `SAANMI_KEYSTORE_BASE64` | Inhalt der Datei `~/saanmi-android.keystore.base64` |
+| `SAANMI_KEYSTORE_PASSWORD` | angezeigtes Passwort |
+| `SAANMI_KEY_PASSWORD` | dasselbe Passwort |
+| `SAANMI_KEY_ALIAS` | `saanmi` |
+
+Danach Folgendes erledigen:
+1. Die Datei `~/saanmi-android.keystore` und das Passwort **im Passwortmanager sichern**. Geht der Schlüssel verloren, müssten alle die App deinstallieren und neu installieren.
+2. Die Base64-Datei löschen: `rm ~/saanmi-android.keystore.base64`
+3. Die Schlüsseldatei vom Server entfernen, sobald sie gesichert ist.
+
+### 5.2 APK bauen und installieren
+
+1. GitHub → *Actions* → **Android-APK** → *Run workflow*. Als Adresse z. B. `https://familie-muster.duckdns.org/api` eintragen.
+2. Nach etwa 20 Minuten unter dem Lauf das Artefakt **SaAnMi-APP-…-signiert** herunterladen. Es ist ein ZIP mit der APK und ihrer Prüfsumme.
+3. Die APK auf das Android-Handy übertragen und öffnen. Android fragt einmalig, ob die Installation aus dieser Quelle erlaubt ist.
+4. Für ein Update dieselben Schritte wiederholen. Die App behält ihre Daten und bleibt angemeldet.
+
+**Grenzen der APK (ehrlich):**
+- **Push-Benachrichtigungen** brauchen bei nativen Android-Apps einen Google-Dienst (Firebase) und ein Expo-Konto. Beide sind kostenlos, müssten aber von dir angelegt werden. Ohne sie zeigt die App „Push noch nicht eingerichtet“. Meldungen erscheinen dann in der App (live) und in der Glocke.
+- **Hintergrundortung** für den Family Locator funktioniert dagegen ohne weitere Konten. Sie ist der Hauptgrund für die native App.
+- Testbauten aus Branches heißen `…-test` und sind mit einem Wegwerf-Schlüssel signiert. Sie sind nicht zum Verteilen gedacht.

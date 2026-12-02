@@ -65,6 +65,7 @@
 | **Server-Härtung (0.10.0)** | `server-setup.sh`: nur Ports 22/80/443 (auch in Oracles iptables-Regeln), fail2ban, SSH nur mit Schlüssel, automatische Sicherheitsupdates, begrenzte Docker-Protokolle | ✔ `test-ops.sh` (Regeln an der richtigen Stelle, Probelauf ändert nichts) |
 | **Konfigurationsprüfung (0.10.0)** | `check-production.sh` lehnt Platzhalter, kurze Schlüssel, gleiche Passwörter, lesbare `.env`, `*` in CORS, geheime Backup-Schlüssel in der `.env` und zusätzliche offene Ports ab. Zeigt nie Geheimnisse an | ✔ `test-ops.sh` |
 | **Überwachung (0.10.0)** | Meldungen per ntfy enthalten nur den technischen Zustand, keine Familiendaten; Thema lang und zufällig | ✔ `test-ops.sh` |
+| **Android-Signatur (0.10.1)** | Eigener Schlüssel (RSA 4096) nur als GitHub-Secret und im Passwortmanager, nie im Repository; der Bau prüft, dass die APK wirklich damit signiert ist. Passwörter nur aus Umgebungsvariablen, in Protokollen maskiert | ✔ Testbau in GitHub Actions mit Wegwerf-Schlüssel, `phase10.test.ts` |
 | Galerie | Alben für die Familie oder nur ausgewählte Mitglieder; Meldungen nur an Berechtigte; Löschen nur eigene Fotos (mit Löschrecht) oder Verwaltung | ✔ `test_phase7.py` |
 
 **Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, und seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.

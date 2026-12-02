@@ -6,6 +6,14 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.10.1] – 2026-12-02 – Android-App als APK
+
+### Hinzugefügt
+- **APK-Bau in GitHub Actions** (kostenlos, ohne Expo-, Google- oder Play-Store-Konto): von Hand mit der Server-Adresse starten, APK als Download
+- Eigener Signaturschlüssel: `android-keystore.sh` erzeugt ihn nur mit openssl; das Expo-Plugin `withReleaseSigning` liest ihn aus GitHub-Secrets; `versionCode` steigt mit der Version, damit Updates sich installieren lassen
+- Testbau bei Änderungen der nativen Konfiguration, inklusive Prüfung, dass die APK mit dem eigenen Schlüssel signiert ist
+- Anleitung in DEPLOYMENT.md, Abschnitt 5
+
 ## [0.10.0] – 2026-12-02 – Phase 10a: Betrieb vorbereitet
 
 ### Hinzugefügt

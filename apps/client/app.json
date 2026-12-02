@@ -2,7 +2,7 @@
   "expo": {
     "name": "SaAnMi APP",
     "slug": "saanmi-app",
-    "version": "0.10.0",
+    "version": "0.10.1",
     "scheme": "saanmi",
     "orientation": "default",
     "icon": "./assets/icon.png",

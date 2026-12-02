@@ -20,8 +20,9 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | ✅ abgeschlossen (PR #7) |
 | 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | ✅ abgeschlossen (PR #8) |
 | 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | ✅ abgeschlossen (PR #9) |
-| 10a | Betrieb vorbereitet: Server-Einrichtung, verschlüsselte Backups, Überwachung, Konfigurationsprüfung, Anleitung | 0.10.0 | **abgeschlossen, Merge ausstehend** |
-| 10b | Produktivbetrieb auf dem Oracle-Server (mit dir: Konto, Domain), Android-App als APK | 1.0.0 | offen – braucht deine Konten |
+| 10a | Betrieb vorbereitet: Server-Einrichtung, verschlüsselte Backups, Überwachung, Konfigurationsprüfung, Anleitung | 0.10.0 | ✅ abgeschlossen (PR #10) |
+| – | Android-App als APK (GitHub Actions, eigener Schlüssel) | 0.10.1 | **abgeschlossen, Merge ausstehend** |
+| 10b | Produktivbetrieb auf dem Oracle-Server (mit dir: Instanz, Domain), erste echte APK | 1.0.0 | offen – wartet auf dich am Rechner |
 
 ## In Phase 1 getroffene Entscheidungen
 
@@ -163,6 +164,15 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Meldung nur bei Zustandswechsel | Keine Dauermeldungen bei einem länger bestehenden Problem; Entwarnung, wenn es wieder läuft |
 | systemd-Timer statt cron | Verpasste Läufe (Server war aus) werden nachgeholt; Protokolle im Journal |
 | Keine „Beschäftigungsprogramme“ gegen Oracles Leerlauf-Regel | Künstliche Last wäre ein Umgehen der Regeln; stattdessen Überwachung, Neustart in der Konsole und verschlüsselte Backups für den Notfall |
+
+## Entscheidungen zur Android-App (0.10.1)
+
+| Entscheidung | Begründung |
+|---|---|
+| Bau in GitHub Actions statt EAS Build | Kein Expo-Konto nötig, im kostenlosen Kontingent; volle Kontrolle über Schlüssel und Ablauf |
+| Nur arm64 | Alle aktuellen Android-Handys; halbiert Bauzeit und Größe |
+| Schlüssel mit openssl (PKCS12) | Kein Java auf deinem Rechner oder dem Server nötig; von Android/Gradle nachweislich akzeptiert |
+| Push in der APK vorerst nicht | Bräuchte Firebase- und Expo-Konto (kostenlos, aber Konten); Hauptgrund für die APK ist die Hintergrundortung, die ohne Konten funktioniert |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 
