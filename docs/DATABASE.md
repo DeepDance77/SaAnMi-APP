@@ -40,9 +40,10 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0003_calendar_tasks` | Phase 4: Kalender, Aufgaben, Benachrichtigungen, Geräte, Zustellversuche |
 | `0004_shopping_messages` | Phase 5: Geschäfte, Einkaufslisten und -artikel, Gespräche, Mitglieder, Nachrichten, Anhänge |
 | `0005_locator` | Phase 6: Family Locator (9 Tabellen, PostGIS-Spalten mit GiST-Index) |
+| `0007_trips_docs_gallery` | Phase 7: Urlaubsplaner, Dokumente, Galerie (12 Tabellen) |
 | `0006_webpush_shortcuts` | 0.6.1: `devices.push_token` bis 1000 Zeichen und `devices.web_push_keys` (JSONB) für Web-Push; `family_place_members.shortcut_token_hash` (eindeutig, SHA-256), `shortcut_created_at`, `shortcut_last_used_at` für iPhone-Kurzbefehle. Hinweis: Das Zurückrollen kürzt `push_token` wieder auf 255 Zeichen und scheitert, solange lange Web-Push-Endpunkte gespeichert sind. |
 
-## Aktuelles Schema (Stand Phase 6)
+## Aktuelles Schema (Stand Phase 7)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -117,6 +118,24 @@ Beim Löschen eines Gesprächs oder einer Liste werden abhängige Zeilen mitgel�
 
 „Alle meine Standortdaten löschen“ entfernt letzten Standort, Verlauf, Zustände, Ereignisse und die daraus entstandenen Benachrichtigungen bei den Empfängern.
 
+**Urlaubsplaner, Dokumente, Galerie (Phase 7).**
+
+| Tabelle | Inhalt |
+|---|---|
+| `trips` | `title`, `destination`, `start_date`/`end_date` (Datum, Rückkehr ≥ Beginn), `notes`, Unterkunft (`accommodation_name/_address/_notes`), `outbound_at`/`return_at` + Hinweise, `reminder_days` (0/1/3/7/14), `calendar_event_id` (eindeutig, verknüpfter Ganztagstermin), `created_by` |
+| `trip_participants` | (trip_id, user_id) |
+| `packing_items` | `title`, `assignee_id` (leer = für alle), `packed`, `packed_by`, `position` |
+| `documents` | `owner_id`, `title`, `category`, `note`, `visibility` (private/family, Standard private), `trip_id`, `file_path`, `thumb_path`, `original_name`, `mime_type`, `size_bytes` |
+| `document_persons` | Zu wem gehört das Dokument (reine Zuordnung, kein Zugriffsrecht) |
+| `document_shares` | Ausdrückliche Lesefreigabe für einzelne Personen |
+| `albums` | `title`, `description`, `visibility` (family/members), `trip_id`, `cover_photo_id`, `created_by` |
+| `album_members` | Bei „members“: wer das Album sehen darf |
+| `photos` | `album_id`, `uploaded_by`, `file_path` (max. 4096 px), `thumb_path` (480 px), `width`, `height`, `size_bytes`, `caption`, `taken_at` (aus EXIF, sonst leer) |
+| `photo_persons`, `photo_favorites` | Personen auf dem Foto; persönliche Favoriten |
+| `photo_comments` | `user_id`, `body` |
+
+Beim Löschen eines Urlaubs bleiben verknüpfte Dokumente und Alben erhalten (`trip_id` wird leer). Beim Löschen eines Albums werden Fotos, Kommentare und Dateien entfernt.
+
 ### Rollen-Standardrechte
 
 | Bereich | Erwachsener | Kind | Gast |
@@ -137,4 +156,4 @@ Administratoren haben immer alle Rechte. Die Werte stehen in `apps/api/app/modul
 
 Die Tabellen werden in der jeweiligen Phase angelegt und hier dann genau beschrieben.
 
-**Phase 7–9** – `trips`, `trip_participants`, `packing_lists`, `documents`, `document_shares`, `albums`, `photos`, `photo_comments`, `wishlists`, `wishlist_items`, `recipes`, `recipe_ingredients`, `meal_plans`, `board_posts`, `board_comments`, `budget_categories`, `budget_entries`, `budget_limits`
+**Phase 8–9** – `wishlists`, `wishlist_items`, `recipes`, `recipe_ingredients`, `meal_plans`, `board_posts`, `board_comments`, `budget_categories`, `budget_entries`, `budget_limits`

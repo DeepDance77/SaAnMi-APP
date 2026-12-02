@@ -53,6 +53,11 @@
 | iPhone-Kurzbefehl | Geheimer Link (256 Bit Zufall) je Person und Ort, gespeichert nur als SHA-256; erneuern macht den alten sofort ungültig; löschbar; 30 Aufrufe je 5 Min. und IP; meldet nur bei aktiver Freigabe und aktivem Ort | ✔ `test_locator.py` |
 | Content Security Policy | `worker-src 'self' blob:` für die Karten-Worker, `manifest-src 'self'`; sonst unverändert streng | Browser-Test mit derselben Richtlinie; CI prüft den Header über Caddy |
 
+| Dokumente (Phase 7) | **Standardmäßig privat.** Sichtbar nur für den Eigentümer, ausdrücklich Freigegebene oder – bei „Familie“ – alle mit Leserecht. Auch Administratoren sehen fremde private Dokumente nicht. Fremde Dokumente liefern dieselbe Antwort wie nicht vorhandene (404). Freigaben ändert nur der Eigentümer. Kinder und Gäste haben standardmäßig keinen Zugriff. | ✔ `test_phase7.py`, E2E |
+| Dokument-Protokoll | Hochladen, Löschen und **jeder Zugriff auf fremde Dokumente** stehen im Sicherheitsprotokoll (`security_events`) | ✔ `test_phase7.py` |
+| Uploads Dokumente/Galerie | Inhaltsprüfung (PDF an der Signatur, Bilder mit Pillow), Größen- und Pixelgrenze, Bilder neu kodiert als WebP **ohne EXIF/GPS** (nur das Aufnahmedatum wird vorher ausgelesen), Vorschaubilder, zufällige Dateinamen außerhalb des Web-Verzeichnisses, Auslieferung nur nach Rechteprüfung mit `X-Content-Type-Options: nosniff`. Galerie-Uploads: alles oder nichts. | ✔ `test_phase7.py`, E2E |
+| Galerie | Alben für die Familie oder nur ausgewählte Mitglieder; Meldungen nur an Berechtigte; Löschen nur eigene Fotos (mit Löschrecht) oder Verwaltung | ✔ `test_phase7.py` |
+
 **Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, und seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
@@ -60,11 +65,8 @@
 ## Geplant
 
 
-**Phase 7 – Dokumente und Galerie**
-Dieselben Regeln wie für Chat-Anhänge (seit Phase 5 umgesetzt), dazu Freigaben je Dokument. In der Galerie soll das Entfernen der Standortdaten abschaltbar sein.
-
-**Finanz- und Dokumentdaten (Phase 7/9)**
-Standardmäßig privat, Freigabe pro Objekt, eigene Rechtebereiche, Zugriffe werden protokolliert
+**Finanzdaten (Phase 9)**
+Wie die Dokumente: standardmäßig privat, Freigabe pro Objekt, eigener Rechtebereich, Zugriffe werden protokolliert
 
 **Phase 10 – Server**
 SSH nur mit Schlüssel, Firewall (Oracle Security List + ufw) nur für 22/80/443, automatische Sicherheitsupdates (unattended-upgrades), fail2ban, regelmäßige Image-Updates

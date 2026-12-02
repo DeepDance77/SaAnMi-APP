@@ -16,8 +16,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | ✅ abgeschlossen, freigegeben (PR #3) |
 | 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | ✅ abgeschlossen (PR #4) |
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | ✅ abgeschlossen (PR #5) |
-| 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 / 0.6.1 | **abgeschlossen, Merge ausstehend** (0.6.1: kostenlose iPhone-Lösung) |
-| 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | offen |
+| 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 / 0.6.1 | ✅ abgeschlossen (PR #6) |
+| 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | **abgeschlossen, Merge ausstehend** |
 | 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | offen |
 | 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | offen |
 | 10 | Produktivbetrieb: Oracle-Server, Deployment, HTTPS, Backups, Monitoring, iOS- und Android-Builds | 1.0.0 | offen |
@@ -111,6 +111,19 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Kurzbefehl-Endpunkt öffentlich, aber nur mit geheimem Link (nur Hash gespeichert), ratenbegrenzt, nur bei aktiver Freigabe | Die Kurzbefehle-App kann sich nicht anmelden; ein widerrufbarer Einzweck-Schlüssel je Person und Ort ist das kleinste Risiko |
 | Kurzbefehl-Ereignisse ohne Koordinaten verändern die Karte nicht | Es wird nichts behauptet, was nicht gemessen wurde |
 | Sicherheitsrichtlinie (CSP) um `worker-src 'self' blob:` ergänzt | Ohne diese Angabe blockiert der Browser die Karten-Worker von MapLibre (im Test nachgewiesen) |
+
+## In Phase 7 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Dokumente standardmäßig privat; Admins sehen fremde private Dokumente nicht | Vorgabe des Masterauftrags; Verwaltungsrechte geben keinen Lesezugriff (wie bei Chats) |
+| Zugriffe auf fremde Dokumente werden protokolliert | „Private Dokumente besonders schützen“; nachvollziehbar, wer was geöffnet hat |
+| Erlaubte Formate: PDF, JPEG, PNG, WebP | Inhaltlich prüfbar; Office-Dateien und HEIC würden zusätzliche Bibliotheken bzw. Risiken bringen. iPhones liefern beim Hochladen JPEG |
+| Fotos immer ohne Standortdaten (nicht abschaltbar) | Datenschutz; das Aufnahmedatum bleibt erhalten |
+| Urlaub erzeugt einen Kalendertermin, Erinnerung um 18 Uhr am Vorabend | Erinnerungen nutzen den vorhandenen Worker; der Urlaub erscheint ohne Doppelpflege im Kalender |
+| Packliste dürfen alle Teilnehmer bearbeiten, auch Kinder | „Gemeinsame Planung“; die Urlaubsdaten selbst ändern nur Berechtigte |
+| Galerie: eine Meldung pro Upload (nicht pro Foto) | Keine Benachrichtigungsflut |
+| Bedienungshilfen: Kontrollkästchen und Auswahl-Chips melden ihren Zustand per `aria-*` | Im Browser-Test entdeckt: `accessibilityState` kam im Web nicht an |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 

@@ -6,6 +6,19 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.7.0] – 2026-12-02 – Phase 7: Urlaub, Dokumente, Galerie
+
+### Hinzugefügt
+- **Urlaubsplaner:** Reiseziel, Zeitraum, Teilnehmer, Unterkunft, An- und Rückreise, Notizen, Erinnerung (Kalendertermin mit Erinnerung am Vorabend um 18 Uhr), gemeinsame Packliste (live), verknüpfte Dokumente und Alben, Änderungsmeldungen an Teilnehmer
+- **Dokumentenverwaltung:** PDF und Bilder hochladen, Kategorien, Personen zuordnen, Suche und Filter, Vorschau, Anzeigen und Herunterladen; **standardmäßig privat**, Freigabe für einzelne Personen oder die Familie; Zugriffsprotokoll
+- **Familiengalerie:** Alben (Familie oder ausgewählte Mitglieder), bis zu 20 Fotos pro Upload, Vorschaubilder, Fotos ohne Standortdaten mit Aufnahmedatum, Personen, Kommentare, persönliche Favoriten, Herunterladen, Löschen
+- Benachrichtigungen „Neuer Urlaub / Urlaub geändert“, „Neues Dokument“, „Neue Fotos“, „Kommentar zu deinem Foto“ (auch per Push und Service Worker)
+- Navigation: Urlaub, Dokumente, Galerie in der Seitenleiste und am Handy unter „Mehr“
+- Datenbankmigration `0007_trips_docs_gallery`
+
+### Behoben
+- **Bedienungshilfen im Browser:** Kontrollkästchen (Einkauf, Aufgaben, Rechte, Packliste), Auswahl-Chips und Knöpfe meldeten „angehakt“, „ausgewählt“ und „deaktiviert“ nicht an Screenreader
+
 ## [0.6.1] – 2026-12-02 – Kostenlose iPhone-Lösung
 
 ### Hinzugefügt
