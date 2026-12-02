@@ -82,4 +82,51 @@ OWNER="$(psql -tA "$APP_URL" -c "SELECT tableowner FROM pg_tables WHERE tablenam
 [[ "$OWNER" == "$APP" ]] || fail "Tabelle gehört '$OWNER' statt der Anwendungsrolle"
 echo "Datenbank: $AFTER_DB"
 echo "Dateien:   $(echo "$AFTER_FILES" | wc -l) identisch"
+
+echo "== Verschlüsseltes Backup (age)"
+if command -v age >/dev/null && command -v age-keygen >/dev/null; then
+  age-keygen -o "$WORK/key.txt" 2>/dev/null
+  PUB="$(age-keygen -y "$WORK/key.txt")"
+  SAANMI_BACKUP_MODE=local BACKUP_DIR="$WORK/enc" BACKUP_RETENTION_DAYS=14 BACKUP_AGE_RECIPIENT="$PUB" \
+    BACKUP_DATABASE_URL="$APP_URL" BACKUP_UPLOAD_DIR="$WORK/data/uploads" \
+    "$SCRIPT_DIR/backup.sh"
+  EBK="$(find "$WORK/enc" -maxdepth 1 -type d -name 'saanmi-*' | head -1)"
+  [[ -f "$EBK/db.dump.age" && -f "$EBK/uploads.tar.gz.age" ]] || fail "verschlüsselte Dateien fehlen"
+  [[ ! -e "$EBK/db.dump" && ! -e "$EBK/uploads.tar.gz" ]] || fail "unverschlüsselte Dateien im Backup"
+  grep -q "Familienfoto" < <(cat "$EBK"/*) && fail "Klartext im verschlüsselten Backup gefunden"
+  head -c 21 "$EBK/db.dump.age" | grep -q "age-encryption.org" || fail "keine age-Datei"
+  # Ohne Schlüssel: Abbruch
+  if SAANMI_RESTORE_YES=1 SAANMI_BACKUP_MODE=local "$SCRIPT_DIR/restore.sh" "$EBK" 2>/dev/null; then
+    fail "verschlüsseltes Backup ohne Schlüssel wiederhergestellt"
+  fi
+  # Falscher Schlüssel: Abbruch
+  age-keygen -o "$WORK/wrong.txt" 2>/dev/null
+  if SAANMI_RESTORE_YES=1 SAANMI_BACKUP_MODE=local BACKUP_AGE_IDENTITY="$WORK/wrong.txt" \
+    RESTORE_ADMIN_URL="$ADMIN_URL" RESTORE_DATABASE_URL="$APP_URL" RESTORE_DB_NAME="$DB" \
+    RESTORE_APP_USER="$APP" RESTORE_UPLOAD_PARENT="$WORK/data" "$SCRIPT_DIR/restore.sh" "$EBK" 2>/dev/null; then
+    fail "falscher Schlüssel wurde akzeptiert"
+  fi
+  psql -q "$APP_URL" -c "DROP TABLE family_places_demo"
+  rm -rf "$WORK/data/uploads"
+  SAANMI_RESTORE_YES=1 SAANMI_BACKUP_MODE=local BACKUP_AGE_IDENTITY="$WORK/key.txt" \
+    RESTORE_ADMIN_URL="$ADMIN_URL" RESTORE_DATABASE_URL="$APP_URL" \
+    RESTORE_DB_NAME="$DB" RESTORE_APP_USER="$APP" RESTORE_UPLOAD_PARENT="$WORK/data" \
+    "$SCRIPT_DIR/restore.sh" "$EBK"
+  ENC_DB="$(psql -tA "$APP_URL" -c "SELECT string_agg(name || ':' || ST_AsText(center) || ':' || radius_m, ';' ORDER BY name) FROM family_places_demo")"
+  ENC_FILES="$(cd "$WORK/data" && find uploads -type f -exec sha256sum {} + | sort)"
+  [[ "$BEFORE_DB" == "$ENC_DB" ]] || fail "Datenbankinhalt nach verschlüsseltem Restore weicht ab"
+  [[ "$BEFORE_FILES" == "$ENC_FILES" ]] || fail "Dateien nach verschlüsseltem Restore weichen ab"
+  echo "Verschlüsselt: identisch wiederhergestellt; ohne/mit falschem Schlüssel abgelehnt"
+  echo "== Probelauf (verify-backup.sh)"
+  BACKUP_AGE_IDENTITY="$WORK/key.txt" BACKUP_DIR="$WORK/enc" "$SCRIPT_DIR/verify-backup.sh" | tail -1 | grep -q "wiederherstellbar" \
+    || fail "Probelauf meldet ein gutes Backup als fehlerhaft"
+  if BACKUP_AGE_IDENTITY="$WORK/wrong.txt" "$SCRIPT_DIR/verify-backup.sh" "$EBK" >/dev/null 2>&1; then
+    fail "Probelauf akzeptiert falschen Schlüssel"
+  fi
+  "$SCRIPT_DIR/verify-backup.sh" "$BK" | tail -1 | grep -q "wiederherstellbar" || fail "Probelauf (unverschlüsselt) fehlgeschlagen"
+  echo "Probelauf: erkennt gute Backups und falsche Schlüssel"
+else
+  echo "age nicht installiert – Verschlüsselungstest übersprungen" >&2
+  [[ "${REQUIRE_AGE:-0}" == "1" ]] && fail "age wird verlangt (REQUIRE_AGE=1)"
+fi
 echo "ERGEBNIS: Backup und Wiederherstellung erfolgreich."

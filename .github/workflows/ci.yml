@@ -76,7 +76,7 @@ jobs:
       - run: npm run build:web
 
   backup:
-    name: Backup- und Wiederherstellungstest
+    name: Backup, Wiederherstellung und Betriebsskripte
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -89,11 +89,15 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -S warning infrastructure/scripts/*.sh infrastructure/database/init/*.sh
-      - name: Wiederherstellungstest
+      - run: sudo apt-get install -y -q age
+      - run: shellcheck -x -S warning infrastructure/scripts/*.sh infrastructure/database/init/*.sh
+      - name: Wiederherstellungstest (unverschlüsselt und verschlüsselt)
         env:
           TEST_PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+          REQUIRE_AGE: "1"
         run: ./infrastructure/scripts/test-backup-restore.sh
+      - name: Betriebsskripte (Server-Einrichtung, Überwachung, Produktions-Check, .env)
+        run: ./infrastructure/scripts/test-ops.sh
 
   docker:
     name: Docker-Images (amd64 + arm64) und Konfiguration

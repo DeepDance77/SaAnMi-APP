@@ -2,7 +2,7 @@
 
 Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Nachrichten, Dokumente, Galerie, Budget und der **SaAnMi Family Locator** mit Live-Karte sowie Ankunfts- und Abfahrtsmeldungen.
 
-> **Stand:** Version 0.9.0, Phase 9 (Haushaltsbudget). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
+> **Stand:** Version 0.10.0, Phase 10a (Betrieb vorbereitet). Nächster Schritt: Start auf dem Oracle-Server (Anleitung in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
 
 ## Überblick
 

@@ -52,40 +52,90 @@ EXPO_PUBLIC_API_URL=http://localhost:8000/api npx expo start
 
 Für den Browser muss das Backend den Ursprung erlauben, z. B. `CORS_ORIGINS=http://localhost:8081`. Auf einem echten Smartphone statt `localhost` die IP-Adresse des Entwicklungsrechners eintragen.
 
-## 2. Produktivserver (Phase 10, vorbereitet)
+## 2. Produktivserver (Phase 10)
 
-**Ziel:** Oracle Cloud Always Free, VM.Standard.A1.Flex, **2 OCPU / 12 GB RAM** (aktuelle Obergrenze des kostenlosen Kontingents, nicht überschreiten), Ubuntu 24.04 ARM64, Bootvolume 50 GB, Region Frankfurt, wenn sie als Heimatregion verfügbar ist.
+Diese Anleitung führt vom leeren Oracle-Konto bis zur laufenden App. Schritte mit 👤 kannst nur du erledigen (Konten, Zahlungsdaten). Alles andere erledigen die Skripte im Repository. Jedes Skript lässt sich gefahrlos ein zweites Mal ausführen.
 
-### 2.1 Server vorbereiten (einmalig)
+**Kosten:** Alles bleibt im kostenlosen Rahmen (Oracle Always Free, DuckDNS, Let's Encrypt, ntfy). Die Oracle-Konsole bietet ein Upgrade auf „Pay As You Go“ an. Bitte nicht ohne Absprache upgraden: Ab dann kann Oracle Nutzung oberhalb des Gratis-Kontingents berechnen.
+
+### 2.1 👤 Oracle-Konto und Server
+
+1. Konto bei Oracle Cloud anlegen (Always Free). Oracle verlangt eine Kreditkarte zur Identitätsprüfung.
+2. **Heimatregion** wählen, z. B. Germany Central (Frankfurt). Die Region lässt sich später nicht ändern, und Always-Free-Server gibt es nur dort.
+3. *Compute → Instances → Create instance*:
+   - Image: **Canonical Ubuntu 24.04** (nicht „Minimal“)
+   - Shape: **VM.Standard.A1.Flex**, **1–2 OCPU und 6–12 GB RAM**. Mehr ist nicht kostenlos (Grenze seit 2026: insgesamt 2 OCPU / 12 GB).
+   - Boot-Volume: 50 GB
+   - SSH-Schlüssel: deinen öffentlichen Schlüssel hochladen. Den privaten Schlüssel gut aufbewahren.
+   - „Out of capacity“: Das kommt bei kostenlosen ARM-Servern häufig vor. Später noch einmal versuchen oder eine andere Availability Domain wählen.
+4. *Networking → Virtual Cloud Network → Security List* der Instanz. Eingehende Regeln ergänzen:
+   - TCP 80 und 443 von 0.0.0.0/0
+   - UDP 443 von 0.0.0.0/0 (HTTP/3, optional)
+
+**Hinweis zu „untätigen“ Servern:** Oracle kann kostenlose Server anhalten, wenn sie 7 Tage lang kaum ausgelastet sind (CPU, Netzwerk und Arbeitsspeicher jeweils unter 20 %). Eine Familien-App ist meist wenig ausgelastet. Was das für uns heißt:
+- Die Überwachung (Abschnitt 2.6) meldet einen Ausfall sofort aufs Handy.
+- Der Server lässt sich in der Konsole wieder starten. Die Daten bleiben dabei erhalten.
+- Die verschlüsselten Backups ermöglichen notfalls einen Neuaufbau (BACKUP.md).
+
+### 2.2 👤 Kostenlose Adresse (DuckDNS)
+
+1. Auf https://www.duckdns.org mit einem vorhandenen Konto anmelden (z. B. GitHub oder Google).
+2. Subdomain anlegen, z. B. `familie-muster` → `familie-muster.duckdns.org`.
+3. Als IP die **öffentliche IP** des Oracle-Servers eintragen (steht in der Oracle-Konsole bei der Instanz).
+
+### 2.3 Server vorbereiten
+
+Mit dem Server verbinden: `ssh ubuntu@<öffentliche-IP>`.
+
+Weil das Repository privat ist, braucht der Server einen **Deploy Key**, der nur lesen darf:
+1. Auf dem Server einen Schlüssel erzeugen: `ssh-keygen -t ed25519 -f ~/.ssh/saanmi_deploy -N ""`
+2. 👤 Den Inhalt von `~/.ssh/saanmi_deploy.pub` bei GitHub eintragen: *Repository → Settings → Deploy keys → Add* (ohne Schreibrecht).
 
 ```bash
-sudo apt update && sudo apt full-upgrade -y
-sudo apt install -y ca-certificates curl git ufw unattended-upgrades fail2ban
-# Docker (offizielles Repository, unterstützt arm64)
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-echo "deb [arch=arm64 signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu noble stable" \
-  | sudo tee /etc/apt/sources.list.d/docker.list
-sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
-sudo usermod -aG docker $USER
-
-# Firewall: nur SSH, HTTP, HTTPS
-sudo ufw allow 22/tcp && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw allow 443/udp
-sudo ufw enable
+printf 'Host github.com\n  IdentityFile ~/.ssh/saanmi_deploy\n' >> ~/.ssh/config
+sudo mkdir -p /srv/saanmi && sudo chown $USER /srv/saanmi
+git clone git@github.com:DeepDance77/SaAnMi-APP.git /srv/saanmi/app
+cd /srv/saanmi/app
+sudo ./infrastructure/scripts/server-setup.sh --dry-run   # zuerst ansehen, was passiert
+sudo ./infrastructure/scripts/server-setup.sh
+exit   # einmal ab- und wieder anmelden (Docker-Gruppe)
 ```
 
-Zusätzlich müssen in der Oracle Security List die Ports 80 und 443 (TCP) sowie 443 (UDP) für eingehenden Verkehr freigegeben sein.
+`server-setup.sh` erledigt Folgendes:
+- Updates und automatische Sicherheitsupdates
+- Docker mit begrenzten Protokollen
+- Firewall: nur 22, 80 und 443. Bei Oracle-Images passt das Skript `/etc/iptables/rules.v4` an, weil UFW dort nicht greift.
+- fail2ban
+- SSH nur noch mit Schlüssel, sofern einer hinterlegt ist
+- 2 GB Auslagerungsdatei
+- Verzeichnisse `/srv/saanmi/app` und `/srv/saanmi/backups`
 
-### 2.2 Anwendung installieren
+### 2.4 Konfiguration (.env)
 
 ```bash
-sudo mkdir -p /srv/saanmi && sudo chown $USER /srv/saanmi
-git clone https://github.com/DeepDance77/SaAnMi-APP.git /srv/saanmi/app
 cd /srv/saanmi/app
-cp .env.example .env && chmod 600 .env
-nano .env       # ALLE CHANGE_ME-Werte ersetzen (openssl rand -hex 32)
-docker compose up -d --build
-docker compose ps                                   # alle Dienste "running/healthy"
-curl -s https://DEINE-DOMAIN/api/v1/health/ready    # {"status":"ok","database":"ok",…}
+./infrastructure/scripts/init-env.sh --domain familie-muster.duckdns.org --email du@example.de --ntfy
+```
+
+`init-env.sh` legt eine `.env` mit langen Zufallspasswörtern an. Die Datei ist nur für dich lesbar.
+
+**Wichtig:** Das Skript zeigt **einmalig den geheimen Backup-Schlüssel** an (`AGE-SECRET-KEY-…`). Speichere ihn sofort in deinem Passwortmanager. Er wird nirgends gespeichert und gehört nicht auf den Server. Ohne ihn lassen sich die verschlüsselten Backups nicht wiederherstellen.
+
+Mit `--ntfy` meldet die Überwachung Störungen aufs Handy. Dafür die App „ntfy“ (kostenlos, Android und iPhone) installieren und das angezeigte Thema abonnieren.
+
+Optional: `DUCKDNS_DOMAIN` und `DUCKDNS_TOKEN` in der `.env` eintragen, falls sich die IP ändern kann.
+
+### 2.5 Starten
+
+```bash
+./infrastructure/scripts/check-production.sh .env    # muss ohne ✘ durchlaufen
+docker compose up -d --build                         # erster Bau dauert einige Minuten
+docker compose ps                                    # alle Dienste „running“ bzw. „healthy“
+curl -s https://familie-muster.duckdns.org/api/v1/health/ready
+
+# Web-Push (iPhone-Meldungen): Schlüssel erzeugen, beide Zeilen in .env eintragen, neu starten
+docker compose run --rm api python -m app.cli vapid-keys
+nano .env && docker compose up -d
 
 # Ersten Administrator anlegen (Passwort wird verdeckt abgefragt)
 docker compose exec api python -m app.cli create-admin \
@@ -93,38 +143,47 @@ docker compose exec api python -m app.cli create-admin \
   --email andreas@example.de --first-name Andreas --last-name Muster
 ```
 
-Danach meldest du dich in der App an und legst die weiteren Familienmitglieder unter **Benutzerverwaltung** an.
+Danach meldest du dich unter `https://familie-muster.duckdns.org` an und legst die Familienmitglieder in der **Benutzerverwaltung** an. Auf dem iPhone öffnest du die Seite in Safari und wählst *Teilen → Zum Home-Bildschirm*.
 
-**Passwort des Administrators vergessen?**
+### 2.6 Backups und Überwachung einschalten
 
 ```bash
-docker compose exec api python -m app.cli reset-password --username andreas
+sudo ./infrastructure/scripts/install-timers.sh
+./infrastructure/scripts/backup.sh          # erstes Backup sofort
+systemctl list-timers 'saanmi-*'
 ```
 
-Der Befehl setzt das Passwort neu, entsperrt das Konto und meldet alle Geräte ab.
+| Timer | Wann | Was |
+|---|---|---|
+| `saanmi-backup` | täglich 03:15 (verpasste Läufe werden nachgeholt) | verschlüsseltes Backup, alte Backups nach 14 Tagen löschen |
+| `saanmi-monitor` | alle 5 Minuten | HTTPS-Erreichbarkeit mit Datenbank, Container, Speicherplatz, Alter des Backups, Zertifikat. Meldung nur bei Änderung („Problem“ / „wieder in Ordnung“) |
+| `saanmi-duckdns` | alle 10 Minuten | nur wenn `DUCKDNS_TOKEN` gesetzt ist |
 
-Weil das Repository privat ist, braucht der Server zum Klonen einen Zugang mit Leserechten. Empfohlen ist ein **Deploy Key** (SSH, nur lesend, nur für dieses Repository).
+Protokolle: `journalctl -u saanmi-backup` (bzw. `-monitor`, `-duckdns`).
 
-### 2.3 Updates einspielen
+### 2.7 Updates einspielen
 
 ```bash
 cd /srv/saanmi/app
 ./infrastructure/scripts/backup.sh      # immer zuerst sichern
 git pull
+./infrastructure/scripts/check-production.sh .env
 docker compose up -d --build            # baut neu, Migrationen laufen beim Start
 docker compose ps && docker compose logs --tail=50 api
 ```
 
-**Zurück zur Vorversion:** `git checkout <vorheriger-tag>` und `docker compose up -d --build`. Hat die neue Version das Datenbankschema geändert, vorher das Backup zurückspielen (siehe BACKUP.md).
+**Zurück zur Vorversion:** `git checkout <vorheriger-tag>` und danach `docker compose up -d --build`. Hat die neue Version das Datenbankschema geändert, vorher das Backup zurückspielen (siehe BACKUP.md).
 
-### 2.4 Nützliche Befehle
+### 2.8 Nützliche Befehle
 
 | Zweck | Befehl |
 |---|---|
 | Status | `docker compose ps` |
-| Logs | `docker compose logs -f api` (oder `caddy`, `db`) |
+| Logs | `docker compose logs -f api` (oder `worker`, `caddy`, `db`) |
 | Neustart | `docker compose restart api` |
+| Überwachung jetzt prüfen | `./infrastructure/scripts/monitor.sh` |
 | Datenbank-Konsole | `docker compose exec db psql -U saanmi_admin -d saanmi` |
+| Admin-Passwort zurücksetzen | `docker compose exec api python -m app.cli reset-password --username andreas` |
 | Alles stoppen | `docker compose down` (**ohne** `-v`, sonst werden die Daten gelöscht!) |
 
 ## 3. Push-Benachrichtigungen einrichten (Phase 4)
