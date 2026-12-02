@@ -358,6 +358,42 @@ def _process_geofences(db: Session, user: User, p: Point, res: IngestResult) -> 
         res.notified_user_ids |= _notify_event(db, user, place, rule, ev)
 
 
+def shortcut_event(
+    db: Session, user: User, place: FamilyPlace, rule: PlaceRule, kind: str, now: datetime
+) -> tuple[GeofenceEvent | None, set[uuid.UUID]]:
+    """Ankunft/Abfahrt, gemeldet von einer iPhone-Kurzbefehl-Automation („Ankommen“/„Verlassen“).
+
+    iOS erkennt das Betreten/Verlassen selbst (eigene Stabilisierung). Es kommen keine
+    Koordinaten mit – deshalb ändert sich die Karte nicht. Doppelte Meldungen verhindert die
+    Zustandsmaschine: Ist der Zustand schon erreicht, passiert nichts.
+    """
+    target = "inside" if kind == "arrival" else "outside"
+    row = db.get(GeofenceState, (user.id, place.id))
+    if row is None:
+        row = GeofenceState(user_id=user.id, place_id=place.id, state="unknown", candidate_count=0)
+        db.add(row)
+    if row.state == target:
+        return None, set()
+    row.state, row.state_since = target, now
+    row.candidate, row.candidate_since, row.candidate_count = None, None, 0
+    row.candidate_best_accuracy, row.candidate_gap_s = None, None
+    row.last_evidence_at = now
+    ev = GeofenceEvent(
+        id=uuid.uuid4(),
+        family_id=user.family_id,
+        user_id=user.id,
+        place_id=place.id,
+        kind=kind,
+        occurred_at=now,
+        simulated=False,
+        details={"confirmation": "ios_shortcut", "source": "ios_shortcut"},
+    )
+    db.add(ev)
+    db.flush()
+    rule.shortcut_last_used_at = now
+    return ev, _notify_event(db, user, place, rule, ev)
+
+
 def ingest(db: Session, user: User, points: list[Point], now: datetime) -> IngestResult:
     """Verarbeitet Standortpunkte (auch nachgereichte nach einer Verbindungsunterbrechung).
 

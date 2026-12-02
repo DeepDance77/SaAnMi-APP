@@ -13,6 +13,9 @@ PUBLIC = {
     "/api/v1/auth/login",
     "/api/v1/auth/refresh",
     "/api/v1/ws",  # prüft die Anmeldung selbst in der ersten Nachricht (test_auth)
+    # iPhone-Kurzbefehl: geheimer Link als Schlüssel, nur Hash gespeichert, ratenbegrenzt,
+    # meldet nur bei aktiver Freigabe (test_locator, SECURITY.md)
+    "/api/v1/location/shortcut/{token}/{action}",
     "/api/v1/openapi.json",  # nur außerhalb der Produktion vorhanden
     "/api/v1/docs",
     "/docs/oauth2-redirect",

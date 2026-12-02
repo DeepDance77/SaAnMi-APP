@@ -5,6 +5,8 @@ pausier- und beendbar; Sichtbarkeit pro Person einstellbar; Verlauf abschaltbar 
 Kinderkonten brauchen die Zustimmung eines Elternteils. Alle Prüfungen im Backend.
 """
 
+import hashlib
+import secrets
 import threading
 import time as _time
 import uuid
@@ -12,13 +14,14 @@ from datetime import UTC, datetime, time
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.api.realtime import hub
 from app.core.config import get_settings
+from app.core.ratelimit import client_ip, enforce, shortcut_limiter
 from app.db.session import get_db
 from app.modules.auth.audit import log_event
 from app.modules.auth.deps import CurrentUser, require
@@ -231,6 +234,7 @@ class RuleOut(BaseModel):
     quiet_start: time | None
     quiet_end: time | None
     state: str  # inside | outside | unknown
+    has_shortcut: bool  # iPhone-Kurzbefehl eingerichtet
 
 
 class PlaceOut(BaseModel):
@@ -390,6 +394,7 @@ def _place_out(db: Session, current: CurrentUser, place: FamilyPlace) -> PlaceOu
                 quiet_start=r.quiet_start,
                 quiet_end=r.quiet_end,
                 state=states.get(r.user_id, "unknown"),
+                has_shortcut=r.shortcut_token_hash is not None,
             )
             for r in rules
         ],
@@ -802,6 +807,94 @@ def delete_rule(
     ).delete()
     db.commit()
     return _place_out(db, current, place)
+
+
+class ShortcutOut(BaseModel):
+    """Die Links werden nur jetzt einmal angezeigt (gespeichert ist nur ein Hash)."""
+
+    arrive_path: str
+    leave_path: str
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@router.post("/places/{place_id}/rules/{user_id}/shortcut", response_model=ShortcutOut)
+def create_shortcut(
+    place_id: uuid.UUID, user_id: uuid.UUID, current: CurrentUser = Read, db: Session = Db
+) -> ShortcutOut:
+    """Erzeugt (oder erneuert) die geheimen Links für die iPhone-Kurzbefehl-Automation.
+    Ein erneuerter Link macht den alten sofort ungültig."""
+    place = _get_place(db, current, place_id)
+    target = _family_user(db, current, user_id)
+    if not _can_edit_rule(current, target):
+        raise HTTPException(403, detail="Diese Einstellungen legt die Person selbst fest.")
+    rule = db.get(PlaceRule, (place.id, target.id))
+    if rule is None:
+        raise HTTPException(409, detail="Bitte zuerst die Meldungen für diesen Ort einschalten.")
+    token = secrets.token_urlsafe(32)
+    rule.shortcut_token_hash = _hash_token(token)
+    rule.shortcut_created_at = _now()
+    rule.shortcut_last_used_at = None
+    db.commit()
+    base = "/api/v1/location/shortcut"
+    return ShortcutOut(arrive_path=f"{base}/{token}/arrive", leave_path=f"{base}/{token}/leave")
+
+
+@router.delete("/places/{place_id}/rules/{user_id}/shortcut", status_code=204)
+def delete_shortcut(
+    place_id: uuid.UUID, user_id: uuid.UUID, current: CurrentUser = Read, db: Session = Db
+) -> Response:
+    place = _get_place(db, current, place_id)
+    target = _family_user(db, current, user_id)
+    if not _can_edit_rule(current, target):
+        raise HTTPException(403, detail="Diese Einstellungen legt die Person selbst fest.")
+    rule = db.get(PlaceRule, (place.id, target.id))
+    if rule is not None:
+        rule.shortcut_token_hash = rule.shortcut_created_at = rule.shortcut_last_used_at = None
+        db.commit()
+    return Response(status_code=204)
+
+
+class ShortcutResult(BaseModel):
+    result: Literal["arrival", "departure", "unchanged"]
+    text: str
+
+
+@router.post("/shortcut/{token}/{action}", response_model=ShortcutResult)
+def shortcut_trigger(
+    token: str, action: Literal["arrive", "leave"], request: Request, db: Session = Db
+) -> ShortcutResult:
+    """Öffentlicher Endpunkt für die iPhone-Automation (ohne Anmeldung; der geheime Link ist
+    der Schlüssel). Meldet nur, wenn die Standortfreigabe der Person aktiv ist."""
+    enforce(shortcut_limiter, client_ip(request))
+    if len(token) > 100:
+        raise HTTPException(404, detail="Unbekannter Link.")
+    rule = db.scalar(select(PlaceRule).where(PlaceRule.shortcut_token_hash == _hash_token(token)))
+    user = db.get(User, rule.user_id) if rule else None
+    place = db.get(FamilyPlace, rule.place_id) if rule else None
+    if rule is None or user is None or place is None or not user.is_active:
+        raise HTTPException(404, detail="Unbekannter Link.")
+    now = _now()
+    if not place.active:
+        raise HTTPException(409, detail="Dieser Ort ist deaktiviert – keine Meldung verschickt.")
+    if service.effective_sharing(service.get_settings_row(db, user.id), now) != "on":
+        raise HTTPException(
+            409, detail="Standortfreigabe ist nicht aktiv – keine Meldung verschickt."
+        )
+    kind = "arrival" if action == "arrive" else "departure"
+    ev, notified = service.shortcut_event(db, user, place, rule, kind, now)
+    db.commit()
+    if ev is None:
+        return ShortcutResult(result="unchanged", text="Schon bekannt – keine neue Meldung.")
+    _publish_location(db, user)
+    if notified:
+        hub.publish(user.family_id, {"type": "notification"}, user_ids=notified)
+    return ShortcutResult(
+        result=kind,  # type: ignore[arg-type]
+        text=service.event_text(user.first_name, place, kind, simulated=False),
+    )
 
 
 @router.get("/geofences", response_model=list[GeofenceOut])

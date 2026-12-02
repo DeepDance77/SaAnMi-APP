@@ -215,6 +215,10 @@ class PlaceRule(TimestampMixin, Base):
     # Ruhezeit in deutscher Zeit, z. B. 22:00–06:00 (über Mitternacht erlaubt)
     quiet_start: Mapped[time | None] = mapped_column(Time)
     quiet_end: Mapped[time | None] = mapped_column(Time)
+    # iPhone-Kurzbefehl (kostenlos, ohne App Store): geheimer Link, gespeichert nur als SHA-256
+    shortcut_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    shortcut_created_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    shortcut_last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class GeofenceState(Base):

@@ -1,14 +1,16 @@
 """Benachrichtigungsverlauf und Geräte-Registrierung (/api/v1/notifications, /api/v1/devices)."""
 
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.modules.auth.deps import CurrentUser, get_current_user
 from app.modules.notifications.models import Device, Notification
@@ -131,21 +133,47 @@ def mark_all_read(current: CurrentUser = Me, db: Session = Db) -> UnreadCount:
 # ------------------------------------------------------------------ Geräte
 
 
+_B64URL = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
+
+
+class WebPushKeys(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+    @field_validator("p256dh", "auth")
+    @classmethod
+    def _b64(cls, v: str) -> str:
+        if not _B64URL.match(v):
+            raise ValueError("Ungültiger Schlüssel")
+        return v
+
+
 class DeviceIn(BaseModel):
+    """iOS/Android: Expo-Push-Token. Web: Endpunkt-URL des Browser-Push-Dienstes + Schlüssel."""
+
     model_config = ConfigDict(extra="forbid")
     platform: Literal["ios", "android", "web"]
-    push_token: str = Field(min_length=10, max_length=255)
+    push_token: str = Field(min_length=10, max_length=1000)
     device_name: str | None = Field(default=None, max_length=100)
+    web_push_keys: WebPushKeys | None = None
 
-    @field_validator("push_token")
-    @classmethod
-    def _expo_token(cls, v: str) -> str:
-        v = v.strip()
-        if not (
-            v.startswith("ExponentPushToken[") or v.startswith("ExpoPushToken[")
-        ) or not v.endswith("]"):
-            raise ValueError("Ungültiges Push-Token")
-        return v
+    @model_validator(mode="after")
+    def _token(self) -> "DeviceIn":
+        v = self.push_token = self.push_token.strip()
+        if self.platform == "web":
+            if not v.startswith("https://") or any(c.isspace() for c in v):
+                raise ValueError("Ungültiger Web-Push-Endpunkt")
+            if self.web_push_keys is None:
+                raise ValueError("Web-Push braucht die Schlüssel des Browsers")
+        else:
+            if not (
+                v.startswith("ExponentPushToken[") or v.startswith("ExpoPushToken[")
+            ) or not v.endswith("]"):
+                raise ValueError("Ungültiges Push-Token")
+            if self.web_push_keys is not None:
+                raise ValueError("Schlüssel nur für Web-Push")
+        return self
 
 
 class DeviceOut(BaseModel):
@@ -174,13 +202,20 @@ def register_device(payload: DeviceIn, current: CurrentUser = Me, db: Session = 
     now = datetime.now(UTC)
     d = db.scalar(select(Device).where(Device.push_token == payload.push_token))
     if d is None:
-        d = Device(user_id=current.id, **payload.model_dump())
+        d = Device(
+            user_id=current.id,
+            platform=payload.platform,
+            push_token=payload.push_token,
+            device_name=payload.device_name,
+            web_push_keys=payload.web_push_keys.model_dump() if payload.web_push_keys else None,
+        )
         db.add(d)
     else:
         # Gerät wechselt den Benutzer (z. B. Tablet der Familie) -> neu zuordnen
         d.user_id = current.id
         d.platform = payload.platform
         d.device_name = payload.device_name
+        d.web_push_keys = payload.web_push_keys.model_dump() if payload.web_push_keys else None
         d.disabled_at = None
         d.disabled_reason = None
         d.last_seen_at = now
@@ -201,7 +236,7 @@ def list_devices(current: CurrentUser = Me, db: Session = Db) -> list[DeviceOut]
 
 class DeviceRemove(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    push_token: str = Field(max_length=255)
+    push_token: str = Field(max_length=1000)
 
 
 @router.post("/devices/unregister", status_code=204)
@@ -217,3 +252,14 @@ def unregister_device(
         d.disabled_reason = "logout"
         db.commit()
     return Response(status_code=204)
+
+
+class WebPushKeyOut(BaseModel):
+    public_key: str | None  # None = Web-Push auf diesem Server nicht eingerichtet
+
+
+@router.get("/devices/web-push-key", response_model=WebPushKeyOut)
+def web_push_key(current: CurrentUser = Me) -> WebPushKeyOut:
+    """Öffentlicher VAPID-Schlüssel für die Anmeldung des Browsers beim Push-Dienst."""
+    s = get_settings()
+    return WebPushKeyOut(public_key=s.vapid_public_key if s.web_push_enabled else None)

@@ -616,3 +616,60 @@ def test_pausieren_meldet_auch_bisherigen_betrachtern(client, make_user, login, 
         client.put(f"{URL}/settings", headers=hp, json={"sharing": "paused"})
         # Mama darf den Standort jetzt nicht mehr sehen, erfährt aber sofort davon
         assert ws.receive_json() == {"type": "location", "user_id": str(papa.id)}
+
+
+def test_iphone_kurzbefehl_ankunft_abfahrt(client, make_user, login, enable, db):
+    papa = make_user("adult", "andreas")
+    sabrina = make_user("adult", "sabrina")
+    make_user("adult", "oma")
+    hp, _ = login("andreas")
+    hs, _ = login("sabrina")
+    ho, _ = login("oma")
+    pid = _setup_work(client, hp, papa, [sabrina], [sabrina])
+    # Nur die Person selbst (bzw. Eltern für Kinder) erzeugt den Link
+    assert (
+        client.post(f"{URL}/places/{pid}/rules/{papa.id}/shortcut", headers=ho).status_code == 403
+    )
+    r = client.post(f"{URL}/places/{pid}/rules/{papa.id}/shortcut", headers=hp)
+    assert r.status_code == 200
+    arrive, leave = r.json()["arrive_path"], r.json()["leave_path"]
+    token = arrive.split("/")[-2]
+    # In der Datenbank steht nur der Hash
+    from app.modules.locator.models import PlaceRule
+
+    db.expire_all()
+    rule = db.get(PlaceRule, (__import__("uuid").UUID(pid), papa.id))
+    assert rule.shortcut_token_hash and token not in rule.shortcut_token_hash
+    assert client.get(f"{URL}/places/{pid}", headers=hp).json()["rules"][0]["has_shortcut"] is True
+
+    # Ohne aktive Freigabe: ehrlich keine Meldung
+    r = client.post(arrive)
+    assert r.status_code == 409 and "keine Meldung" in r.json()["detail"]
+    enable(hp, papa)
+    r = client.post(arrive)  # ohne Anmeldung: der geheime Link genügt
+    assert r.status_code == 200
+    assert r.json() == {"result": "arrival", "text": "Andreas ist an der Arbeitsstelle angekommen."}
+    assert client.post(arrive).json()["result"] == "unchanged"  # keine doppelte Meldung
+    assert client.post(leave).json()["result"] == "departure"
+    assert _titles(client, hs) == [
+        "Andreas hat die Arbeitsstelle verlassen.",
+        "Andreas ist an der Arbeitsstelle angekommen.",
+    ]
+    ev = client.get(f"{URL}/events", headers=hp).json()[0]
+    assert ev["details"]["confirmation"] == "ios_shortcut"
+    # Karte unverändert: der Kurzbefehl liefert keine Koordinaten
+    assert members(client, hs)[str(papa.id)]["location"] is None
+
+    # Link erneuern: alter Link sofort ungültig; Link widerrufen
+    new = client.post(f"{URL}/places/{pid}/rules/{papa.id}/shortcut", headers=hp).json()
+    assert client.post(arrive).status_code == 404
+    assert client.post(new["arrive_path"]).status_code == 200
+    client.delete(f"{URL}/places/{pid}/rules/{papa.id}/shortcut", headers=hp)
+    assert client.post(new["leave_path"]).status_code == 404
+    assert client.post(f"{URL}/shortcut/{'x' * 300}/arrive").status_code == 404
+
+
+def test_iphone_kurzbefehl_ratenbegrenzung(client, make_user, login):
+    make_user("adult", "papa")
+    codes = [client.post(f"{URL}/shortcut/ungueltig{i}/arrive").status_code for i in range(32)]
+    assert codes[0] == 404 and codes[-1] == 429
