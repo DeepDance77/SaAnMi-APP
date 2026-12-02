@@ -1,6 +1,6 @@
 import type { UserAdmin } from '@saanmi/shared-types';
 import { ROLE_LABELS } from '@saanmi/shared-types';
-import { Link, useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect , router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -8,7 +8,6 @@ import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from '@/components/Avatar';
 import { Button, Card, ErrorBanner, Muted, Screen } from '@/components/ui';
 import { api } from '@/lib/api';
-import { router } from 'expo-router';
 
 export default function UsersScreen() {
   const { can } = useAuth();

@@ -43,7 +43,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   }, [userId, canMessages]);
 
   // Neue Nachrichten/Lesestatus in Echtzeit -> Zähler aktualisieren
-  useRealtimeEvent((e) => e.type === 'message' || e.type === 'read', refresh);
+  useRealtimeEvent((e) => e.type === 'message' || e.type === 'read' || e.type === 'notification', refresh);
 
   const retryPush = useCallback(() => {
     registerForPush().then(setPush);

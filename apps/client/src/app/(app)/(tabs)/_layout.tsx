@@ -8,9 +8,12 @@ import type { IconName } from '@/components/ui';
 import { useUnreadMessages } from '@/lib/notifications';
 import { useThemeColors } from '@/theme/theme';
 
-const icon =
-  (name: IconName) =>
-  ({ color, size }: { color: unknown; size: number }) => <Ionicons name={name} size={size} color={color as string} />;
+const icon = (name: IconName) => {
+  function TabIcon({ color, size }: { color: unknown; size: number }) {
+    return <Ionicons name={name} size={size} color={color as string} />;
+  }
+  return TabIcon;
+};
 
 /**
  * Hauptnavigation:
@@ -61,6 +64,10 @@ export default function TabsLayout() {
           href: show(can('messages', 'read')),
           tabBarBadge: unreadMessages ? unreadMessages : undefined,
         }}
+      />
+      <Tabs.Screen
+        name="locator"
+        options={{ title: 'Familienkarte', tabBarIcon: icon('map'), href: show(can('locator', 'read')), ...phoneHidden }}
       />
       <Tabs.Screen name="family" options={{ title: 'Familie', tabBarIcon: icon('people'), href: show(can('users', 'read')), ...phoneHidden }} />
       <Tabs.Screen name="settings" options={{ title: 'Einstellungen', tabBarIcon: icon('settings'), ...phoneHidden }} />

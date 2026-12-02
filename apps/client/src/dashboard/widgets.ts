@@ -31,7 +31,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     area: 'dashboard',
     availableFrom: null,
   },
-  locator: { id: 'locator', title: 'Familienkarte', icon: 'map', area: 'locator', availableFrom: 6 },
+  locator: { id: 'locator', title: 'Familienkarte', icon: 'map', area: 'locator', availableFrom: null },
 };
 
 /** Standardauswahl, solange der Benutzer nichts angepasst hat. */

@@ -36,6 +36,8 @@ export default function NotificationsScreen() {
       router.push({ pathname: '/calendar/edit', params: { id: n.data.event_id } });
     } else if (n.data.kind === 'message' && n.data.conversation_id) {
       router.push({ pathname: '/messages/[id]', params: { id: String(n.data.conversation_id) } });
+    } else if (n.data.kind === 'locator') {
+      router.push('/locator');
     } else if (n.data.kind === 'task' && n.data.task_id) {
       router.push({ pathname: '/tasks/edit', params: { id: n.data.task_id } });
     } else load();

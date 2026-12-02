@@ -306,7 +306,7 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string | null;
-  data: { kind?: 'event' | 'task' | 'message'; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
+  data: { kind?: 'event' | 'task' | 'message' | 'locator'; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
   created_at: string;
   read_at: string | null;
   push: { status: PushStatus; devices: number; counts: Record<string, number> };
@@ -399,4 +399,131 @@ export interface ChatMessage {
 export type RealtimeEvent =
   | { type: 'shopping'; list_id: string; action: string; by?: string }
   | { type: 'message'; conversation_id: string; message_id: string }
-  | { type: 'read'; conversation_id: string; user_id: string };
+  | { type: 'read'; conversation_id: string; user_id: string }
+  | { type: 'location'; user_id: string }
+  | { type: 'notification' };
+
+// ------------------------------------------------------------ Phase 6: Family Locator
+
+export type SharingStatus = 'on' | 'paused' | 'off';
+export type LocationSource = 'gps' | 'network' | 'browser' | 'simulated';
+export type PlaceCategory =
+  | 'home'
+  | 'work'
+  | 'school'
+  | 'kindergarten'
+  | 'sports'
+  | 'gym'
+  | 'friends'
+  | 'family'
+  | 'other';
+
+export const PLACE_CATEGORY_LABELS: Record<PlaceCategory, string> = {
+  home: 'Zuhause',
+  work: 'Arbeitsstelle',
+  school: 'Schule',
+  kindergarten: 'Kindergarten',
+  sports: 'Sportverein',
+  gym: 'Fitnessstudio',
+  friends: 'Freunde',
+  family: 'Familie',
+  other: 'Sonstiger Ort',
+};
+
+export interface LocationSettingsOut {
+  user_id: string;
+  sharing: SharingStatus;
+  paused_until: string | null;
+  sharing_until: string | null;
+  sharing_since: string | null;
+  visibility: 'family' | 'selected';
+  viewers: { user_id: string; expires_at: string | null }[];
+  history_enabled: boolean;
+  history_retention_days: number;
+  share_battery: boolean;
+  consent_required: boolean;
+  guardian_consent_at: string | null;
+}
+
+export interface MemberLocation {
+  latitude: number;
+  longitude: number;
+  accuracy_m: number;
+  motion: 'moving' | 'stationary' | 'unknown';
+  source: LocationSource;
+  simulated: boolean;
+  recorded_at: string;
+  received_at: string;
+  age_seconds: number;
+  stale: boolean;
+  battery_level: number | null;
+  battery_charging: boolean | null;
+}
+
+export interface FamilyMemberLocation {
+  user_id: string;
+  /** on/paused/off: eigener Zustand (bzw. Kinder für Eltern); sonst not_shared */
+  status: SharingStatus | 'not_shared';
+  location: MemberLocation | null;
+  at_place: string | null;
+}
+
+export interface PlaceRuleOut {
+  user_id: string;
+  notify_arrival: boolean;
+  notify_departure: boolean;
+  arrival_recipient_ids: string[];
+  departure_recipient_ids: string[];
+  quiet_start: string | null;
+  quiet_end: string | null;
+  state: 'inside' | 'outside' | 'unknown';
+}
+
+export interface FamilyPlaceOut {
+  id: string;
+  name: string;
+  category: PlaceCategory;
+  address: string | null;
+  latitude: number;
+  longitude: number;
+  radius_m: number;
+  active: boolean;
+  created_by: string | null;
+  can_edit: boolean;
+  rules: PlaceRuleOut[];
+}
+
+export interface GeofenceEventOut {
+  id: string;
+  user_id: string;
+  place_id: string;
+  place_name: string;
+  kind: 'arrival' | 'departure';
+  occurred_at: string;
+  detected_at: string;
+  simulated: boolean;
+  text: string;
+  details: Record<string, unknown>;
+  notification_status: string | null;
+}
+
+export interface GeocodeResult {
+  label: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface LocationPointIn {
+  latitude: number;
+  longitude: number;
+  accuracy_m: number;
+  recorded_at: string;
+  source: LocationSource;
+  mocked?: boolean;
+  speed_mps?: number | null;
+  heading?: number | null;
+  battery_level?: number | null;
+  battery_charging?: boolean | null;
+  os_trigger?: 'enter' | 'exit' | null;
+  os_trigger_place_id?: string | null;
+}
