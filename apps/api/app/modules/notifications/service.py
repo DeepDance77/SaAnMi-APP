@@ -28,6 +28,11 @@ TYPE_CATEGORY: dict[str, str] = {
     "message": "messages",
     "locator_arrival": "locator_arrivals",
     "locator_departure": "locator_departures",
+    "trip_created": "trips",
+    "trip_updated": "trips",
+    "document_shared": "documents",
+    "photos_added": "gallery",
+    "photo_comment": "gallery",
 }
 
 

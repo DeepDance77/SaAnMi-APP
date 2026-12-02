@@ -9,7 +9,9 @@
 import io
 import secrets
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -98,3 +100,76 @@ def delete(relative: str | None) -> None:
         resolve(relative).unlink(missing_ok=True)
     except FileRejected:
         pass
+
+
+@dataclass
+class StoredImage:
+    """Bild in zwei Größen, ohne Metadaten (EXIF/GPS entfernt)."""
+
+    file: StoredFile
+    thumb_path: str
+    taken_at: datetime | None
+
+
+def _exif_taken_at(img: Image.Image) -> datetime | None:
+    """Aufnahmedatum aus EXIF (DateTimeOriginal), bevor alle Metadaten entfernt werden.
+    Ohne Zeitzonenangabe gilt deutsche Zeit."""
+    try:
+        exif = img.getexif()
+        sub = exif.get_ifd(0x8769)  # Exif-IFD
+        raw = sub.get(36867) or exif.get(306)  # DateTimeOriginal, sonst DateTime
+        if not raw:
+            return None
+        value = datetime.strptime(str(raw).strip(), "%Y:%m:%d %H:%M:%S")
+        offset = sub.get(36881)  # OffsetTimeOriginal, z. B. "+02:00"
+        if offset:
+            sign = 1 if str(offset)[0] == "+" else -1
+            hh, mm = str(offset)[1:].split(":")
+            return value.replace(tzinfo=timezone(sign * timedelta(hours=int(hh), minutes=int(mm))))
+        return value.replace(tzinfo=ZoneInfo("Europe/Berlin"))
+    except (ValueError, TypeError, KeyError, IndexError):
+        return None
+
+
+def store_image(
+    subdir: str, data: bytes, max_side: int = 4096, thumb_side: int = 480
+) -> StoredImage:
+    """Nur Bilder (JPEG, PNG, WebP): Inhalt geprüft, neu kodiert, Vorschaubild erzeugt."""
+    limit = get_settings().max_upload_mb * 1024 * 1024
+    if len(data) > limit:
+        raise FileRejected(f"Die Datei ist größer als {get_settings().max_upload_mb} MB.", 413)
+    if not data:
+        raise FileRejected("Die Datei ist leer.", 422)
+    try:
+        with Image.open(io.BytesIO(data)) as probe:
+            if probe.format not in IMAGE_FORMATS:
+                raise FileRejected("Erlaubt sind Fotos im Format JPEG, PNG oder WebP.")
+            if probe.width * probe.height > MAX_PIXELS:
+                raise FileRejected("Das Bild hat zu viele Pixel.", 413)
+            probe.verify()
+        with Image.open(io.BytesIO(data)) as img:
+            taken_at = _exif_taken_at(img)
+            img = ImageOps.exif_transpose(img).convert("RGB")
+            full = img.copy()
+            full.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            full.save(out, format="WEBP", quality=85, method=4)
+            webp = out.getvalue()
+            small = img.copy()
+            small.thumbnail((thumb_side, thumb_side), Image.Resampling.LANCZOS)
+            tout = io.BytesIO()
+            small.save(tout, format="WEBP", quality=75, method=4)
+            main = StoredFile(
+                _write(subdir, "webp", webp),
+                "image",
+                "image/webp",
+                len(webp),
+                full.width,
+                full.height,
+            )
+            thumb = _write(subdir, "webp", tout.getvalue())
+            return StoredImage(main, thumb, taken_at)
+    except FileRejected:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError) as e:
+        raise FileRejected("Erlaubt sind Fotos im Format JPEG, PNG oder WebP.") from e

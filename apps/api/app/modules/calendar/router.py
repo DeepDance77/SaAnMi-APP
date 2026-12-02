@@ -179,6 +179,17 @@ def _get(db: Session, current: CurrentUser, event_id: uuid.UUID) -> CalendarEven
     return e
 
 
+def _not_trip_event(db: Session, e: CalendarEvent) -> None:
+    """Urlaubstermine werden im Urlaubsplaner gepflegt (sonst würde die nächste Änderung dort
+    die Kalenderänderung überschreiben)."""
+    from app.modules.trips.router import trip_of_event
+
+    if trip_of_event(db, e.id) is not None:
+        raise HTTPException(
+            409, detail="Dieser Termin gehört zu einem Urlaub – bitte im Urlaubsplaner ändern."
+        )
+
+
 def _check_participants(db: Session, current: CurrentUser, ids: list[uuid.UUID]) -> list[uuid.UUID]:
     ids = list(dict.fromkeys(ids))
     if not ids:
@@ -301,6 +312,7 @@ def update_event(
     db: Session = Db,
 ) -> EventOut:
     e = _get(db, current, event_id)
+    _not_trip_event(db, e)
     changes = payload.model_dump(exclude_unset=True)
     # Ergebnis vollständig prüfen (gleiche Regeln wie beim Anlegen)
     merged = {**_out(e).model_dump(exclude={"id", "exdates", "created_by"}), **changes}
@@ -367,6 +379,7 @@ def delete_event(
     db: Session = Db,
 ) -> Response:
     e = _get(db, current, event_id)
+    _not_trip_event(db, e)
     db.delete(e)
     db.commit()
     return Response(status_code=204)
