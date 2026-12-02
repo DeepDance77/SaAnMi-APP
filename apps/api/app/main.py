@@ -10,6 +10,8 @@ from app import __version__
 from app.api import health, realtime
 from app.core.config import get_settings
 from app.core.middleware import SecurityHeadersMiddleware
+from app.modules.auth import router as auth_router
+from app.modules.users import router as users_router
 
 API_PREFIX = "/api/v1"
 
@@ -32,11 +34,13 @@ def create_app() -> FastAPI:
             allow_origins=settings.cors_origins,
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["Authorization", "Content-Type"],
+            allow_headers=["Authorization", "Content-Type", "X-SaAnMi-Client"],
         )
 
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(realtime.router, prefix=API_PREFIX)
+    app.include_router(auth_router.router, prefix=API_PREFIX)
+    app.include_router(users_router.router, prefix=API_PREFIX)
     return app
 
 

@@ -26,6 +26,19 @@ class Settings(BaseSettings):
 
     upload_dir: str = "./data/uploads"
     max_upload_mb: int = 25
+    max_avatar_mb: int = 10
+
+    # Anmeldung und Sitzungen (Phase 2)
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    login_max_failures: int = 5  # danach wird das Konto vorübergehend gesperrt
+    login_lockout_minutes: int = 15
+    # Secure-Cookie nur über HTTPS; in der lokalen Entwicklung (http) abschaltbar
+    cookie_secure: bool | None = None
+
+    @property
+    def refresh_cookie_secure(self) -> bool:
+        return self.is_production if self.cookie_secure is None else self.cookie_secure
 
     @field_validator("cors_origins", mode="before")
     @classmethod

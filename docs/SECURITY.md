@@ -1,6 +1,6 @@
 # Sicherheit und Datenschutz – SaAnMi APP
 
-## Bereits umgesetzt (Phase 1)
+## Umgesetzt (Phase 1 und 2)
 
 | Maßnahme | Umsetzung | Getestet |
 |---|---|---|
@@ -16,15 +16,27 @@
 | Container ohne root | Das Backend läuft als Benutzer `saanmi` (UID 10001) | Image-Build in CI |
 | Backups geschützt | `umask 077`: Dateien nur für den Eigentümer lesbar; Prüfsummen erkennen beschädigte Backups | ✔ `test-backup-restore.sh` |
 | WebSocket-Begrenzung | Maximale Nachrichtengröße 4 KB | ✔ |
+| Anmeldung | Access-Token (JWT, 15 Min.) + rotierendes Refresh-Token (30 Tage, nur SHA-256-Hash gespeichert) | ✔ `test_auth.py` |
+| Token-Diebstahl erkennen | Wird ein bereits ersetztes Refresh-Token erneut benutzt, werden alle Sitzungen des Benutzers beendet | ✔ `test_auth.py` |
+| Sofortige Wirkung | Jede Anfrage prüft Sitzung und Benutzerstatus: Abmeldung, Deaktivierung und Passwortänderung wirken sofort | ✔ `test_auth.py`, `test_users.py` |
+| Token-Speicherung im Client | Web: Refresh-Token als HttpOnly-, Secure-, SameSite=Strict-Cookie (für JavaScript unsichtbar), Access-Token nur im Arbeitsspeicher. iOS/Android: `expo-secure-store` (Keychain/Keystore) | ✔ Browser-E2E-Test, `api.test.ts` |
+| CSRF-Schutz | Cookie nur auf `/api/v1/auth` gültig, SameSite=Strict, Erneuerung verlangt zusätzlich den Header `X-SaAnMi-Client: web` | ✔ `test_auth.py` |
+| Brute-Force-Schutz | Max. 10 Login-Versuche je 5 Min. und IP (429); Kontosperre 15 Min. nach 5 Fehlversuchen (423) | ✔ `test_auth.py` |
+| Keine Konto-Ausspähung | Gleiche Meldung und gleiche Rechenzeit bei unbekanntem Benutzer, falschem Passwort und deaktiviertem Konto | ✔ `test_auth.py` |
+| Keine offene Registrierung | Erster Administrator nur über die Server-Kommandozeile (`python -m app.cli create-admin`); weitere Konten nur durch Berechtigte | ✔ `test_users.py`, CI-Systemtest |
+| Rechteprüfung im Backend | Zentrale Dependency `require(bereich, aktion)`; automatischer Test, dass **jeder** Endpunkt außer einer kurzen, begründeten Liste eine Anmeldung verlangt | ✔ `test_permissions.py` |
+| Rechteausweitung verhindert | Nur Administratoren verwalten Administratoren und vergeben users:manage; letzter Administrator geschützt; Selbst-Herabstufung/-Löschung gesperrt | ✔ `test_users.py` |
+| Familien getrennt | Alle Abfragen sind auf die eigene Familie beschränkt | ✔ `test_users.py` |
+| Profilbilder | Inhaltsprüfung mit Pillow (nur JPEG/PNG/WebP), Größen- und Pixelgrenze, Neukodierung als WebP 512×512 **ohne Metadaten (EXIF/GPS)**, zufälliger Dateiname, Auslieferung nur mit Anmeldung | ✔ `test_users.py` (GPS-Testbild) |
+| Sicherheitsprotokoll | Tabelle `security_events`: Anmeldungen, Fehlversuche, Sperren, Abmeldungen, Token-Missbrauch, Passwort-, Rechte-, Rollen- und Kontoänderungen, Löschungen; ohne Passwörter und Tokens | ✔ `test_users.py` |
+| WebSocket-Anmeldung | Token in der ersten Nachricht (nicht in der URL); ohne Anmeldung Abbruch mit Code 4401 | ✔ `test_auth.py`, `test_api.py` |
+
+**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh` und der WebSocket, der selbst prüft. Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
+
+**Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
 
 ## Geplant
 
-**Phase 2 – Authentifizierung**
-- Kurzlebiges Access-Token (15 min) und rotierendes Refresh-Token (30 Tage). Gespeichert wird nur der Hash. Wird ein bereits verbrauchtes Refresh-Token erneut benutzt, werden alle Sitzungen beendet.
-- Speicherort im Client: Web als `HttpOnly`-, `Secure`-, `SameSite=Strict`-Cookie; iOS/Android über `expo-secure-store` (Keychain/Keystore)
-- Rate Limiting für Login und Passwort-Reset; Sperre nach mehreren Fehlversuchen
-- Protokoll sicherheitsrelevanter Ereignisse (`security_events`): Logins, Fehlversuche, Rechteänderungen, Löschungen
-- Zentrale Rechteprüfung im Backend und ein automatischer Test, der jeden Endpunkt auf Rechteprüfung kontrolliert
 
 **Phase 5/7 – Datei-Uploads**
 Prüfung von Typ und Größe (inhaltsbasiert, nicht nur nach Dateiendung), zufällige Dateinamen, Speicherung außerhalb des Web-Verzeichnisses, Auslieferung nur nach Rechteprüfung, Entfernen von EXIF-Standortdaten aus Fotos (abschaltbar)

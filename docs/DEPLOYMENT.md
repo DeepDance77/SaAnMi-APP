@@ -25,15 +25,21 @@ Das Passwort `saanmi` ist nur für den eigenen Rechner gedacht.
 ### Backend
 
 ```bash
+# (einmalig) ersten Administrator anlegen – siehe weiter unten "create-admin"
+
 cd apps/api
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 export SAANMI_ENV=development
 export DATABASE_URL=postgresql+psycopg://saanmi:saanmi@localhost:5432/saanmi
 alembic upgrade head
+python -m app.cli create-admin --family-name "Familie Test" --username admin \
+  --email admin@example.de --first-name Admin --last-name Test   # nur beim ersten Mal
 uvicorn app.main:app --reload
 # → http://localhost:8000/api/v1/health und http://localhost:8000/api/v1/docs
 ```
+
+In der lokalen Entwicklung (http) wird das Refresh-Cookie ohne `Secure`-Flag gesetzt, in Produktion immer mit. Das steuert `COOKIE_SECURE` (Standard: an in Produktion).
 
 ### App
 
@@ -80,7 +86,22 @@ nano .env       # ALLE CHANGE_ME-Werte ersetzen (openssl rand -hex 32)
 docker compose up -d --build
 docker compose ps                                   # alle Dienste "running/healthy"
 curl -s https://DEINE-DOMAIN/api/v1/health/ready    # {"status":"ok","database":"ok",…}
+
+# Ersten Administrator anlegen (Passwort wird verdeckt abgefragt)
+docker compose exec api python -m app.cli create-admin \
+  --family-name "Familie Muster" --username andreas \
+  --email andreas@example.de --first-name Andreas --last-name Muster
 ```
+
+Danach meldest du dich in der App an und legst die weiteren Familienmitglieder unter **Benutzerverwaltung** an.
+
+**Passwort des Administrators vergessen?**
+
+```bash
+docker compose exec api python -m app.cli reset-password --username andreas
+```
+
+Der Befehl setzt das Passwort neu, entsperrt das Konto und meldet alle Geräte ab.
 
 Weil das Repository privat ist, braucht der Server zum Klonen einen Zugang mit Leserechten. Empfohlen ist ein **Deploy Key** (SSH, nur lesend, nur für dieses Repository).
 

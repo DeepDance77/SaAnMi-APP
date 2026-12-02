@@ -4,7 +4,7 @@ def test_health_liefert_ok(client):
     body = r.json()
     assert body["status"] == "ok"
     assert body["app"] == "SaAnMi APP"
-    assert body["version"] == "0.1.0"
+    assert body["version"] == "0.2.0"
     assert body["environment"] == "test"
 
 
@@ -26,13 +26,15 @@ def test_unbekannte_route_404(client):
     assert client.get("/api/v1/gibt-es-nicht").status_code == 404
 
 
-def test_websocket_ping_pong(client):
+def test_websocket_ohne_anmeldung_wird_geschlossen(client):
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
     with client.websocket_connect("/api/v1/ws") as ws:
-        assert ws.receive_json() == {"type": "welcome", "protocol": 1}
-        ws.send_text("ping")
-        assert ws.receive_json() == {"type": "pong"}
-        ws.send_text("irgendwas")
-        assert ws.receive_json()["type"] == "error"
+        ws.send_text("ping")  # statt Anmeldung
+        with pytest.raises(WebSocketDisconnect) as exc:
+            ws.receive_json()
+        assert exc.value.code == 4401
 
 
 def test_api_doku_in_produktion_deaktiviert(monkeypatch):

@@ -2,7 +2,7 @@
 
 Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Nachrichten, Dokumente, Galerie, Budget und der **SaAnMi Family Locator** mit Live-Karte sowie Ankunfts- und Abfahrtsmeldungen.
 
-> **Stand:** Version 0.1.0, Phase 1 (Projektgrundlage). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
+> **Stand:** Version 0.2.0, Phase 2 (Benutzerverwaltung). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
 
 ## Überblick
 
@@ -49,6 +49,8 @@ cd apps/api && python -m venv .venv && source .venv/bin/activate && pip install 
 # 3. Backend starten
 export DATABASE_URL=postgresql+psycopg://saanmi:saanmi@localhost:5432/saanmi
 alembic upgrade head
+python -m app.cli create-admin --family-name "Familie Test" --username admin \
+  --email admin@example.de --first-name Admin --last-name Test   # nur beim ersten Mal
 uvicorn app.main:app --reload            # http://localhost:8000/api/v1/docs
 
 # 4. App starten (im Hauptverzeichnis)

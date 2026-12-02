@@ -6,6 +6,25 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.2.0] – 2026-12-02 – Phase 2: Benutzerverwaltung
+
+### Hinzugefügt
+- Datenmodell für Familien, Benutzer, individuelle Rechte, Sitzungen und Sicherheitsprotokoll (Migration `0002_users`)
+- Anmeldung mit Benutzername oder E-Mail; Access-Token (15 Min.) und rotierendes Refresh-Token mit Diebstahlerkennung; Abmelden; Geräteübersicht mit Abmeldung einzelner Geräte
+- Web: Refresh-Token als HttpOnly-Cookie mit CSRF-Schutz; iOS/Android: Ablage im Keychain/Keystore
+- Rate Limiting und Kontosperre nach 5 Fehlversuchen; einheitliche Fehlermeldung gegen Konto-Ausspähung
+- Rollen (Administrator, Erwachsener, Kind, Gast) mit Standardrechten und individuellen Abweichungen pro Person und Bereich; zentrale Rechteprüfung im Backend mit automatischem Test aller Endpunkte
+- Benutzerverwaltung: anlegen, bearbeiten, Rolle, (de)aktivieren, löschen, Passwort setzen, entsperren; Schutz des letzten Administrators und gegen Rechteausweitung
+- Profil: Name, Profilbild (Metadaten wie GPS werden entfernt), Passwort ändern, Design-Einstellung, Benachrichtigungseinstellungen
+- Sicherheitsprotokoll mit Ansicht für Verwalter
+- Kommandozeile: `create-admin` und `reset-password`
+- WebSocket verlangt Anmeldung (Protokoll 2)
+- App: Anmeldeseite, persönliche Startseite mit Familie und freigegebenen Modulen, Profil, Benutzerverwaltung mit Rechte-Matrix
+
+### Geändert
+- API-Client erneuert Sitzungen automatisch und wertet Antworten robuster aus
+- CI-Systemtest legt einen Administrator an und prüft Anmeldung und Profilbild-Upload im laufenden Docker-System
+
 ## [0.1.0] – 2026-12-02 – Phase 1: Projektgrundlage
 
 ### Hinzugefügt

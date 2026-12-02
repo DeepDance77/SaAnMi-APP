@@ -53,23 +53,38 @@ app/
 ├── db/               base (Basisklasse, UUID- und Zeitstempel-Mixins), session
 ├── models/           Datenmodelle (Phase 1: app_meta)
 ├── api/              system-nahe Endpunkte: health, realtime (WebSocket)
-└── modules/          Fachmodule, ab Phase 2 je ein Paket:
-                      models.py, schemas.py, service.py, router.py
+├── cli.py            Verwaltungsbefehle (create-admin, reset-password)
+└── modules/          Fachmodule, je ein Paket:
+    ├── auth/         Login, Tokens, Sitzungen, Rechteprüfung (deps.py), Protokoll (audit.py)
+    └── users/        Benutzer, Rollen und Rechte (permissions.py), Profilbilder (avatar.py)
+                      jeweils models.py, schemas.py, service.py, router.py
 ```
 
 **Schichten in jedem Modul:** `router` (HTTP, Rechteprüfung) → `service` (Fachlogik, testbar ohne HTTP) → `models` (Datenbank). Die Pydantic-`schemas` legen fest, was hinein- und hinausgeht. Interne Felder wie Passwort-Hashes gelangen so nie in eine Antwort.
 
-## Berechtigungskonzept (Umsetzung Phase 2)
+## Anmeldung und Berechtigungen (umgesetzt in Phase 2)
 
 - **Rolle** (Administrator, Erwachsener, Kind, Gast) bringt Standardrechte mit.
 - **Individuelle Rechte** je Benutzer und Funktionsbereich überschreiben die Standardrechte: Lesen, Erstellen, Bearbeiten, Löschen, Freigeben, Verwalten.
 - **Objektrechte**: Für private Dokumente, Standortfreigaben und Finanzdaten gelten zusätzlich Einzelfreigaben pro Objekt.
-- Jeder Endpunkt erklärt seine Anforderung, z. B. `Depends(require("calendar", "update"))`. Ohne diese Erklärung lässt ihn der automatische Test „jeder Endpunkt hat eine Rechteprüfung“ (ab Phase 2) durchfallen.
+- Jeder Endpunkt erklärt seine Anforderung, z. B. `Depends(require("calendar", "update"))`. Ein automatischer Test (`tests/test_permissions.py`) lässt jeden Endpunkt ohne Anmeldung durchfallen, außer denen auf der begründeten öffentlichen Liste.
+- `require` lädt bei jeder Anfrage Sitzung, Benutzer und Rechte frisch aus der Datenbank. Rechteänderungen, Deaktivierung und Abmeldung wirken deshalb sofort.
+
+**Anmeldeablauf:**
+
+```
+Login ──► Access-Token (15 Min., im Arbeitsspeicher der App)
+      └─► Refresh-Token (30 Tage) ── Web: HttpOnly-Cookie | iOS/Android: Keychain/Keystore
+Anfrage mit abgelaufenem Access-Token → 401 → App erneuert einmalig (Rotation) → wiederholt die Anfrage
+Erneuerung mit altem, bereits ersetztem Token → alle Sitzungen beendet (Diebstahlschutz)
+```
+
+**Ersteinrichtung:** Es gibt keine offene Registrierung. Den ersten Administrator legt man auf dem Server mit `python -m app.cli create-admin` an. Weitere Konten legen Berechtigte in der App an.
 - Das Frontend blendet nur aus. **Entscheidend ist immer das Backend.**
 
 ## Echtzeit (WebSockets)
 
-`/api/v1/ws` ist in Phase 1 nur ein Grundgerüst (Ping/Pong). Ab Phase 2 kommen eine Anmeldung per Token beim Verbindungsaufbau und Kanäle pro Familie und Benutzer hinzu. Für folgende Ereignisse wird der Kanal genutzt:
+`/api/v1/ws` verlangt seit Phase 2 eine Anmeldung: Die erste Nachricht muss das Access-Token enthalten. Kanäle pro Familie und Benutzer folgen mit den ersten Echtzeit-Modulen. Für folgende Ereignisse wird der Kanal genutzt:
 
 - Einkaufslisten-Änderungen und Chat-Nachrichten (Phase 5)
 - Standortaktualisierungen auf der Live-Karte (Phase 6)

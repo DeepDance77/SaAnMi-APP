@@ -1,10 +1,6 @@
-"""Alle Datenmodelle werden hier importiert, damit Alembic sie findet.
-
-Phase 1 enthält nur die Systemtabelle `app_meta`. Die Fachmodelle
-(users, roles, permissions, calendar_*, shopping_*, location_* …) folgen
-in den jeweiligen Phasen – geplant in docs/DATABASE.md.
-"""
+"""Alle Datenmodelle werden hier importiert, damit Alembic sie findet."""
 
 from app.models.system import AppMeta
+from app.modules.users.models import AuthSession, Family, SecurityEvent, User, UserPermission
 
-__all__ = ["AppMeta"]
+__all__ = ["AppMeta", "AuthSession", "Family", "SecurityEvent", "User", "UserPermission"]
