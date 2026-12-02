@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "SaAnMi APP",
+    "slug": "saanmi-app",
+    "version": "0.1.0",
+    "scheme": "saanmi",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "de.saanmi.app"
+    },
+    "android": {
+      "package": "de.saanmi.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#3B5BDB",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "lang": "de"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
