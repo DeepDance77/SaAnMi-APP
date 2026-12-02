@@ -1,78 +1,65 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.1.0 · **Phase:** 1 (Projektgrundlage) · **Stand:** 02.12.2026
-**Status:** Phase 1 ist umgesetzt und getestet. Wir **warten auf deine Freigabe für Phase 2**.
+**Version:** 0.2.0 · **Phase:** 2 (Benutzerverwaltung) · **Stand:** 02.12.2026
+**Status:** Phase 2 ist umgesetzt und lokal getestet. Wir **warten auf deine Freigabe** (Merge des Pull Requests).
 
-## Umgesetzte Komponenten
-
-| Komponente | Inhalt |
+| Phase | Status |
 |---|---|
-| Repository | Monorepo laut Masterauftrag, erweitert um `.github/workflows`, `CHANGELOG.md`, `.dockerignore`, `apps/api/migrations` und `apps/api/tests` |
-| Backend | FastAPI 0.165, Konfiguration über Umgebungsvariablen (Startsperre bei unsicheren Werten), Sicherheits-Header, CORS, `GET /health`, `GET /health/ready`, WebSocket `/ws` (Ping/Pong), Argon2id-Hashing, SQLAlchemy 2.1, Basisklassen mit UUID und Zeitstempeln, Modulstruktur vorbereitet |
-| Datenbank | Alembic-Basismigration (PostGIS, pgcrypto, citext, `app_meta`), getrennte Admin- und Anwendungsrolle, Init-Skript |
-| Client | Expo SDK 58, Expo Router, React Native Web, TypeScript 6, NativeWind 4.2; Startseite mit echtem Serverstatus und Modulübersicht; hell/dunkel nach Systemeinstellung; deutsch |
-| Gemeinsame Pakete | `shared-types` (Rollen, Rechte, Bereiche, API-Typen), `validation` (E-Mail, Benutzername, Passwort, Ortsradius), `design-system` (Farb-Tokens hell/dunkel, Mitgliedsfarben) |
-| Infrastruktur | `docker-compose.yml` (Caddy, Backend, DB; Datenbank nur intern), Dockerfiles für amd64 und arm64, eigenes PostGIS-Image für ARM64, Caddyfile mit HTTPS und Sicherheits-Headern |
-| Backup | `backup.sh` (DB + Dateien + Prüfsummen + Aufbewahrung), `restore.sh`, `test-backup-restore.sh` |
-| CI | GitHub Actions: Backend, Client, Backup-Test, Image-Builds amd64+arm64, Start des Gesamtsystems |
-| Dokumentation | README, CHANGELOG und alle 8 Dokumente in `docs/` |
+| 1 – Projektgrundlage | ✅ freigegeben (PR #1), CI grün |
+| 2 – Benutzerverwaltung | ✅ umgesetzt, Freigabe ausstehend |
+| 3–10 | offen |
 
-## Tatsächlich ausgeführte Tests (02.12.2026, Cloud-Arbeitsumgebung, x86_64)
+## Phase 2: umgesetzte Komponenten
+
+| Bereich | Inhalt |
+|---|---|
+| Datenbank | Migration `0002_users`: `families`, `users`, `user_permissions`, `auth_sessions`, `security_events` |
+| Anmeldung | Login per Benutzername oder E-Mail, Access- und Refresh-Token mit Rotation und Diebstahlerkennung, Logout, Geräteübersicht, Web-Cookie (HttpOnly, CSRF-geschützt) bzw. Keychain/Keystore |
+| Schutz | Rate Limiting (429), Kontosperre nach 5 Fehlversuchen (423), einheitliche Fehlermeldung, Sicherheitsprotokoll |
+| Rollen und Rechte | 4 Rollen mit Standardrechten, Abweichungen je Person, Bereich und Aktion, zentrale Rechteprüfung `require()`, automatischer Test aller Endpunkte |
+| Verwaltung | Anlegen, Bearbeiten, Rolle, (De-)Aktivieren, Löschen, Passwort setzen, Entsperren, Profilbild, Rechte-Matrix, Sicherheitsprotokoll |
+| Profil | Name, Profilbild (EXIF/GPS wird entfernt), Passwort ändern, Design-Einstellung, Benachrichtigungseinstellungen |
+| Ersteinrichtung | `python -m app.cli create-admin` und `reset-password` |
+| App | Anmeldeseite, Startseite mit Begrüßung, Familie und freigegebenen Modulen, Profil, Benutzerverwaltung |
+
+## Tatsächlich ausgeführte Tests (02.12.2026)
 
 | Test | Ergebnis |
 |---|---|
-| Backend-Lint (`ruff check`, `ruff format --check`) | ✅ keine Befunde |
-| Backend-Tests (`pytest`) gegen echtes PostgreSQL 16.15 + PostGIS 3.4.2, App-Rolle ohne Superuser | ✅ **23 von 23 bestanden** (6 API, 6 Konfiguration, 6 Passwort-Hashing, 5 Datenbank: Migration hoch/runter/hoch, PostGIS-Entfernung Brandenburger Tor → Fernsehturm ≈ 2,2 km, Geofence-Radius, Modelle = Migrationen, Readiness) |
-| Client-Typecheck (`tsc --noEmit`, alle 4 Workspaces) | ✅ fehlerfrei |
-| Client-Tests (`jest`) | ✅ **14 von 14 bestanden** (API-Client, Serverstatus inkl. Fehler und erneutem Versuch, Startseite, gemeinsame Pakete) |
-| Web-Build (`expo export --platform web`) | ✅ erfolgreich |
-| Ende-zu-Ende lokal: DB-Init-Skript → Migration als Nicht-Superuser → Backend im Produktionsmodus | ✅ `health` 200, `ready` 200 mit PostGIS 3.4.2, API-Doku in Produktion 404, fremder CORS-Ursprung abgewiesen, WebSocket welcome/pong |
-| Web-App im Browser (Chromium, hell und dunkel) mit laufendem Backend | ✅ „Verbunden · Version 0.1.0“, keine Konsolenfehler |
-| Backup → Daten zerstören → Wiederherstellung | ✅ Geodaten und Dateien identisch, beschädigtes Backup abgelehnt, Rechte 600, Tabellen gehören der App-Rolle |
-| `shellcheck` aller Skripte | ✅ keine Warnungen |
-| `docker compose config` | ✅ gültig |
+| Backend-Lint (`ruff`) | ✅ keine Befunde |
+| Backend `pytest` gegen PostgreSQL 16.15 + PostGIS 3.4.2 | ✅ **53 von 53 bestanden**: Anmeldung 13, Benutzerverwaltung 13, Rechtemodell 4 (inkl. „jeder Endpunkt geschützt“), API 6, Konfiguration 6, Passwort-Hashing 6, Datenbank/Migrationen 5 |
+| Client `tsc --noEmit` (4 Workspaces) | ✅ fehlerfrei |
+| Client `jest` | ✅ **24 von 24 bestanden**: API-Client inkl. automatischer Erneuerung (nur eine Erneuerung bei parallelen Anfragen), Login-Seite, Startseite mit Rechtefilter, Rechte-Matrix-Logik, Eingabeprüfung, gemeinsame Pakete |
+| Web-Build (`expo export`) | ✅ erfolgreich |
+| **Browser-Ende-zu-Ende-Test** (Chromium, echtes Backend + PostgreSQL, Admin per Kommandozeile angelegt) | ✅ **11 von 11 Schritten**: Login-Pflicht, falsches Passwort abgelehnt, Admin-Login, Sitzung übersteht Neuladen (Cookie HttpOnly, für JavaScript unsichtbar), Kind über die Oberfläche angelegt, individuelles Recht vergeben, Abmelden, Kind sieht nur freigegebene Module, Verwaltungs-API ohne Token 401, Profilbild-Upload per Dateidialog, Dunkelmodus. Keine Konsolenfehler. |
+| Backup/Wiederherstellung, `shellcheck`, `docker compose config` | ✅ bestanden |
 
-### Nicht in meiner Arbeitsumgebung getestet, sondern in der CI
+### Fehler, die die Tests gefunden haben (behoben)
 
-Docker Hub ist aus meiner Arbeitsumgebung gesperrt. Deshalb konnte ich die **Docker-Images dort nicht bauen** und Caddy nicht starten. Diese Prüfungen laufen in GitHub Actions:
+1. Ungültige Client-Adressen (kein IP-Format) ließen das Speichern von Sitzungen fehlschlagen. Jetzt werden sie geprüft und notfalls leer gespeichert.
+2. Der API-Client ignorierte JSON-Antworten ohne `content-type`-Header. Jetzt ist er robust.
 
-- Caddyfile-Validierung
-- Image-Builds für **amd64 und arm64**
-- Start des kompletten Stacks mit Prüfung von Web-App, API, Datenbank und dem gesperrten Port 5432
+### In der CI (GitHub Actions) zusätzlich
 
-**Das Ergebnis des ersten CI-Laufs steht unten.**
+Docker-Images für amd64 und arm64, dazu Start des Gesamtsystems. Neu in Phase 2: Administrator per Kommandozeile im Container anlegen, Anmeldung über Caddy, Zugriffsschutz und Profilbild-Upload ins Docker-Volume. **Das Ergebnis steht im Pull Request.**
 
-### Nicht testbar in Phase 1
+### Nicht testbar in Phase 2
 
-- iOS- und Android-Apps auf echten Geräten. Native Builds folgen. Standortfunktionen müssen laut Masterauftrag auf echten Geräten getestet werden (Phase 6).
-- HTTPS mit echtem Zertifikat (braucht Domain und Server, Phase 10)
-- Betrieb auf Oracle-ARM64-Hardware (Phase 10)
-
-## CI-Ergebnis auf GitHub
-
-Pull Request #1, Workflow-Lauf [46848677334](https://github.com/DeepDance77/SaAnMi-APP/actions/runs/46848677334), 02.12.2026:
-
-| Job | Ergebnis |
-|---|---|
-| Backend (Lint + Tests inkl. PostgreSQL/PostGIS) | ✅ bestanden |
-| Client (Typecheck + Tests + Web-Build) | ✅ bestanden |
-| Backup- und Wiederherstellungstest | ✅ bestanden |
-| Docker-Images (amd64 + arm64) und Konfiguration | ✅ bestanden: Caddyfile gültig; DB-, Backend- und Web-Image für **amd64 und arm64** gebaut; Gesamtsystem gestartet (Web-App, API, Datenbank-Readiness, Datenbankport von außen gesperrt) |
-
-Die ARM64-Images wurden per Emulation (QEMU) gebaut. Der Betrieb auf echter Oracle-ARM-Hardware wird in Phase 10 geprüft.
+- **iOS und Android auf echten Geräten:** Sichere Token-Ablage (Keychain/Keystore) und Bildauswahl sind implementiert. Getestet sind sie bisher nur mit Attrappen in den Unit-Tests. Ein echter Test braucht einen Development Build (siehe offene Punkte).
+- **HTTPS-Cookie mit `Secure`-Flag hinter echtem Zertifikat:** kommt in Phase 10. In der CI ist es im Produktionsmodus aktiv, dort aber über http.
 
 ## Offene Punkte
 
-1. Freigabe von Phase 1 durch dich
-2. Entscheidungen für spätere Phasen, vor allem das Apple Developer Program für iOS-Push (siehe PROJECT_PLAN.md, „Offene Entscheidungen“)
-3. `npm audit` meldet 3 Warnungen mittlerer Schwere in Entwicklungswerkzeugen von Expo/Jest. Sie betreffen nicht die ausgelieferte App. Ein `audit fix --force` würde inkompatible Versionen erzwingen. Ich beobachte das und aktualisiere mit dem nächsten Expo-Update.
+1. Freigabe von Phase 2
+2. Entscheidung zum Apple Developer Program (iOS-Push, vor Phase 4), siehe PROJECT_PLAN.md
+3. Für erste Tests der nativen Apps auf euren Handys: Android geht kostenlos mit einem Development Build (APK). iOS braucht dafür einen Mac mit Xcode oder das kostenpflichtige Programm. Das lässt sich in Phase 3 vorbereiten.
+4. `npm audit`: 3 Warnungen mittlerer Schwere in Expo/Jest-Entwicklungswerkzeugen, unverändert seit Phase 1, nicht in der ausgelieferten App
+5. Kein „Passwort vergessen“ per E-Mail. Bewusst so, weil sonst ein Maildienst nötig wäre. Der Administrator setzt Passwörter neu.
 
-## Nächste Schritte (Phase 2 – nach Freigabe)
+## Nächste Schritte (Phase 3 – nach Freigabe)
 
-- Tabellen `families`, `users`, `user_permissions`, `sessions`, `security_events` und die Migration
-- Administrator-Ersteinrichtung (erster Benutzer über ein Kommandozeilen-Skript, nicht über eine offene Registrierung)
-- Login/Logout, Access- und Refresh-Tokens, sichere Speicherung im Client
-- Rollen mit Standardrechten, individuelle Rechte, zentrale Rechteprüfung und Test „jeder Endpunkt geprüft“
-- Profile mit Profilbild-Upload
-- Rate Limiting und Protokoll sicherheitsrelevanter Ereignisse
-- Login- und Profilbildschirme im Client
+- Navigation (Tab-Leiste mobil, Seitenleiste am Desktop)
+- Anpassbares Dashboard mit Kacheln je Modul und Berechtigung
+- Designsystem ausbauen (Komponentenbibliothek, Symbole)
+- Manueller Hell/Dunkel-Schalter (Einstellung ist bereits gespeichert)
+- Einstellungsseite, responsive Layouts für Tablet und Desktop

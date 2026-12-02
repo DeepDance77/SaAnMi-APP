@@ -6,8 +6,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 
 | Phase | Inhalt | Version | Status |
 |---|---|---|---|
-| 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | **abgeschlossen, Freigabe ausstehend** |
-| 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | offen |
+| 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #1) |
+| 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | **abgeschlossen, Freigabe ausstehend** |
 | 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | offen |
 | 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | offen |
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | offen |
@@ -31,6 +31,19 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | App-Kennung `de.saanmi.app` (iOS und Android) | Platzhalter. Vor der ersten Store-Veröffentlichung änderbar, danach nicht mehr. |
 | Lizenz: privat, alle Rechte vorbehalten | Familienprojekt ohne Veröffentlichung. Jederzeit änderbar. |
 | GitHub Actions für automatische Tests | Für private Repositories im kostenlosen Kontingent (Standard-Runner). Es werden keine kostenpflichtigen Runner genutzt. |
+
+## In Phase 2 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Keine offene Registrierung; erster Administrator per Kommandozeile | Eine Familien-App braucht keine Selbstregistrierung aus dem Internet. So kann sich niemand Fremdes ein Konto anlegen. |
+| Kurzlebiges JWT + rotierendes Refresh-Token mit Diebstahlerkennung | Bewährtes Verfahren. Abmelden, Deaktivieren und Rechteänderungen wirken trotzdem sofort, weil jede Anfrage die Sitzung prüft. |
+| Web: Refresh-Token als HttpOnly-Cookie | Ein Token in `localStorage` könnte per Cross-Site-Scripting gestohlen werden, das Cookie nicht |
+| Rollen mit Standardrechten + Abweichungen je Person | Erfüllt „individuell pro Benutzer und Bereich“, ohne für jede Person alle 84 Einzelrechte pflegen zu müssen |
+| Profilbilder als WebP 512×512, Metadaten entfernt | Klein und schnell; entfernt versehentlich mitgeschickte GPS-Positionen aus Fotos |
+| Passwort mindestens 10 Zeichen, keine Zwangs-Sonderzeichen | Länge schützt mehr als Komplexitätsregeln (NIST SP 800-63B) |
+| Rate Limiting im Arbeitsspeicher | Reicht bei einem Backend-Prozess; die Kontosperre liegt dauerhaft in der Datenbank |
+| Login-Seite ohne „Passwort vergessen“ per E-Mail | Ein E-Mail-Versand würde einen Maildienst erfordern (eventuell kostenpflichtig). Stattdessen setzt der Administrator das Passwort neu. Eine Erweiterung ist möglich. |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 

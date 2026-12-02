@@ -36,8 +36,9 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | Revision | Inhalt |
 |---|---|
 | `0001_baseline` | Erweiterungen postgis, pgcrypto, citext; Tabelle `app_meta` |
+| `0002_users` | Phase 2: `families`, `users`, `user_permissions`, `auth_sessions`, `security_events` |
 
-## Aktuelles Schema (Phase 1)
+## Aktuelles Schema (Stand Phase 2)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -49,12 +50,49 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 
 Einträge: `schema_baseline = 0001`, `installed_at = <Zeitpunkt>`.
 
+**`families`**: eine Familie (Name). Alle Daten sind einer Familie zugeordnet.
+
+**`users`**
+
+| Spalte | Typ | Hinweis |
+|---|---|---|
+| id | uuid | Primärschlüssel |
+| family_id | uuid → families | Löschen der Familie löscht ihre Benutzer |
+| username, email | citext, jeweils eindeutig | Groß-/Kleinschreibung egal |
+| first_name, last_name | varchar(100) | |
+| password_hash | varchar(255) | Argon2id im PHC-Format, **nie Klartext** |
+| role | varchar(20) | `admin` / `adult` / `child` / `guest` (Check-Constraint) |
+| is_active | boolean | deaktivierte Konten können sich nicht anmelden |
+| avatar_path, avatar_updated_at | | relativer Pfad im Upload-Verzeichnis |
+| settings, notification_settings | jsonb | per Pydantic geprüft (z. B. `theme`, Benachrichtigungsarten) |
+| failed_login_count, locked_until | | Kontosperre nach Fehlversuchen |
+| password_changed_at, last_login_at, created_at, updated_at | timestamptz | |
+
+**`user_permissions`**: individuelle Abweichungen von den Rollenrechten. Primärschlüssel (user_id, area, action), Spalte `allowed` (true = zusätzlich erlaubt, false = entzogen). Gespeichert werden nur echte Abweichungen.
+
+**`auth_sessions`**: ein Eintrag pro angemeldetem Gerät: `refresh_token_hash` (eindeutig), `previous_token_hash` (Erkennung von Token-Diebstahl), `client_type` (web/native), Gerätename, IP (inet), User-Agent, `expires_at`, `revoked_at` und `revoked_reason`.
+
+**`security_events`**: Sicherheitsprotokoll mit `event_type`, `user_id` (betroffen), `actor_id` (handelnd), IP, User-Agent und `details` (jsonb, ohne Geheimnisse). Beim Löschen eines Benutzers bleibt das Protokoll erhalten, die Verweise werden auf NULL gesetzt.
+
+### Rollen-Standardrechte
+
+| Bereich | Erwachsener | Kind | Gast |
+|---|---|---|---|
+| Dashboard | alles außer Verwalten | Lesen | Lesen |
+| Kalender, Einkauf, Aufgaben | alles außer Verwalten | Lesen, Erstellen, Bearbeiten | Kalender/Einkauf: Lesen |
+| Nachrichten | alles außer Verwalten | Lesen, Erstellen | – |
+| Galerie | alles außer Verwalten | Lesen, Erstellen | – |
+| Wunschlisten | alles außer Verwalten | Lesen, Erstellen, Bearbeiten, Löschen | – |
+| Urlaub, Essensplan, Family Locator | alles außer Verwalten | Lesen | – |
+| Pinnwand | alles außer Verwalten | Lesen, Erstellen | Lesen |
+| Dokumente, Haushaltsbudget | alles außer Verwalten | – | – |
+| Benutzer | Lesen | Lesen | – |
+
+Administratoren haben immer alle Rechte. Die Werte stehen in `apps/api/app/modules/users/permissions.py` und lassen sich pro Person in der App anpassen.
+
 ## Geplantes Datenmodell (Überblick)
 
 Die Tabellen werden in der jeweiligen Phase angelegt und hier dann genau beschrieben.
-
-**Phase 2 – Benutzer und Rechte**
-`families`, `users` (Vorname, Nachname, Benutzername citext, E-Mail citext, Argon2id-Hash, Rolle, aktiv), `user_settings`, `user_permissions` (Benutzer × Bereich × Aktion), `sessions` / `refresh_tokens` (nur Hashes der Tokens), `security_events` (Audit-Protokoll)
 
 **Phase 4 – Kalender, Aufgaben, Benachrichtigungen**
 `calendar_events`, `calendar_event_participants`, `recurrence_rules`, `tasks`, `task_assignees`, `reminders`, `devices` (Push-Tokens), `notifications`, `notification_preferences`, `notification_deliveries`
