@@ -6,7 +6,7 @@
 |---|---|
 | 1 – Projektgrundlage | ✅ freigegeben (PR #1) |
 | 2 – Benutzerverwaltung | ✅ freigegeben (PR #2) |
-| 3 – Dashboard und Designsystem | ✅ umgesetzt, Branch `phase-3/dashboard-design`, Merge ausstehend |
+| 3 – Dashboard und Designsystem | ✅ freigegeben (PR #3), CI grün (4/4 Jobs inkl. amd64/arm64) |
 | 4 – Kalender, Aufgaben, Benachrichtigungen | ✅ umgesetzt und lokal getestet, Branch `phase-4/kalender-aufgaben` (baut auf Phase 3 auf), Merge ausstehend |
 | 5 – Einkaufsmanager und Nachrichten | ▶ als Nächstes |
 | 6–10 | offen |
@@ -50,7 +50,7 @@ _wird nach dem Öffnen der Pull Requests eingetragen_
 
 ## Offene Punkte
 
-1. Merge von Phase 3 und Phase 4 (in dieser Reihenfolge)
+1. Merge von Phase 4
 2. **Für echten Push (wenn gewünscht):** Expo-Konto und Firebase-Projekt anlegen. Beides ist kostenlos, braucht aber dein Konto. Für iPhones zusätzlich das Apple Developer Program für 99 USD/Jahr, nur mit deiner Zustimmung.
 3. `npm audit`: 3 Warnungen mittlerer Schwere in Entwicklungswerkzeugen (unverändert)
 

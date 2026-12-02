@@ -13,7 +13,7 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 |---|---|---|---|
 | 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #1) |
 | 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #2) |
-| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | ✅ abgeschlossen (PR für `phase-3/dashboard-design`) |
+| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | ✅ abgeschlossen, freigegeben (PR #3) |
 | 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | **abgeschlossen, Merge ausstehend** |
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | offen |
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 | offen |
