@@ -50,7 +50,16 @@ Docker Hub ist aus meiner Arbeitsumgebung gesperrt. Deshalb konnte ich die **Doc
 
 ## CI-Ergebnis auf GitHub
 
-_wird nach dem ersten Push eingetragen_
+Pull Request #1, Workflow-Lauf [46848677334](https://github.com/DeepDance77/SaAnMi-APP/actions/runs/46848677334), 02.12.2026:
+
+| Job | Ergebnis |
+|---|---|
+| Backend (Lint + Tests inkl. PostgreSQL/PostGIS) | ✅ bestanden |
+| Client (Typecheck + Tests + Web-Build) | ✅ bestanden |
+| Backup- und Wiederherstellungstest | ✅ bestanden |
+| Docker-Images (amd64 + arm64) und Konfiguration | ✅ bestanden: Caddyfile gültig; DB-, Backend- und Web-Image für **amd64 und arm64** gebaut; Gesamtsystem gestartet (Web-App, API, Datenbank-Readiness, Datenbankport von außen gesperrt) |
+
+Die ARM64-Images wurden per Emulation (QEMU) gebaut. Der Betrieb auf echter Oracle-ARM-Hardware wird in Phase 10 geprüft.
 
 ## Offene Punkte
 
