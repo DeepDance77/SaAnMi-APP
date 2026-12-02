@@ -49,7 +49,11 @@
 | Simulation | Vom Betriebssystem als simuliert gemeldete Positionen werden als `simulated` gespeichert und überall gekennzeichnet | ✔ `test_locator.py`, E2E |
 | Drittanbieter | Kartenkacheln von OpenFreeMap (ohne Schlüssel und Benutzerkennung, die IP-Adresse sieht der Dienst technisch). Adresssuche über den Server bei Nominatim: nur auf Klick, zwischengespeichert, max. 1 Anfrage/s, ohne Benutzerdaten. Abschaltbar mit leerem `GEOCODER_URL`. | ✔ `test_locator.py` |
 
-**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh` und der WebSocket, der selbst prüft. Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
+| Web-Push | Privater VAPID-Schlüssel nur in `.env` (nie im Repository). Push-Inhalte werden Ende-zu-Ende für den Browser verschlüsselt (RFC 8291, aes128gcm). Abos werden beim Abmelden gelöscht; vom Push-Dienst als ungültig gemeldete (404/410) automatisch deaktiviert. | ✔ `test_webpush.py` |
+| iPhone-Kurzbefehl | Geheimer Link (256 Bit Zufall) je Person und Ort, gespeichert nur als SHA-256; erneuern macht den alten sofort ungültig; löschbar; 30 Aufrufe je 5 Min. und IP; meldet nur bei aktiver Freigabe und aktivem Ort | ✔ `test_locator.py` |
+| Content Security Policy | `worker-src 'self' blob:` für die Karten-Worker, `manifest-src 'self'`; sonst unverändert streng | Browser-Test mit derselben Richtlinie; CI prüft den Header über Caddy |
+
+**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, und seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
 

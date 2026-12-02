@@ -126,7 +126,8 @@ Antwortfeld `overdue`: offen und Fälligkeit überschritten.
 | GET | `/notifications/unread-count` | `{unread}` |
 | POST | `/notifications/{id}/read` | Als gelesen markieren |
 | POST | `/notifications/read-all` | Alle als gelesen markieren |
-| POST | `/devices` | Push-Token registrieren `{platform: ios\|android\|web, push_token: "ExponentPushToken[…]", device_name}`. Ein bekanntes Token wird dem aktuellen Benutzer zugeordnet. |
+| POST | `/devices` | Gerät für Push registrieren. iOS/Android-App: `{platform, push_token: "ExponentPushToken[…]", device_name}`. Browser/iPhone-Web-App (ab 0.6.1): `{platform: "web", push_token: "<https-Endpunkt des Push-Dienstes>", web_push_keys: {p256dh, auth}, device_name}`. Ein bekanntes Token wird dem aktuellen Benutzer zugeordnet. |
+| GET | `/devices/web-push-key` | Öffentlicher VAPID-Schlüssel `{public_key}`; `null`, wenn Web-Push auf dem Server nicht eingerichtet ist |
 | GET | `/devices` | Eigene Geräte |
 | POST | `/devices/unregister` | `{push_token}`: beim Abmelden keine Push-Nachrichten mehr an dieses Gerät |
 
@@ -135,10 +136,10 @@ Antwortfeld `overdue`: offen und Fälligkeit überschritten.
 | Wert | Bedeutung |
 |---|---|
 | `disabled` | Der Empfänger hat diese Art in seinen Einstellungen abgeschaltet; die Meldung steht nur im Verlauf |
-| `none` | Kein Gerät für Push registriert (z. B. nur Browser) |
+| `none` | Kein Gerät für Push registriert |
 | `pending` | Wartet auf Versand bzw. erneuten Versuch |
 | `sent_to_provider` | Vom Expo Push Service angenommen; die Zustellung ist **noch nicht** bestätigt |
-| `delivered_to_provider` | Quittung: an Apple/Google weitergeleitet. Ob die Meldung auf dem Gerät erschienen ist, kann technisch niemand bestätigen. |
+| `delivered_to_provider` | Quittung: an Apple/Google weitergeleitet (Web-Push: der Push-Dienst des Browsers hat mit HTTP 201 angenommen). Ob die Meldung auf dem Gerät erschienen ist, kann technisch niemand bestätigen. |
 | `failed` | Endgültig fehlgeschlagen (z. B. App deinstalliert) |
 
 **Wer wird benachrichtigt?**
@@ -201,6 +202,8 @@ Recht: Bereich `locator` (Kinder lesen, Gäste haben keinen Zugriff). Zusätzlic
 | `GET/POST /location/places`, `GET/PATCH/DELETE /location/places/{id}` | Favoritenorte (anlegen: `locator:create`; ändern: Ersteller oder Verwaltung) |
 | `PUT/DELETE /location/places/{id}/rules/{user_id}` | Überwachung und Meldungen für eine Person an einem Ort (nur die Person selbst bzw. Eltern für Kinder) |
 | `GET /location/geofences` | Orte, an denen ich überwacht werde (für das Geofencing des Betriebssystems) |
+| `POST/DELETE /location/places/{id}/rules/{user_id}/shortcut` | iPhone-Kurzbefehl (0.6.1): geheime Links erzeugen/erneuern (`arrive_path`, `leave_path`, nur einmal angezeigt) bzw. löschen |
+| `POST /location/shortcut/{token}/arrive` bzw. `/leave` | **Ohne Anmeldung** (Link = Schlüssel), für die Kurzbefehle-App. Antwort `{"result": "arrival"/"departure"/"unchanged", "text"}`. Freigabe nicht aktiv oder Ort deaktiviert: 409; unbekannter Link: 404; zu viele Aufrufe: 429 |
 | `GET /location/geocode?q=` | Adresssuche (Nominatim, über den Server, zwischengespeichert, max. 1/s). Nicht erreichbar: 502; abgeschaltet: 503 |
 
 ### WebSocket `WS /ws` (Protokoll 2)

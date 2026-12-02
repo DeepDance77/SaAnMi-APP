@@ -40,6 +40,7 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0003_calendar_tasks` | Phase 4: Kalender, Aufgaben, Benachrichtigungen, Geräte, Zustellversuche |
 | `0004_shopping_messages` | Phase 5: Geschäfte, Einkaufslisten und -artikel, Gespräche, Mitglieder, Nachrichten, Anhänge |
 | `0005_locator` | Phase 6: Family Locator (9 Tabellen, PostGIS-Spalten mit GiST-Index) |
+| `0006_webpush_shortcuts` | 0.6.1: `devices.push_token` bis 1000 Zeichen und `devices.web_push_keys` (JSONB) für Web-Push; `family_place_members.shortcut_token_hash` (eindeutig, SHA-256), `shortcut_created_at`, `shortcut_last_used_at` für iPhone-Kurzbefehle. Hinweis: Das Zurückrollen kürzt `push_token` wieder auf 255 Zeichen und scheitert, solange lange Web-Push-Endpunkte gespeichert sind. |
 
 ## Aktuelles Schema (Stand Phase 6)
 

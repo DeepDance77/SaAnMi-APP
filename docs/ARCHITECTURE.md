@@ -164,6 +164,16 @@ Abstände berechnet PostGIS (`geography`, `ST_Distance`). Die Spalte `geog` wird
 
 **Grenzen der Plattformen:** iOS und Android begrenzen Hintergrundortung (Energiesparen, Hersteller-Akkuoptimierungen). Meldungen können sich deshalb um einige Minuten verzögern. Die App fordert „Immer erlauben“ an und erklärt warum, kann aber nichts erzwingen.
 
+## Kostenlose iPhone-Lösung (Version 0.6.1)
+
+Ohne Apple Developer Program (Vorgabe: alles kostenlos):
+
+- **Web-App auf dem Home-Bildschirm:** `apps/client/public/` enthält `manifest.webmanifest`, Symbole und eine eigene `index.html` mit Manifest- und Apple-Tags. Der Expo-Export übernimmt den Ordner.
+- **Web-Push:** `public/sw.js` (Service Worker, ohne Offline-Zwischenspeicher) zeigt Meldungen an und öffnet beim Antippen die passende Seite. `src/lib/webpush.ts` fragt um Erlaubnis (nur auf Tippen; iOS verlangt das), meldet den Browser beim Push-Dienst an (VAPID) und registriert das Abo als Gerät `platform="web"`. Der Worker verschlüsselt und sendet direkt an den Push-Dienst des Browsers (Apple, Google, Mozilla). Das ist kostenlos und braucht kein Konto. Beim Abmelden wird das Abo gelöscht.
+- **Ankunft/Abfahrt per Kurzbefehl:** Die Kurzbefehle-App erkennt das Ankommen/Verlassen eines Ortes selbst und ruft einen geheimen Link auf (`POST /location/shortcut/{token}/arrive|leave`). Der Server nutzt dieselbe Zustandsmaschine (keine Doppelmeldungen) und dieselben Meldeeinstellungen. Ohne Koordinaten bleibt die Karte unverändert.
+- **Grenze:** Eine Live-Position im Hintergrund gibt es auf iPhones so nicht, nur bei geöffneter App.
+- **Android:** native App als APK (kostenlos, ohne Play Store) mit voller Hintergrundortung.
+
 ## Vorbereitung 5tratumOS
 
 Die Integration kommt später in ein eigenes Repository `SaAnMi-5tratumOS`. Vorbereitet ist sie über die versionierte REST-API (`/api/v1`). Eine Integration greift nur über die API zu, nicht direkt auf die Datenbank. Am Produktivsystem und an den Mining-Knoten wird nichts verändert.

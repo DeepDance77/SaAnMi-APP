@@ -1,6 +1,8 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.6.0 · **Phase:** 6 (SaAnMi Family Locator) · **Stand:** 02.12.2026
+**Version:** 0.6.1 · **Phase:** 6 (SaAnMi Family Locator) + kostenlose iPhone-Lösung · **Stand:** 02.12.2026
+
+> **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
 | Phase | Status |
 |---|---|
@@ -10,6 +12,7 @@
 | 4 – Kalender, Aufgaben, Benachrichtigungen | ✅ freigegeben (PR #4) |
 | 5 – Einkaufsmanager und Nachrichten | ✅ freigegeben (PR #5) |
 | 6 – Family Locator | ✅ umgesetzt und lokal getestet, Branch `phase-6/family-locator`, Merge ausstehend |
+| 6.1 – kostenlose iPhone-Lösung | ✅ umgesetzt und lokal getestet, Branch `phase-6.1/iphone-kostenlos` (baut auf Phase 6 auf), Merge ausstehend |
 | 7 – Urlaub, Dokumente, Galerie | ▶ als Nächstes |
 | 8–10 | offen |
 
@@ -27,7 +30,28 @@
 | Daten | nur letzter Standort; Verlauf optional mit Frist; alles löschbar inkl. abgeleiteter Meldungen; Worker zieht Fristen nach |
 | Qualität | ESLint eingeführt (0 Fehler) und in die CI aufgenommen |
 
+## Version 0.6.1: kostenlose iPhone-Lösung
+
+| Bereich | Inhalt |
+|---|---|
+| Web-Push | Service Worker, Manifest, Symbole, eigene HTML-Vorlage; „Push aktivieren“ mit Anleitung für iPhones (Home-Bildschirm); Versand aus dem Worker per VAPID; ehrlicher Status; Abo wird beim Abmelden gelöscht |
+| iPhone-Kurzbefehle | geheime Links je Person und Ort für „Ankommen“/„Verlassen“, erneuern/löschen, Anleitung und Kopieren im Orts-Editor |
+| Sicherheit | CSP-Fehler behoben, der die Karte in Produktion blockiert hätte |
+
 ## Tatsächlich ausgeführte Tests (02.12.2026)
+
+**Stand 0.6.1** (komplett neu ausgeführt):
+
+| Test | Ergebnis |
+|---|---|
+| Backend `ruff` + `pytest` | ✅ **134 von 134**. Neu: 5 Web-Push-Tests (Anmeldung und Prüfung, Schlüssel nur wenn eingerichtet, Status „vom Push-Dienst angenommen“, 410 deaktiviert das Abo, nicht eingerichtet oder offline: ehrlicher Status bzw. Wiederholung, echte Verschlüsselung + VAPID-Signatur mit pywebpush) und 2 Kurzbefehl-Tests (nur Hash gespeichert, ohne Freigabe 409, keine Doppelmeldung, Empfänger, Erneuern/Löschen, Ratenbegrenzung) |
+| Migration `0006_webpush_shortcuts` | ✅ hoch, runter, hoch; `alembic check` ohne Abweichungen |
+| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler, **57 von 57** |
+| **Browser-E2E 0.6.1** | ✅ **8 von 8**: Hinweis ohne Server-Schlüssel; iPhone im Safari-Tab bekommt die Anleitung statt eines Knopfs; Aktivieren mit Schlüsseln, wobei der im Testnetz unerreichbare Push-Dienst ehrlich als Fehler angezeigt wird (kein falsches „Aktiv“); Service Worker registriert; Kurzbefehl-Links erzeugt und kopiert; ohne Freigabe 409, dann Ankunft, keine Doppelmeldung; Mia erhält Ankunft und Abfahrt; neue Links machen alte ungültig |
+| **CSP-Nachweis** | ✅ Mit der alten Richtlinie meldet Chromium „Creating a worker from 'blob:…' violates the Content Security Policy“, mit der neuen keine Verstöße |
+| **Browser-E2E Phase 2–6 (Regression)** | ✅ 11/11, 8/8, 11/11 (Text an Web-Push angepasst), 10/10, 12/12 |
+
+**Stand 0.6.0:**
 
 | Test | Ergebnis |
 |---|---|
@@ -54,14 +78,15 @@ Hinweis: Dass der Server einen „Teleport“ über 300 km als GPS-Sprung verwir
 
 - **Native Apps auf echten Geräten:** Hintergrundortung, Geofencing des Betriebssystems, Android-Vordergrunddienst, Karte mit MapLibre Native. Das braucht einen Development Build (EAS) und Geräte. Getestet sind Typen und Konfiguration.
 - **Echte Kartenkacheln und echte Adresssuche:** Das Testnetz blockiert OpenFreeMap und Nominatim. Getestet wurde mit einem lokalen Kartenstil bzw. einer simulierten Adresssuche.
-- **Echter Push auf Handys:** unverändert (Expo-Konto, Firebase, für iPhones Apple Developer Program)
+- **Echter Push auf Handys:** Web-Push auf einem echten iPhone (Home-Bildschirm) und Expo-Push auf Android sind nicht getestet. Das Testnetz erreicht die Push-Dienste von Apple und Google nicht.
+- **Kurzbefehle auf einem echten iPhone:** Die Automation „Ankommen/Verlassen“ selbst ist nicht getestet, nur der Aufruf des Links.
 - Genauigkeit der Ortung unter realen Bedingungen (Gebäude, Akkusparmodi der Hersteller)
 
 ## Offene Punkte
 
 1. Merge von Phase 6
 2. Rechtliche Prüfung der Standortfreigabe für Minderjährige (DSGVO Art. 8): kann ich nicht ersetzen
-3. Für native Tests: Development Build über EAS (kostenloses Expo-Konto); iPhone-Hintergrundortung und Push praktisch nur mit Apple Developer Program (99 USD/Jahr), Entscheidung bei dir
+3. Für den Android-Test: Development Build über EAS (kostenloses Expo-Konto und kostenloses Firebase-Projekt). iPhones nutzen die Web-App (kostenlos).
 4. `npm audit`: Warnungen mittlerer Schwere in Entwicklungswerkzeugen (unverändert)
 
 ## Nächste Schritte (Phase 7: Urlaub, Dokumente, Galerie)

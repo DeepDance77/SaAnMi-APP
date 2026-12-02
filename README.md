@@ -2,7 +2,7 @@
 
 Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Nachrichten, Dokumente, Galerie, Budget und der **SaAnMi Family Locator** mit Live-Karte sowie Ankunfts- und Abfahrtsmeldungen.
 
-> **Stand:** Version 0.6.0, Phase 6 (SaAnMi Family Locator). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
+> **Stand:** Version 0.6.1, Phase 6 (SaAnMi Family Locator, kostenlose iPhone-Lösung). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
 
 ## Überblick
 

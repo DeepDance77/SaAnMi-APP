@@ -6,6 +6,21 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.6.1] – 2026-12-02 – Kostenlose iPhone-Lösung
+
+### Hinzugefügt
+- **Web-Push** für Browser und iPhones (Web-App auf dem Home-Bildschirm, iOS 16.4+), ohne Apple Developer Program: Service Worker, Manifest, Symbole, „Push aktivieren“ in den Einstellungen mit Anleitung für iPhones; Versand direkt aus dem Worker (VAPID, `pywebpush`); `python -m app.cli vapid-keys`
+- **iPhone-Kurzbefehle** für Ankunft und Abfahrt: geheime Links je Person und Ort (erneuern, löschen), Schritt-für-Schritt-Anleitung im Orts-Editor, Kopieren per Knopf
+- Datenbankmigration `0006_webpush_shortcuts`
+- CI prüft Service Worker, Manifest und Sicherheitsrichtlinie über Caddy
+
+### Behoben
+- **Karte in Produktion:** Die Sicherheitsrichtlinie (CSP) blockierte die Web-Worker von MapLibre. Ergänzt um `worker-src 'self' blob:`; im Browser mit derselben Richtlinie nachgewiesen.
+- Einstellungen behaupteten „Im Browser gibt es keine Push-Nachrichten“. Das stimmt nicht mehr.
+
+### Entscheidung
+- Das gesamte Projekt bleibt kostenlos: kein Apple Developer Program, kein Play Store (Android per APK). Life360 als Alternative geprüft und verworfen.
+
 ## [0.6.0] – 2026-12-02 – Phase 6: SaAnMi Family Locator
 
 ### Hinzugefügt
