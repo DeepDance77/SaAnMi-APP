@@ -11,7 +11,7 @@ import { formatDateTime } from '@/lib/format';
 import { useNotifications } from '@/lib/notifications';
 import { useThemeColors } from '@/theme/theme';
 
-const ICON: Record<string, IconName> = { calendar: 'calendar', tasks: 'checkbox' };
+const ICON: Record<string, IconName> = { calendar: 'calendar', tasks: 'checkbox', messages: 'chatbubbles' };
 
 /** Benachrichtigungsverlauf mit ehrlichem Push-Status je Meldung. */
 export default function NotificationsScreen() {
@@ -34,6 +34,8 @@ export default function NotificationsScreen() {
     }
     if (n.data.kind === 'event' && n.data.event_id) {
       router.push({ pathname: '/calendar/edit', params: { id: n.data.event_id } });
+    } else if (n.data.kind === 'message' && n.data.conversation_id) {
+      router.push({ pathname: '/messages/[id]', params: { id: String(n.data.conversation_id) } });
     } else if (n.data.kind === 'task' && n.data.task_id) {
       router.push({ pathname: '/tasks/edit', params: { id: n.data.task_id } });
     } else load();

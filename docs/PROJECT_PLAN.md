@@ -14,8 +14,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #1) |
 | 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #2) |
 | 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | ✅ abgeschlossen, freigegeben (PR #3) |
-| 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | **abgeschlossen, Merge ausstehend** |
-| 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | offen |
+| 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | ✅ abgeschlossen (PR #4) |
+| 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | **abgeschlossen, Merge ausstehend** |
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 | offen |
 | 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | offen |
 | 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | offen |
@@ -75,6 +75,18 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Push im Browser: nicht vorgesehen | Die Glocke mit Verlauf deckt das Web ab; Web-Push wäre ein zusätzlicher Dienst |
 | Datum/Uhrzeit als Texteingabe (TT.MM.JJJJ, HH:MM) | Funktioniert gleich auf Web, iOS und Android ohne zusätzliche Bibliothek; ein grafischer Datumswähler ist später möglich |
 | Ferien manuell als Kategorie „Ferien“ | Ein automatischer Import (z. B. Schulferien je Bundesland) wäre ein externer Dienst; als spätere Erweiterung möglich |
+
+## In Phase 5 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Echtzeit über den vorhandenen WebSocket, Ereignisse ohne Inhalt | Der Client lädt über die REST-Schnittstelle nach; dort werden die Rechte geprüft. So kann über den WebSocket nichts durchrutschen |
+| Echtzeit-Verteiler im Arbeitsspeicher eines Backend-Prozesses | Reicht für eine Familie auf einer VM. Bei mehreren Prozessen wäre PostgreSQL LISTEN/NOTIFY der nächste Schritt |
+| Admins sehen fremde Chats nicht | Familiennachrichten sind privat; Verwaltungsrechte geben keinen Lesezugriff |
+| Lesebestätigung über `last_read_at` je Mitglied | Einfach und genau genug: „✓ gesendet“ heißt gespeichert, „✓✓ gelesen“ erst, wenn das Gegenüber das Gespräch geöffnet hat |
+| Anhänge: Bilder und PDF, max. 10 MB, 5 je Nachricht | Deckt den Familienalltag ab; Bilder ohne Standortdaten |
+| Standardgeschäfte werden bei Bedarf angelegt, Reihenfolge familienweit, Favoriten persönlich | Sofort nutzbar; die Sortierung entspricht dem gemeinsamen Einkaufsweg |
+| Navigation am Smartphone: Start, Kalender, Einkauf, Nachrichten, Mehr | Fünf Tabs sind das Maximum für eine gut bedienbare Leiste; Aufgaben, Familie und Einstellungen liegen unter „Mehr“ |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 

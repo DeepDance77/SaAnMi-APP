@@ -38,8 +38,9 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0001_baseline` | Erweiterungen postgis, pgcrypto, citext; Tabelle `app_meta` |
 | `0002_users` | Phase 2: `families`, `users`, `user_permissions`, `auth_sessions`, `security_events` |
 | `0003_calendar_tasks` | Phase 4: Kalender, Aufgaben, Benachrichtigungen, Geräte, Zustellversuche |
+| `0004_shopping_messages` | Phase 5: Geschäfte, Einkaufslisten und -artikel, Gespräche, Mitglieder, Nachrichten, Anhänge |
 
-## Aktuelles Schema (Stand Phase 4)
+## Aktuelles Schema (Stand Phase 5)
 
 **`app_meta`**: Systeminformationen als Schlüssel/Wert, ohne Geheimnisse.
 
@@ -85,7 +86,18 @@ Einträge: `schema_baseline = 0001`, `installed_at = <Zeitpunkt>`.
 **`devices`**: Push-Token (eindeutig), Plattform, Gerätename, `disabled_at`/`disabled_reason` (z. B. `DeviceNotRegistered`, `logout`).
 **`notification_deliveries`**: ein Zustellversuch je Meldung und Gerät: `status` (queued/sent_to_provider/delivered_to_provider/failed), `provider_ticket_id`, `error`, `attempts`, `next_attempt_at` (Wiederholung mit 2, 4, 8, 16 Minuten Abstand, max. 5 Versuche).
 
-**`app_meta`** enthält zusätzlich `worker_heartbeat`, das letzte Lebenszeichen des Hintergrunddienstes.
+**`app_meta`** enthält zusätzlich `worker_heartbeat`, das letzte Lebenszeichen des Hintergrunddienstes. Die Docker-Gesundheitsprüfung des Workers (`python -m app.worker --healthcheck`) gilt als bestanden, wenn es höchstens 2 Minuten alt ist.
+
+**`stores`**: Geschäfte je Familie: `name` (eindeutig je Familie), `sort_order`. **`store_favorites`**: persönliche Favoriten (user_id, store_id).
+**`shopping_lists`**: `name`, optionales Standardgeschäft `store_id`, `created_by`.
+**`shopping_items`**: `name`, `quantity`, `note`, `category`, `store_id`, `checked`, `checked_at`, `checked_by`, `position`, `created_by`. Index (list_id, checked).
+
+**`conversations`**: `is_group`, `title` (nur Gruppen), `created_by`, `last_message_at` (für die Sortierung).
+**`conversation_members`**: (conversation_id, user_id), `last_read_at` (Grundlage für Ungelesen-Zähler und Lesebestätigungen), `joined_at`.
+**`messages`**: `sender_id`, `body`, `created_at`. Index (conversation_id, created_at).
+**`message_attachments`**: `kind` (image/file), `file_path` (zufälliger Name unter `uploads/attachments`), `original_name`, `mime_type`, `size_bytes`, `width`, `height`.
+
+Beim Löschen eines Gesprächs oder einer Liste werden abhängige Zeilen mitgelöscht (`ON DELETE CASCADE`).
 
 ### Rollen-Standardrechte
 
@@ -106,8 +118,6 @@ Administratoren haben immer alle Rechte. Die Werte stehen in `apps/api/app/modul
 ## Geplantes Datenmodell (Überblick)
 
 Die Tabellen werden in der jeweiligen Phase angelegt und hier dann genau beschrieben.
-
-**Phase 5** – `shopping_lists`, `shopping_items`, `stores`, `store_favorites`, `conversations`, `conversation_members`, `messages`, `message_reads`, `attachments`
 
 **Phase 6 – Family Locator** (Tabellen laut Masterauftrag Abschnitt 10.9)
 

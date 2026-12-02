@@ -5,6 +5,7 @@ import { useWindowDimensions } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import type { IconName } from '@/components/ui';
+import { useUnreadMessages } from '@/lib/notifications';
 import { useThemeColors } from '@/theme/theme';
 
 const icon =
@@ -13,15 +14,22 @@ const icon =
 
 /**
  * Hauptnavigation:
- * - Smartphone: Tab-Leiste unten
- * - Tablet/Desktop: Seitenleiste links
- * Tabs ohne Berechtigung werden ausgeblendet (das Backend prüft zusätzlich).
+ * - Smartphone: 5 Tabs unten (Start, Kalender, Einkauf, Nachrichten, Mehr);
+ *   Aufgaben, Familie und Einstellungen liegen unter „Mehr“
+ * - Tablet/Desktop: Seitenleiste links mit allen Bereichen
+ * Bereiche ohne Berechtigung werden ausgeblendet (das Backend prüft zusätzlich).
  */
 export default function TabsLayout() {
   const { width } = useWindowDimensions();
   const { c } = useThemeColors();
   const { can } = useAuth();
+  const unreadMessages = useUnreadMessages();
   const wide = layoutFor(width) !== 'phone';
+  // Ohne Berechtigung: Route komplett ausblenden (href: null).
+  // Am Handy nur unter „Mehr“: Route bleibt erreichbar, nur die Schaltfläche in der Leiste fehlt
+  // (href: null würde die Route selbst entfernen – im Browser-Test entdeckt).
+  const show = (allowed: boolean) => (allowed ? undefined : null);
+  const phoneHidden = wide ? {} : { tabBarItemStyle: { display: 'none' as const } };
 
   return (
     <Tabs
@@ -29,7 +37,6 @@ export default function TabsLayout() {
         tabBarPosition: wide ? 'left' : 'bottom',
         tabBarActiveTintColor: c.primary,
         tabBarInactiveTintColor: c.textMuted,
-        // Dezenter Hintergrund für den aktiven Eintrag (Standard wäre Blau auf Blau)
         tabBarActiveBackgroundColor: wide ? c.surfaceMuted : 'transparent',
         tabBarStyle: {
           backgroundColor: c.surface,
@@ -43,19 +50,24 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Start', headerTitle: 'SaAnMi APP', tabBarIcon: icon('home') }} />
+      <Tabs.Screen name="calendar" options={{ title: 'Kalender', tabBarIcon: icon('calendar'), href: show(can('calendar', 'read')) }} />
+      <Tabs.Screen name="tasks" options={{ title: 'Aufgaben', tabBarIcon: icon('checkbox'), href: show(can('tasks', 'read')), ...phoneHidden }} />
+      <Tabs.Screen name="shopping" options={{ title: 'Einkauf', tabBarIcon: icon('cart'), href: show(can('shopping', 'read')) }} />
       <Tabs.Screen
-        name="calendar"
-        options={{ title: 'Kalender', tabBarIcon: icon('calendar'), href: can('calendar', 'read') ? undefined : null }}
+        name="messages"
+        options={{
+          title: 'Nachrichten',
+          tabBarIcon: icon('chatbubbles'),
+          href: show(can('messages', 'read')),
+          tabBarBadge: unreadMessages ? unreadMessages : undefined,
+        }}
       />
+      <Tabs.Screen name="family" options={{ title: 'Familie', tabBarIcon: icon('people'), href: show(can('users', 'read')), ...phoneHidden }} />
+      <Tabs.Screen name="settings" options={{ title: 'Einstellungen', tabBarIcon: icon('settings'), ...phoneHidden }} />
       <Tabs.Screen
-        name="tasks"
-        options={{ title: 'Aufgaben', tabBarIcon: icon('checkbox'), href: can('tasks', 'read') ? undefined : null }}
+        name="more"
+        options={{ title: 'Mehr', tabBarIcon: icon('menu'), ...(wide ? { tabBarItemStyle: { display: 'none' as const } } : {}) }}
       />
-      <Tabs.Screen
-        name="family"
-        options={{ title: 'Familie', tabBarIcon: icon('people'), href: can('users', 'read') ? undefined : null }}
-      />
-      <Tabs.Screen name="settings" options={{ title: 'Einstellungen', tabBarIcon: icon('settings') }} />
     </Tabs>
   );
 }

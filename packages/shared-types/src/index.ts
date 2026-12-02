@@ -306,7 +306,7 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string | null;
-  data: { kind?: 'event' | 'task'; event_id?: string; task_id?: string; [k: string]: unknown };
+  data: { kind?: 'event' | 'task' | 'message'; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
   created_at: string;
   read_at: string | null;
   push: { status: PushStatus; devices: number; counts: Record<string, number> };
@@ -329,3 +329,74 @@ export const REMINDER_OPTIONS: { minutes: number; label: string }[] = [
   { minutes: 1440, label: '1 Tag vorher' },
   { minutes: 10080, label: '1 Woche vorher' },
 ];
+
+// ---------------------------------------------------------------- Phase 5
+
+export interface Store {
+  id: string;
+  name: string;
+  sort_order: number;
+  favorite: boolean;
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  quantity: string | null;
+  note: string | null;
+  category: string | null;
+  store_id: string | null;
+  checked: boolean;
+  checked_at: string | null;
+  checked_by: string | null;
+  created_by: string | null;
+}
+
+export interface ShoppingListSummary {
+  id: string;
+  name: string;
+  store_id: string | null;
+  open_items: number;
+  checked_items: number;
+  updated_at: string;
+}
+
+export interface ShoppingListDetail extends ShoppingListSummary {
+  items: ShoppingItem[];
+}
+
+export interface Conversation {
+  id: string;
+  title: string | null;
+  is_group: boolean;
+  members: { user_id: string; last_read_at: string | null }[];
+  last_message_at: string | null;
+  last_message_preview: string | null;
+  unread: number;
+}
+
+export interface MessageAttachment {
+  id: string;
+  kind: 'image' | 'file';
+  original_name: string;
+  mime_type: string;
+  size_bytes: number;
+  width: number | null;
+  height: number | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  body: string | null;
+  created_at: string;
+  attachments: MessageAttachment[];
+  read_by: string[];
+}
+
+/** Echtzeit-Ereignisse über den WebSocket (ohne Inhalte – der Client lädt nach). */
+export type RealtimeEvent =
+  | { type: 'shopping'; list_id: string; action: string; by?: string }
+  | { type: 'message'; conversation_id: string; message_id: string }
+  | { type: 'read'; conversation_id: string; user_id: string };

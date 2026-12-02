@@ -48,12 +48,18 @@ Gemeinsamer Code liegt in `packages/`:
 _layout.tsx            AuthProvider, ThemeController, Stack
 login.tsx              Anmeldung (öffentlich)
 (app)/_layout.tsx      Anmeldepflicht für alles darunter
+(app)/_layout.tsx      FamilyProvider > RealtimeProvider > NotificationsProvider
 (app)/(tabs)/          Hauptnavigation: Tab-Leiste (Handy) bzw. Seitenleiste (ab 640 px)
     index.tsx          Dashboard (Kacheln je Berechtigung, anpassbar)
-    family.tsx         Familienübersicht
-    settings.tsx       Einstellungen (Darstellung, Benachrichtigungen, Geräte)
-    admin.tsx          Verwaltung (nur mit users:manage)
-(app)/profile.tsx, dashboard-edit.tsx, admin/users/...   Unterseiten (Stack)
+    calendar.tsx       Kalender
+    shopping.tsx       Einkaufslisten
+    messages.tsx       Gespräche (Tab mit Ungelesen-Zähler)
+    more.tsx           „Mehr“ (nur Handy): Aufgaben, Familie, Einstellungen, Verwaltung
+    tasks.tsx, family.tsx, settings.tsx, admin.tsx
+                       Am Handy als Tab ausgeblendet (über „Mehr“ erreichbar), in der Seitenleiste sichtbar
+(app)/shopping/[id].tsx, shopping/stores.tsx       Liste, Geschäfte
+(app)/messages/[id].tsx, messages/new.tsx          Chat, neues Gespräch
+(app)/profile.tsx, dashboard-edit.tsx, admin/users/...   weitere Unterseiten (Stack)
 ```
 
 **Designsystem:** Die Tokens (Farben hell/dunkel, Abstände, Radien, Breakpoints) liegen in `packages/design-system` und gelten für NativeWind und Code gleichermaßen. Die Komponenten (`Card`, `Button`, `Field`, `ListItem`, `Icon`, `EmptyState`, `Badge` …) liegen in `apps/client/src/components/ui.tsx`. Hell/Dunkel steuert der `ThemeController` nach der Benutzereinstellung („Wie System“, „Hell“, „Dunkel“).
@@ -100,12 +106,15 @@ Erneuerung mit altem, bereits ersetztem Token → alle Sitzungen beendet (Diebst
 
 ## Echtzeit (WebSockets)
 
-`/api/v1/ws` verlangt seit Phase 2 eine Anmeldung: Die erste Nachricht muss das Access-Token enthalten. Kanäle pro Familie und Benutzer folgen mit den ersten Echtzeit-Modulen. Für folgende Ereignisse wird der Kanal genutzt:
+`/api/v1/ws` verlangt seit Phase 2 eine Anmeldung: Die erste Nachricht muss das Access-Token enthalten.
 
-- Einkaufslisten-Änderungen und Chat-Nachrichten (Phase 5)
-- Standortaktualisierungen auf der Live-Karte (Phase 6)
+**Umgesetzt in Phase 5:** Der Verteiler (`app/api/realtime.py`, `hub`) merkt sich zu jeder Verbindung Benutzer, Familie und die Bereiche, die der Benutzer lesen darf. Module veröffentlichen entweder an einen Bereich (`area="shopping"`: alle der Familie mit Leserecht) oder an bestimmte Benutzer (`user_ids=…`: Mitglieder eines Gesprächs, Empfänger einer Benachrichtigung). Die Ereignisse enthalten **keine Inhalte**, nur Kennungen. Der Client lädt daraufhin über die REST-Schnittstelle nach, wo die Rechte erneut geprüft werden. Ein Client bekommt also nie mehr zu sehen, als er auch über die REST-Schnittstelle lesen dürfte.
 
-Ein Client bekommt nur Ereignisse, die er auch über die REST-API lesen dürfte.
+Der Verteiler ist auch aus synchronem Code (FastAPI-Threadpool, Worker im selben Prozess) aufrufbar (`asyncio.run_coroutine_threadsafe`). Er lebt im Arbeitsspeicher eines Backend-Prozesses. Bei mehreren Prozessen wäre PostgreSQL LISTEN/NOTIFY der nächste Schritt.
+
+Im Client verbindet `RealtimeProvider` (`src/lib/realtime.tsx`) automatisch neu (mit wachsender Wartezeit), sendet alle 25 Sekunden ein Ping und holt bei Code 4401 ein neues Access-Token. Bildschirme abonnieren Ereignisse mit `useRealtimeEvent`.
+
+**Phase 6:** Standortaktualisierungen auf der Live-Karte nutzen denselben Weg.
 
 ## Benachrichtigungssystem (umgesetzt in Phase 4)
 
