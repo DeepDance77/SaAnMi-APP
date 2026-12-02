@@ -50,11 +50,14 @@ services:
       UPLOAD_DIR: /data/uploads
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
       GEOCODER_URL: ${GEOCODER_URL-https://nominatim.openstreetmap.org/search}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     volumes:
       - uploads:/data/uploads
     networks: [backend, frontend]
 
-  # Hintergrunddienst: Erinnerungen, Push-Versand (Expo -> APNs/FCM), Zustellquittungen
+  # Hintergrunddienst: Erinnerungen, Push-Versand (Expo -> APNs/FCM, Web-Push), Zustellquittungen
   worker:
     # Gleiches Image wie "api"; eigener build-Abschnitt, damit Compose es lokal baut
     # statt es aus dem Internet laden zu wollen (dort gibt es kein saanmi/api)
@@ -74,6 +77,9 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY:?}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     healthcheck:
       # Gesund, wenn das Lebenszeichen in der Datenbank höchstens 2 Minuten alt ist
       test: ["CMD", "python", "-m", "app.worker", "--healthcheck"]
