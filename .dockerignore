@@ -1,0 +1,23 @@
+# Niemals Geheimnisse oder lokale Daten in Images kopieren
+.env
+.env.*
+!.env.example
+**/.env
+secrets/
+data/
+backups/
+uploads/
+
+# Build-Artefakte und Abhängigkeiten (werden im Image neu erzeugt)
+**/node_modules
+**/.expo
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info
+**/.venv
+
+.git
+.github
+docs
