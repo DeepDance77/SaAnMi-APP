@@ -1,14 +1,19 @@
 # Projektplan – SaAnMi APP
 
-Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. Jede Phase endet mit dokumentiertem Abschluss und ausdrücklicher Freigabe, bevor die nächste beginnt.
+Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. Jede Phase endet mit dokumentiertem Abschluss.
+
+**Arbeitsweise seit 02.12.2026 (deine Anweisung „mach immer automatisch weiter“):**
+- Jede Phase kommt als eigener Pull Request. Der Merge durch dich ist die Freigabe.
+- Ich warte nicht auf den Merge, sondern beginne direkt mit der nächsten Phase auf Basis der vorherigen.
+- Ausnahmen, bei denen ich weiterhin anhalte und frage: Kosten (Apple, Google Play, Oracle, kostenpflichtige Dienste), Zugangsdaten und Konten, die nur du anlegen kannst, sowie grundlegende Architekturänderungen.
 
 ## Phasen
 
 | Phase | Inhalt | Version | Status |
 |---|---|---|---|
 | 1 | Projektgrundlage: Struktur, Backend- und Frontend-Grundgerüst, PostgreSQL/PostGIS, Alembic, Docker, Tests, Doku | 0.1.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #1) |
-| 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | **abgeschlossen, Freigabe ausstehend** |
-| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | offen |
+| 2 | Benutzerverwaltung: Konten, Login/Logout, Profile, Profilbilder, Rollen, Rechte, Sitzungen, Rate Limiting | 0.2.0 | ✅ abgeschlossen, freigegeben am 02.12.2026 (PR #2) |
+| 3 | Dashboard und Designsystem: Navigation, Dashboard, responsives Layout, Einstellungen, hell/dunkel umschaltbar | 0.3.0 | **abgeschlossen, Merge ausstehend** |
 | 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | offen |
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | offen |
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 | offen |
@@ -44,6 +49,17 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Passwort mindestens 10 Zeichen, keine Zwangs-Sonderzeichen | Länge schützt mehr als Komplexitätsregeln (NIST SP 800-63B) |
 | Rate Limiting im Arbeitsspeicher | Reicht bei einem Backend-Prozess; die Kontosperre liegt dauerhaft in der Datenbank |
 | Login-Seite ohne „Passwort vergessen“ per E-Mail | Ein E-Mail-Versand würde einen Maildienst erfordern (eventuell kostenpflichtig). Stattdessen setzt der Administrator das Passwort neu. Eine Erweiterung ist möglich. |
+
+## In Phase 3 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Navigation: Tab-Leiste unten am Handy, Seitenleiste links ab 640 px Breite | Gewohnte Bedienung je Gerät, eine gemeinsame Navigationsdefinition für alle Plattformen |
+| Dashboard-Raster: 1 / 2 / 3 Spalten (Handy / Tablet ab 640 px / Desktop ab 1024 px) | Übersichtlich auf allen Größen, nicht überladen |
+| Dashboard-Auswahl und Reihenfolge im Benutzerprofil gespeichert | Gilt auf allen Geräten eines Benutzers gleich |
+| Kacheln noch nicht gebauter Module zeigen ehrlich „Wird in Phase N freigeschaltet“ | Keine Platzhalter-Daten, die echt aussehen |
+| Symbole: Ionicons (in Expo enthalten) | Kostenlos, einheitlich auf Web, iOS und Android, keine zusätzliche Abhängigkeit |
+| Hell/Dunkel: eigene Auflösung von „Wie System“ | NativeWind ignoriert im Web bei „system“ ein dunkles Gerät; im Browser-Test entdeckt und behoben |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 

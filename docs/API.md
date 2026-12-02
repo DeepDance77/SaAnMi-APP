@@ -57,7 +57,7 @@ Nach 5 falschen Passwörtern in Folge wird das Konto für 15 Minuten gesperrt (4
 | Methode | Pfad | Zugriff | Beschreibung |
 |---|---|---|---|
 | GET | `/me` | angemeldet | Profil inkl. E-Mail, Einstellungen, **wirksamer Rechte** |
-| PATCH | `/me` | angemeldet | `first_name`, `last_name`, `settings` (`theme`), `notification_settings` |
+| PATCH | `/me` | angemeldet | `first_name`, `last_name`, `settings` (`theme`: system/light/dark; `dashboard_widgets`: sichtbare Kacheln in Reihenfolge oder `null` für Standard), `notification_settings` |
 | PUT | `/me/password` | angemeldet | `{current_password, new_password}`; meldet alle **anderen** Geräte ab |
 | GET | `/me/sessions` | angemeldet | angemeldete Geräte |
 | DELETE | `/me/sessions/{id}` | angemeldet | Gerät abmelden |

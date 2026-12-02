@@ -42,6 +42,22 @@ Gemeinsamer Code liegt in `packages/`:
 | `validation` | Eingabeprüfung für eine bessere Bedienung; die Prüfung im Backend bleibt maßgeblich |
 | `design-system` | Farb-Tokens (hell/dunkel), Mitgliedsfarben, Abstände; auch von Tailwind/NativeWind genutzt |
 
+**Bildschirmaufbau (`apps/client/src/app`, Expo Router):**
+
+```
+_layout.tsx            AuthProvider, ThemeController, Stack
+login.tsx              Anmeldung (öffentlich)
+(app)/_layout.tsx      Anmeldepflicht für alles darunter
+(app)/(tabs)/          Hauptnavigation: Tab-Leiste (Handy) bzw. Seitenleiste (ab 640 px)
+    index.tsx          Dashboard (Kacheln je Berechtigung, anpassbar)
+    family.tsx         Familienübersicht
+    settings.tsx       Einstellungen (Darstellung, Benachrichtigungen, Geräte)
+    admin.tsx          Verwaltung (nur mit users:manage)
+(app)/profile.tsx, dashboard-edit.tsx, admin/users/...   Unterseiten (Stack)
+```
+
+**Designsystem:** Die Tokens (Farben hell/dunkel, Abstände, Radien, Breakpoints) liegen in `packages/design-system` und gelten für NativeWind und Code gleichermaßen. Die Komponenten (`Card`, `Button`, `Field`, `ListItem`, `Icon`, `EmptyState`, `Badge` …) liegen in `apps/client/src/components/ui.tsx`. Hell/Dunkel steuert der `ThemeController` nach der Benutzereinstellung („Wie System“, „Hell“, „Dunkel“).
+
 Plattformspezifisches (z. B. Hintergrundortung) kommt in Dateien mit `.ios.tsx` / `.android.tsx` / `.web.tsx` oder in `Platform.OS`-Abfragen.
 
 ## Backend-Aufbau (`apps/api/app`)
