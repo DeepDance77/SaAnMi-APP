@@ -141,6 +141,12 @@ Der Server versendet Push-Nachrichten über den **kostenlosen Expo Push Service*
 3. **iOS:** Push braucht das **Apple Developer Program (99 USD/Jahr)**. Es wird nur nach deiner ausdrücklichen Zustimmung eingerichtet. Danach erzeugt EAS den APNs-Schlüssel automatisch.
 4. Optional, wenn im Expo-Konto „Enhanced Security for Push“ aktiviert ist: Zugriffstoken als `EXPO_ACCESS_TOKEN` in `.env` eintragen.
 
+### Family Locator (Phase 6)
+
+- **Karte:** Standard ist `https://tiles.openfreemap.org/styles/liberty` (kostenlos, ohne Schlüssel). Ein anderer Stil lässt sich beim Bauen der App mit `EXPO_PUBLIC_MAP_STYLE_URL` setzen.
+- **Adresssuche:** `GEOCODER_URL` in `.env` (Standard: Nominatim). Leer lassen schaltet die Suche ab; Orte werden dann auf der Karte gesetzt. Der API-Container braucht dafür ausgehenden Internetzugang (vorhanden über das Netz `frontend`).
+- **Native Apps:** Karte und Hintergrundortung brauchen einen Development- bzw. Release-Build (nicht Expo Go). Die Berechtigungstexte und Hintergrundmodi stehen in `apps/client/app.json` (Plugins `expo-location`, `expo-task-manager`, `@maplibre/maplibre-react-native`).
+
 **Prüfen:** In der App unter Einstellungen → „Push auf diesem Gerät“ steht „Aktiv“. Im Benachrichtigungsverlauf zeigt jede Meldung ihren Push-Status. Der Worker läuft, wenn `/api/v1/health/ready` ein aktuelles `worker_last_seen` liefert. Logs: `docker compose logs -f worker`.
 
 ## 4. Releases

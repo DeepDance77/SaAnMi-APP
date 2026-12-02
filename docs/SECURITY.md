@@ -41,6 +41,14 @@
 | Echtzeit-Ereignisse | Ohne Inhalte, nur an Berechtigte (Bereichs-Leserecht bzw. Gesprächsmitglieder); Inhalte nur über die geprüfte REST-Schnittstelle | ✔ `test_shopping.py`, `test_messages.py` |
 | Einkauf | Familiengrenzen für Listen, Artikel und Geschäfte; Gäste nur lesend | ✔ `test_shopping.py` |
 
+| Standortfreigabe | Standard „aus“. Einschalten kann nur die Person selbst (keine Fernaktivierung, auch nicht durch Admins). Pausieren und Beenden jederzeit; der Server nimmt bei Pause/Ende keine Standorte an (409). Beim Beenden wird der letzte Standort gelöscht. | ✔ `test_locator.py` |
+| Sichtbarkeit | Ganze Familie oder nur ausgewählte Personen, auch befristet. Andere sehen nur „teilt nicht“, keine Details. Prüfung bei jeder Abfrage und jedem Echtzeit-Ereignis im Backend. | ✔ `test_locator.py` |
+| Kinderkonten | Freigabe erst nach Zustimmung eines Elternteils (Administrator); einschalten muss das Kind selbst. Eltern sehen den Freigabestatus und bei aktiver Freigabe immer den Standort. Widerruf beendet die Freigabe sofort. **Die rechtliche Prüfung (DSGVO Art. 8) ersetzt das nicht.** | ✔ `test_locator.py` |
+| Keine heimliche Ortung | Android: Vordergrunddienst mit dauerhafter Benachrichtigung. iOS: Standortindikator. App: Freigabestatus immer oben auf der Familienkarte. | Konfiguration in `app.json`; auf echten Geräten noch nicht getestet |
+| Verlauf | Standardmäßig aus, nur für die Person selbst sichtbar, Löschfrist 1–365 Tage, jederzeit löschbar. „Alle Standortdaten löschen“ entfernt auch abgeleitete Meldungen. | ✔ `test_locator.py` |
+| Simulation | Vom Betriebssystem als simuliert gemeldete Positionen werden als `simulated` gespeichert und überall gekennzeichnet | ✔ `test_locator.py`, E2E |
+| Drittanbieter | Kartenkacheln von OpenFreeMap (ohne Schlüssel und Benutzerkennung, die IP-Adresse sieht der Dienst technisch). Adresssuche über den Server bei Nominatim: nur auf Klick, zwischengespeichert, max. 1 Anfrage/s, ohne Benutzerdaten. Abschaltbar mit leerem `GEOCODER_URL`. | ✔ `test_locator.py` |
+
 **Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh` und der WebSocket, der selbst prüft. Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
@@ -50,13 +58,6 @@
 
 **Phase 7 – Dokumente und Galerie**
 Dieselben Regeln wie für Chat-Anhänge (seit Phase 5 umgesetzt), dazu Freigaben je Dokument. In der Galerie soll das Entfernen der Standortdaten abschaltbar sein.
-
-**Phase 6 – Standortdaten**
-- Freigabe nur nach bewusster Aktivierung, jederzeit pausier- und beendbar, immer sichtbar
-- Keine heimliche Ortung; auf Android mit sichtbarer Benachrichtigung des Vordergrunddienstes
-- Verlauf abschaltbar und löschbar, automatische Löschfrist; gespeichert wird nur der letzte Standort plus der Verlauf, falls aktiviert
-- Keine Weitergabe an Dritte oder Werbeanbieter. Kartenkacheln werden ohne Benutzerkennung geladen.
-- Kinderkonten: Freigabe nur mit Zustimmung eines Elternteils, Kind sieht den Freigabestatus. Die rechtliche Prüfung (DSGVO Art. 8, Einwilligung Minderjähriger) muss gesondert erfolgen.
 
 **Finanz- und Dokumentdaten (Phase 7/9)**
 Standardmäßig privat, Freigabe pro Objekt, eigene Rechtebereiche, Zugriffe werden protokolliert

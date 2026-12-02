@@ -183,6 +183,26 @@ Recht: Bereich `messages`. Zusätzlich gilt immer: **Nur Mitglieder eines Gespr�
 
 Bilder werden neu kodiert (WebP, max. 2048 px), dabei fallen EXIF- und GPS-Daten weg. Neue Nachrichten erzeugen eine Benachrichtigung vom Typ `message` (Kategorie `messages`) für alle anderen Mitglieder.
 
+### Family Locator `/location` (Phase 6)
+
+Recht: Bereich `locator` (Kinder lesen, Gäste haben keinen Zugriff). Zusätzlich gelten die Freigaben der jeweiligen Person.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /location/settings` | Eigene Freigabe (wirksamer Zustand: on/paused/off, inkl. abgelaufener Pausen) |
+| `PUT /location/settings` | Teiländerung: `sharing` (on/paused/off), `paused_until`, `sharing_until`, `visibility` (family/selected), `viewers` (`[{user_id, expires_at}]`), `history_enabled`, `history_retention_days`, `share_battery`. Kinder ohne Zustimmung: 409 |
+| `GET /location/settings/{user_id}` | Für Verwaltung: Status und Zustimmung eines Kontos (ohne Standort) |
+| `PUT /location/consent/{user_id}` | Eltern: Zustimmung für ein Kinderkonto (`{"consent": true}`), Widerruf beendet die Freigabe |
+| `POST /location/updates` | Bis zu 100 Punkte: `latitude`, `longitude`, `accuracy_m`, `recorded_at` (mit Zeitzone), `source`, optional `mocked`, `speed_mps`, `heading`, Akku, `os_trigger` (enter/exit) mit `os_trigger_place_id`. Antwort: `accepted`, `rejected` (Grund: `gps_sprung`, `zu_alt`, `in_der_zukunft`, `vor_freigabe`), erkannte `events`. Ohne aktive Freigabe: 409 |
+| `GET /location/family` | Alle Familienmitglieder: `status` und, falls sichtbar, `location` (inkl. `age_seconds`, `stale`, `simulated`) und `at_place` |
+| `GET /location/history`, `DELETE /location/history` | Eigener Verlauf |
+| `DELETE /location/data` | Alle eigenen Standortdaten löschen (inkl. Ereignissen und daraus entstandenen Meldungen) |
+| `GET /location/events?limit=` | Eigene Ankünfte/Abfahrten und solche, über die man benachrichtigt wurde |
+| `GET/POST /location/places`, `GET/PATCH/DELETE /location/places/{id}` | Favoritenorte (anlegen: `locator:create`; ändern: Ersteller oder Verwaltung) |
+| `PUT/DELETE /location/places/{id}/rules/{user_id}` | Überwachung und Meldungen für eine Person an einem Ort (nur die Person selbst bzw. Eltern für Kinder) |
+| `GET /location/geofences` | Orte, an denen ich überwacht werde (für das Geofencing des Betriebssystems) |
+| `GET /location/geocode?q=` | Adresssuche (Nominatim, über den Server, zwischengespeichert, max. 1/s). Nicht erreichbar: 502; abgeschaltet: 503 |
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -205,5 +225,4 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 
 | Phase | Bereich | Pfade (Entwurf) |
 |---|---|---|
-| 6 | Family Locator | `PUT /location/settings`, `POST /location/updates`, `GET /location/family`, `/location/shares`, `/places`, `POST /places/{id}/events` |
 | 7–9 | Weitere Module | `/trips`, `/documents`, `/gallery`, `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |

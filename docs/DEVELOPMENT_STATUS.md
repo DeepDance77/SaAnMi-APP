@@ -1,63 +1,71 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.5.0 · **Phase:** 5 (Einkaufsmanager und Familiennachrichten) · **Stand:** 02.12.2026
+**Version:** 0.6.0 · **Phase:** 6 (SaAnMi Family Locator) · **Stand:** 02.12.2026
 
 | Phase | Status |
 |---|---|
 | 1 – Projektgrundlage | ✅ freigegeben (PR #1) |
 | 2 – Benutzerverwaltung | ✅ freigegeben (PR #2) |
 | 3 – Dashboard und Designsystem | ✅ freigegeben (PR #3) |
-| 4 – Kalender, Aufgaben, Benachrichtigungen | ✅ umgesetzt, PR #4 (Docker-CI-Fehler behoben, siehe unten) |
-| 5 – Einkaufsmanager und Nachrichten | ✅ umgesetzt und lokal getestet, Branch `phase-5/einkauf-nachrichten` (baut auf Phase 4 auf), Merge ausstehend |
-| 6 – Family Locator | ▶ als Nächstes |
-| 7–10 | offen |
+| 4 – Kalender, Aufgaben, Benachrichtigungen | ✅ freigegeben (PR #4) |
+| 5 – Einkaufsmanager und Nachrichten | ✅ freigegeben (PR #5) |
+| 6 – Family Locator | ✅ umgesetzt und lokal getestet, Branch `phase-6/family-locator`, Merge ausstehend |
+| 7 – Urlaub, Dokumente, Galerie | ▶ als Nächstes |
+| 8–10 | offen |
 
-## Phase 5: umgesetzte Komponenten
+## Phase 6: umgesetzte Komponenten
 
 | Bereich | Inhalt |
 |---|---|
-| Einkauf | Mehrere Listen; Artikel mit Menge, Notiz, Kategorie und Geschäft; Standardgeschäfte (änderbar, sortierbar), persönliche Favoriten; Sortierung nach Geschäft; Abhaken mit Person und Zeit; erledigte entfernen |
-| Echtzeit | WebSocket-Verteiler mit Rechteprüfung, Ereignisse ohne Inhalte; Client mit automatischem Neuaufbau, Anzeige „● Live“ |
-| Nachrichten | Einzel- und Gruppenchats, Verlauf seitenweise, Bilder (ohne EXIF/GPS) und PDF, Lesebestätigung, Ungelesen-Zähler am Tab, Benachrichtigung und Push |
-| Navigation | Smartphone: Start, Kalender, Einkauf, Nachrichten, Mehr; Seitenleiste ab Tablet-Breite mit allen Bereichen |
-| Dashboard | Kacheln „Einkauf“ und „Nachrichten“ mit echten Daten, aktualisieren sich live |
-| Datenbank | Migration `0004_shopping_messages` (8 Tabellen), hin und zurück getestet |
+| Freigabe | an/pausiert/aus, befristet, Pause mit automatischem Ende; ganze Familie oder ausgewählte Personen (auch befristet); Akku optional; Status immer sichtbar |
+| Kinderschutz | Zustimmung der Eltern nötig, Einschalten nur durch das Kind; Eltern sehen Status und aktive Freigaben; Widerruf beendet sofort |
+| Karte und Liste | MapLibre (Web und nativ), OpenFreeMap, Profilbilder/Initialen, Genauigkeitskreise, Favoritenorte mit Namen; Liste mit Ort, Alter, Genauigkeit, „veraltet“, „Simulation“, Akku; live |
+| Favoritenorte | Kategorien, Adresssuche (Nominatim über den Server) oder Antippen auf der Karte (zeigt den eigenen Standort), Radius 50–5000 m, aktiv/deaktiviert |
+| Erkennung | Server-seitige Zustandsmaschine: Genauigkeitsfilter, Pufferzone, Stabilisierung (2–3 Messungen), GPS-Sprungschutz, Nachreichen mit richtigem Zeitpunkt, keine Doppelmeldungen |
+| Meldungen | je Person und Ort: Ankunft/Abfahrt getrennt, eigene Empfänger, Ruhezeit; über Push, Verlauf und Echtzeit |
+| Geräte | iOS/Android: Hintergrundortung + Geofencing des Betriebssystems, Offline-Warteschlange in einer Datei; Browser: nur bei geöffneter App |
+| Daten | nur letzter Standort; Verlauf optional mit Frist; alles löschbar inkl. abgeleiteter Meldungen; Worker zieht Fristen nach |
+| Qualität | ESLint eingeführt (0 Fehler) und in die CI aufgenommen |
 
 ## Tatsächlich ausgeführte Tests (02.12.2026)
 
 | Test | Ergebnis |
 |---|---|
-| Backend `ruff` + `pytest` (PostgreSQL 16 + PostGIS) | ✅ **96 von 96**. Neu: 5 Einkauf (Standardgeschäfte, Sortierung, Abhaken, Gäste nur lesend, Familiengrenzen, Echtzeit-Ereignis), 5 Nachrichten (Einzelchat wird wiederverwendet, Gruppen, Admin sieht fremde Chats nicht, Anhänge ohne GPS, PDF-Prüfung, Lesebestätigung, Benachrichtigung), 1 Worker-Gesundheitsprüfung |
-| Client `tsc` + `jest` | ✅ **47 von 47**. Neu: Gruppierung nach Geschäft, Dateigrößen, Benachrichtigung → Chat |
-| **Browser-E2E Phase 5** | ✅ **10 von 10**: zwei Browser gleichzeitig (Erwachsener und Kind): Artikel erscheint live beim anderen, Abhaken live in beide Richtungen, Sortierung nach Geschäft, Geschäft als Favorit, Einzelchat, Nachricht kommt live an, Ungelesen-Zähler am Tab, „✓✓ gelesen“ live, Bild- und PDF-Anhang, „Mehr“-Tab |
-| **Browser-E2E Phase 2, 3 und 4 (Regression)** auf frischer Datenbank | ✅ **11 von 11**, **8 von 8**, **11 von 11** (an die neue Navigation angepasst) |
-| `docker compose config` | ✅ |
+| Backend `ruff` + `pytest` (PostgreSQL 16 + PostGIS) | ✅ **127 von 127**. Neu: 12 Tests der Erkennungslogik (Genauigkeit, Pufferzone, Stabilisierung, Ausreißer, Betriebssystem-Ereignis, Verbindungslücke, Sprung) und 19 Integrationstests (Freigabe/Pause/Ende, veraltet/simuliert, ausgewählte und befristete Betrachter, befristete Freigabe, Kinderzustimmung, Ankunft/Abfahrt mit getrennten Empfängern, ungenaue Messungen, GPS-Sprung, Ruhezeit, Simulation, Rechte, Familientrennung, Verlauf, Löschen, Push vorgemerkt, Echtzeit nur an Berechtigte, Pause meldet bisherigen Betrachtern, Messungen vor der Freigabe, Adresssuche mit Zwischenspeicher und Fehlerfall) |
+| Migration `0005_locator` | ✅ hoch, runter, hoch; `alembic check` ohne Abweichungen |
+| Client `tsc` + `eslint` + `jest` | ✅ tsc ohne Fehler, eslint 0 Fehler (4 Warnungen in älterem Code), **55 von 55** Tests. Neu: Warteschlange (Reihenfolge, offline, 409, 422, Obergrenze, gleichzeitiges Einreihen), Sendelogik, Kreise, Anzeigen |
+| **Browser-E2E Phase 6** (zwei Browser, Ortung per Playwright vorgegeben) | ✅ **12 von 12**: Kind ohne Zustimmung gesperrt; Eltern stimmen zu; Freigabe mit Hinweis „nur bei geöffneter App“; Mia sieht Andreas live in Liste und Karte; Adresssuche offline mit ehrlicher Fehlermeldung; Ort per Karte; einzelner Ausreißer ohne Meldung; Abfahrt und Ankunft erkannt; Mia erhält die Meldung; Pause entfernt den Standort bei Mia sofort; verweigerter Browserzugriff wird angezeigt; Löschen entfernt auch Mias Meldung |
+| **Browser-E2E Phase 2–5 (Regression)** | ✅ **11/11**, **8/8**, **11/11**, **10/10** |
+| `docker compose config`, `expo config` (Plugins) | ✅ |
 
 ### Fehler, die die Tests gefunden haben (behoben)
 
-1. **Unerreichbare Seiten am Handy:** Tabs, die mit `href: null` ausgeblendet waren, existierten als Route gar nicht mehr, z. B. `/settings`. Jetzt werden nur die Tab-Knöpfe ausgeblendet. *(Browser-Test)*
-2. **CI, Docker-Job von PR #4:** Erst suchte Docker das Worker-Image im Internet („pull access denied“), dann brach `docker compose up --wait` ab, weil der Worker keine Gesundheitsprüfung hatte. Beides ist behoben. Neu: `python -m app.worker --healthcheck` prüft, ob das Lebenszeichen höchstens 2 Minuten alt ist. *(GitHub-CI)*
+1. **Verbindungslücke falsch gemessen:** Die Lücke wurde bei der bestätigenden statt bei der ersten Messung berechnet. Jetzt wird sie beim Beginn des Wechsels gespeichert. *(Unit-Test)*
+2. **Punkte gingen verloren:** Kam während einer Übertragung ein Punkt hinzu, überschrieb das Speichern danach die Warteschlange. *(Browser-Test, danach Unit-Test)*
+3. **Erste Position verworfen:** Zwischengespeicherte Messungen von kurz vor dem Einschalten wurden abgelehnt. Jetzt gilt eine Toleranz von 2 Minuten. *(Browser-Test)*
+4. **„Jetzt aktualisieren“ hing:** Bei laufender Beobachtung beantwortete der Browser keine Einzelabfrage. Jetzt wird die frischeste beobachtete Messung genommen, sonst eine Einzelabfrage mit Zeitlimit. *(Browser-Test)*
+5. **Echtzeit-Ereignisse verworfen:** Der Client ließ nur die Phase-5-Typen durch. *(Browser-Test)*
+6. **Pause kam beim Betrachter nicht an:** Das Ereignis ging nur an die, die nach der Änderung noch sehen durften. *(Browser-Test, danach Integrationstest)*
+7. Ortsname verdeckte die Personenmarkierung und steht jetzt am Kreisrand. Außerdem 7 Lint-Fehler (u. a. Ref-Zugriffe beim Rendern) behoben.
 
-### CI auf GitHub
-
-- PR #4: Backend, Client sowie Backup und Wiederherstellung sind grün. Der Docker-Job läuft mit der zweiten Korrektur erneut.
-- Phase 5: Der CI-Systemtest prüft jetzt zusätzlich die Einkaufsschnittstelle und den WebSocket über Caddy. Das Ergebnis steht nach dem Push im Pull Request.
+Hinweis: Dass der Server einen „Teleport“ über 300 km als GPS-Sprung verwirft und ein einzelner Ausreißer keine Abfahrt auslöst, hat der Browser-Test ebenfalls bestätigt. Das ist gewolltes Verhalten.
 
 ### Nicht getestet
 
-- **Echter Push auf Handys:** Unverändert fehlen Expo-Konto, Firebase-Projekt und für iPhones das Apple Developer Program. Getestet ist gegen eine simulierte Expo-Schnittstelle.
-- Kamera- und Dateiauswahl in den nativen Apps auf echten Geräten (im Browser getestet)
-- Echtzeit mit mehreren Backend-Prozessen. Vorgesehen ist genau ein Prozess, siehe ARCHITECTURE.md.
+- **Native Apps auf echten Geräten:** Hintergrundortung, Geofencing des Betriebssystems, Android-Vordergrunddienst, Karte mit MapLibre Native. Das braucht einen Development Build (EAS) und Geräte. Getestet sind Typen und Konfiguration.
+- **Echte Kartenkacheln und echte Adresssuche:** Das Testnetz blockiert OpenFreeMap und Nominatim. Getestet wurde mit einem lokalen Kartenstil bzw. einer simulierten Adresssuche.
+- **Echter Push auf Handys:** unverändert (Expo-Konto, Firebase, für iPhones Apple Developer Program)
+- Genauigkeit der Ortung unter realen Bedingungen (Gebäude, Akkusparmodi der Hersteller)
 
 ## Offene Punkte
 
-1. Merge von PR #4, danach Phase 5
-2. Für echten Push: wie in Phase 4 beschrieben
-3. `npm audit`: 3 Warnungen mittlerer Schwere in Entwicklungswerkzeugen (unverändert)
+1. Merge von Phase 6
+2. Rechtliche Prüfung der Standortfreigabe für Minderjährige (DSGVO Art. 8): kann ich nicht ersetzen
+3. Für native Tests: Development Build über EAS (kostenloses Expo-Konto); iPhone-Hintergrundortung und Push praktisch nur mit Apple Developer Program (99 USD/Jahr), Entscheidung bei dir
+4. `npm audit`: Warnungen mittlerer Schwere in Entwicklungswerkzeugen (unverändert)
 
-## Nächste Schritte (Phase 6: SaAnMi Family Locator)
+## Nächste Schritte (Phase 7: Urlaub, Dokumente, Galerie)
 
-- Standortfreigabe pro Person (an, aus, pausieren), sichtbar und jederzeit beendbar
-- Live-Karte mit MapLibre und OpenFreeMap (kostenlos, ohne Schlüssel)
-- Favoritenorte mit Radius, Ankunfts- und Abfahrtsmeldungen (Geofencing mit Stabilisierung gegen GPS-Sprünge)
-- Verlauf abschaltbar und mit Löschfrist; simulierte Standorte immer als solche gekennzeichnet
+- Urlaubsplanung mit Teilnehmern, Packlisten und Zeitraum
+- Dokumentenablage: standardmäßig privat, Freigabe je Dokument, Zugriffe protokolliert
+- Familiengalerie mit Alben, Kommentaren; Entfernen der Standortdaten aus Fotos (abschaltbar)
