@@ -1,0 +1,51 @@
+# SaAnMi APP – Caddy (Reverse Proxy + automatisches HTTPS via Let's Encrypt)
+#
+# SAANMI_DOMAIN  : öffentliche (Sub-)Domain, z. B. familie.duckdns.org
+# ACME_EMAIL     : Kontaktadresse für Zertifikatswarnungen
+# API_UPSTREAM   : interner Backend-Dienst (Standard: api:8000)
+#
+# Für lokale Tests ohne Zertifikat: SAANMI_DOMAIN=":8080" setzen.
+
+{
+	email {$ACME_EMAIL:admin@example.com}
+	# Keine Admin-API nach außen
+	admin off
+}
+
+{$SAANMI_DOMAIN:localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' wss: https:; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		-Server
+	}
+
+	# Upload-Grenze für API (Dateien/Bilder); Feinsteuerung im Backend
+	request_body {
+		max_size 30MB
+	}
+
+	# REST-API und WebSockets (Caddy leitet WebSocket-Upgrades automatisch durch)
+	handle /api/* {
+		reverse_proxy {$API_UPSTREAM:api:8000}
+	}
+
+	# Webanwendung (Single-Page-App): unbekannte Pfade -> index.html
+	handle {
+		root * /srv/web
+		@static path /_expo/* /assets/*
+		header @static Cache-Control "public, max-age=31536000, immutable"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

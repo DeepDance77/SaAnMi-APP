@@ -1,0 +1,87 @@
+# SaAnMi APP – Produktionsbetrieb mit Docker Compose
+#
+#   cp .env.example .env   # Werte anpassen!
+#   docker compose up -d --build
+#
+# Nach außen offen sind NUR die Ports 80 und 443 (Caddy).
+# Datenbank und Backend sind ausschließlich im internen Netz erreichbar.
+
+name: saanmi
+
+services:
+  db:
+    build:
+      context: infrastructure/database
+    image: saanmi/db:16-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?}
+      APP_DB_USER: ${POSTGRES_USER:?}
+      APP_DB_PASSWORD: ${POSTGRES_PASSWORD:?}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks: [backend]
+    # bewusst KEIN "ports:" – die Datenbank ist von außen nicht erreichbar
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: saanmi/api:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SAANMI_ENV: ${SAANMI_ENV:-production}
+      TZ: ${TZ:-Europe/Berlin}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      SECRET_KEY: ${SECRET_KEY:?}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      UPLOAD_DIR: /data/uploads
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+    volumes:
+      - uploads:/data/uploads
+    networks: [backend, frontend]
+
+  caddy:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+      args:
+        EXPO_PUBLIC_API_URL: /api
+    image: saanmi/web:latest
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      SAANMI_DOMAIN: ${SAANMI_DOMAIN:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      API_UPSTREAM: api:8000
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    volumes:
+      - caddy-data:/data     # Zertifikate – nicht löschen!
+      - caddy-config:/config
+    networks: [frontend]
+
+networks:
+  backend:
+    internal: true   # kein Internetzugang, nur db <-> api
+  frontend: {}
+
+volumes:
+  db-data:
+  uploads:
+  caddy-data:
+  caddy-config:
