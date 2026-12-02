@@ -55,7 +55,13 @@ services:
 
   # Hintergrunddienst: Erinnerungen, Push-Versand (Expo -> APNs/FCM), Zustellquittungen
   worker:
+    # Gleiches Image wie "api"; eigener build-Abschnitt, damit Compose es lokal baut
+    # statt es aus dem Internet laden zu wollen (dort gibt es kein saanmi/api)
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
     image: saanmi/api:latest
+    pull_policy: build
     restart: unless-stopped
     command: ["python", "-m", "app.worker"]
     depends_on:
