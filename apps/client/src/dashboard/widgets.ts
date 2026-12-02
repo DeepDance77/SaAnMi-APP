@@ -1,0 +1,64 @@
+import type { FeatureArea, PermissionAction } from '@saanmi/shared-types';
+import { DASHBOARD_WIDGETS } from '@saanmi/shared-types';
+
+import type { IconName } from '@/components/ui';
+
+/** Kachel-IDs – identisch mit der Prüfung im Backend (UserSettings.dashboard_widgets). */
+export const WIDGET_IDS = DASHBOARD_WIDGETS;
+export type WidgetId = (typeof WIDGET_IDS)[number];
+
+export interface WidgetDef {
+  id: WidgetId;
+  title: string;
+  icon: IconName;
+  /** Benötigtes Recht, damit die Kachel angeboten wird */
+  area: FeatureArea;
+  /** Phase, in der der Inhalt freigeschaltet wird (null = schon verfügbar) */
+  availableFrom: number | null;
+}
+
+export const WIDGETS: Record<WidgetId, WidgetDef> = {
+  family: { id: 'family', title: 'Familie', icon: 'people', area: 'users', availableFrom: null },
+  calendar: { id: 'calendar', title: 'Nächste Termine', icon: 'calendar', area: 'calendar', availableFrom: 4 },
+  tasks: { id: 'tasks', title: 'Aufgaben', icon: 'checkbox', area: 'tasks', availableFrom: 4 },
+  shopping: { id: 'shopping', title: 'Einkaufslisten', icon: 'cart', area: 'shopping', availableFrom: 5 },
+  messages: { id: 'messages', title: 'Nachrichten', icon: 'chatbubbles', area: 'messages', availableFrom: 5 },
+  reminders: { id: 'reminders', title: 'Erinnerungen', icon: 'alarm', area: 'tasks', availableFrom: 4 },
+  notifications: {
+    id: 'notifications',
+    title: 'Benachrichtigungen',
+    icon: 'notifications',
+    area: 'dashboard',
+    availableFrom: 4,
+  },
+  locator: { id: 'locator', title: 'Familienkarte', icon: 'map', area: 'locator', availableFrom: 6 },
+};
+
+/** Standardauswahl, solange der Benutzer nichts angepasst hat. */
+export const DEFAULT_WIDGETS: WidgetId[] = [...WIDGET_IDS];
+
+type Can = (area: FeatureArea, action: PermissionAction) => boolean;
+
+/** Kacheln, die der Benutzer überhaupt sehen darf (Anzeige – Prüfung erfolgt im Backend). */
+export function allowedWidgets(can: Can): WidgetId[] {
+  return WIDGET_IDS.filter((id) => can(WIDGETS[id].area, 'read'));
+}
+
+/** Sichtbare Kacheln in gewünschter Reihenfolge, gefiltert nach Berechtigung. */
+export function visibleWidgets(saved: string[] | null | undefined, can: Can): WidgetId[] {
+  const allowed = new Set(allowedWidgets(can));
+  const order = (saved ?? DEFAULT_WIDGETS).filter((id): id is WidgetId =>
+    (WIDGET_IDS as readonly string[]).includes(id),
+  );
+  return order.filter((id) => allowed.has(id));
+}
+
+/** Verschiebt eine Kachel um eine Position (unveränderlich). */
+export function move(list: WidgetId[], id: WidgetId, delta: -1 | 1): WidgetId[] {
+  const i = list.indexOf(id);
+  const j = i + delta;
+  if (i < 0 || j < 0 || j >= list.length) return list;
+  const next = [...list];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
