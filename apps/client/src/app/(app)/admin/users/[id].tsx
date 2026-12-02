@@ -224,7 +224,7 @@ export default function EditUserScreen() {
                       <Pressable
                         key={action}
                         accessibilityRole="checkbox"
-                        accessibilityState={{ checked: on }}
+                        aria-checked={on}
                         accessibilityLabel={`${FEATURE_AREA_LABELS[area]}: ${PERMISSION_ACTION_LABELS[action]}`}
                         onPress={() => setDesired(toggle(desired, area, action))}
                         className={`rounded-sm px-2 py-1 ${on ? 'bg-light-primary dark:bg-dark-primary' : 'bg-light-surfaceMuted dark:bg-dark-surfaceMuted'}`}

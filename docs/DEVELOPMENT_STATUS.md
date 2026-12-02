@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.6.1 · **Phase:** 6 (SaAnMi Family Locator) + kostenlose iPhone-Lösung · **Stand:** 02.12.2026
+**Version:** 0.7.0 · **Phase:** 7 (Urlaub, Dokumente, Galerie) · **Stand:** 02.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -11,10 +11,11 @@
 | 3 – Dashboard und Designsystem | ✅ freigegeben (PR #3) |
 | 4 – Kalender, Aufgaben, Benachrichtigungen | ✅ freigegeben (PR #4) |
 | 5 – Einkaufsmanager und Nachrichten | ✅ freigegeben (PR #5) |
-| 6 – Family Locator | ✅ umgesetzt und lokal getestet, Branch `phase-6/family-locator`, Merge ausstehend |
-| 6.1 – kostenlose iPhone-Lösung | ✅ umgesetzt und lokal getestet, Branch `phase-6.1/iphone-kostenlos` (baut auf Phase 6 auf), Merge ausstehend |
-| 7 – Urlaub, Dokumente, Galerie | ▶ als Nächstes |
-| 8–10 | offen |
+| 6 – Family Locator | ✅ freigegeben (PR #6, zusammen mit 0.6.1) |
+| 6.1 – kostenlose iPhone-Lösung | ✅ freigegeben (PR #6) |
+| 7 – Urlaub, Dokumente, Galerie | ✅ umgesetzt und lokal getestet, Branch `phase-7/urlaub-dokumente-galerie`, Merge ausstehend |
+| 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ▶ als Nächstes |
+| 9–10 | offen |
 
 ## Phase 6: umgesetzte Komponenten
 
@@ -30,6 +31,15 @@
 | Daten | nur letzter Standort; Verlauf optional mit Frist; alles löschbar inkl. abgeleiteter Meldungen; Worker zieht Fristen nach |
 | Qualität | ESLint eingeführt (0 Fehler) und in die CI aufgenommen |
 
+## Phase 7: umgesetzte Komponenten
+
+| Bereich | Inhalt |
+|---|---|
+| Urlaubsplaner | Urlaube mit Ziel, Zeitraum, Teilnehmern, Unterkunft, An-/Rückreise, Notizen; Kalendertermin mit Erinnerung; gemeinsame Packliste (live); verknüpfte Dokumente und Alben |
+| Dokumente | Hochladen (PDF/Bild), Kategorien, Personen, Suche/Filter, Vorschau, Anzeigen/Herunterladen, Löschen; standardmäßig privat, Freigaben; Zugriffsprotokoll |
+| Galerie | Alben (Familie/ausgewählte), Mehrfach-Upload, Vorschaubilder, ohne GPS, Aufnahmedatum, Personen, Kommentare, Favoriten, Herunterladen, Löschen |
+| Bedienungshilfen | `aria-checked`/`aria-disabled` für Kontrollkästchen, Chips und Knöpfe (betraf auch frühere Phasen) |
+
 ## Version 0.6.1: kostenlose iPhone-Lösung
 
 | Bereich | Inhalt |
@@ -40,7 +50,19 @@
 
 ## Tatsächlich ausgeführte Tests (02.12.2026)
 
-**Stand 0.6.1** (komplett neu ausgeführt):
+**Stand 0.7.0** (komplett neu ausgeführt):
+
+| Test | Ergebnis |
+|---|---|
+| Backend `ruff` + `pytest` | ✅ **144 von 144**. Neu: 10 Tests (Urlaub mit Kalendertermin und Erinnerungszeit, Termin im Kalender gesperrt, Meldungen an Teilnehmer, Prüfungen, Packliste für Teilnehmer inkl. Kinder; Dokumente privat auch für Admins, gezielte Freigabe, Familienfreigabe, Zugriffsprotokoll, Bild ohne GPS mit Vorschau, Filter, Kinder ohne Zugriff, ungültige Dateien; Urlaubsseite nur mit sichtbaren Dokumenten/Alben; Galerie mit Aufnahmedatum (Zeitzone), Download-Name, eine Meldung pro Upload, Personen, Favoriten, Kommentare, Löschrechte; Album nur für ausgewählte; Upload alles oder nichts) |
+| Migration `0007_trips_docs_gallery` | ✅ hoch, runter, hoch; `alembic check` ohne Abweichungen |
+| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler, **62 von 62** (neu: Urlaubsformular inkl. Sommer-/Winterzeit, Urlaubsstatus nach deutschem Kalendertag, Foto-Raster) |
+| **Browser-E2E Phase 7** (Andreas Desktop, Sabrina Handy) | ✅ **11 von 11**: Urlaub anlegen und Kalendertermin; Meldung und Navigation über „Mehr“; Packliste live in beide Richtungen; Dokument aus dem Urlaub (Titel aus Dateiname, Kategorie vorausgewählt); neues Dokument privat; gezielte Freigabe mit Meldung und Download (unverändert); Album zum Urlaub mit 2 Fotos; gespeicherte Fotos ohne GPS mit Aufnahmedatum; Favorit und Kommentar; Kommentar-Meldung und „Meine Favoriten“; Urlaubsseite bündelt alles |
+| **Browser-E2E Regression** | ✅ Phase 2: 11/11, 3: 8/8, 4: 11/11, 5: 10/10, 6: 12/12, 0.6.1: 8/8 |
+
+**Fehler, die die Tests in Phase 7 gefunden haben (behoben):** Kontrollkästchen meldeten ihren Zustand im Browser nicht (Browser-Test → betraf auch Einkauf, Aufgaben, Rechteverwaltung, Chips und Knöpfe).
+
+**Stand 0.6.1:**
 
 | Test | Ergebnis |
 |---|---|
@@ -89,8 +111,8 @@ Hinweis: Dass der Server einen „Teleport“ über 300 km als GPS-Sprung verwir
 3. Für den Android-Test: Development Build über EAS (kostenloses Expo-Konto und kostenloses Firebase-Projekt). iPhones nutzen die Web-App (kostenlos).
 4. `npm audit`: Warnungen mittlerer Schwere in Entwicklungswerkzeugen (unverändert)
 
-## Nächste Schritte (Phase 7: Urlaub, Dokumente, Galerie)
+## Nächste Schritte (Phase 8: Wunschlisten, Rezepte, Essensplan, Pinnwand)
 
-- Urlaubsplanung mit Teilnehmern, Packlisten und Zeitraum
-- Dokumentenablage: standardmäßig privat, Freigabe je Dokument, Zugriffe protokolliert
-- Familiengalerie mit Alben, Kommentaren; Entfernen der Standortdaten aus Fotos (abschaltbar)
+- Wunschlisten je Person, mit „wird verschenkt“-Markierung, die die beschenkte Person nicht sieht
+- Rezepte mit Zutaten; Essensplan pro Woche; Zutaten auf die Einkaufsliste übernehmen
+- Familien-Pinnwand mit Beiträgen und Kommentaren

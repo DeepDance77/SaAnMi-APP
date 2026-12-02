@@ -5,7 +5,17 @@ import type { ImageStyle, StyleProp } from 'react-native';
 import { apiBlob, getAccessToken, getApiBaseUrl } from '@/lib/api';
 
 /** Geschütztes Bild (nur mit Anmeldung abrufbar): Web lädt als Blob, nativ mit Token-Header. */
-export function AuthImage({ path, style, label }: { path: string; style: StyleProp<ImageStyle>; label: string }) {
+export function AuthImage({
+  path,
+  style,
+  label,
+  resizeMode = 'cover',
+}: {
+  path: string;
+  style: StyleProp<ImageStyle>;
+  label: string;
+  resizeMode?: 'cover' | 'contain';
+}) {
   const [webUri, setWebUri] = useState<string | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -25,14 +35,14 @@ export function AuthImage({ path, style, label }: { path: string; style: StylePr
   }, [path]);
   if (Platform.OS === 'web') {
     if (!webUri) return <View style={style} className="items-center justify-center"><ActivityIndicator /></View>;
-    return <Image accessibilityLabel={label} source={{ uri: webUri }} style={style} resizeMode="cover" />;
+    return <Image accessibilityLabel={label} source={{ uri: webUri }} style={style} resizeMode={resizeMode} />;
   }
   return (
     <Image
       accessibilityLabel={label}
       source={{ uri: `${getApiBaseUrl()}/v1${path}`, headers: { Authorization: `Bearer ${getAccessToken() ?? ''}` } }}
       style={style}
-      resizeMode="cover"
+      resizeMode={resizeMode}
     />
   );
 }

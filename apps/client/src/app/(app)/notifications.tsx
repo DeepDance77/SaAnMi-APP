@@ -36,6 +36,14 @@ export default function NotificationsScreen() {
       router.push({ pathname: '/calendar/edit', params: { id: n.data.event_id } });
     } else if (n.data.kind === 'message' && n.data.conversation_id) {
       router.push({ pathname: '/messages/[id]', params: { id: String(n.data.conversation_id) } });
+    } else if (n.data.kind === 'trip' && n.data.trip_id) {
+      router.push({ pathname: '/trips/[id]', params: { id: n.data.trip_id } });
+    } else if (n.data.kind === 'document' && n.data.document_id) {
+      router.push({ pathname: '/documents/[id]', params: { id: n.data.document_id } });
+    } else if (n.data.kind === 'gallery' && n.data.photo_id) {
+      router.push({ pathname: '/gallery/photo', params: { id: n.data.photo_id } });
+    } else if (n.data.kind === 'gallery' && n.data.album_id) {
+      router.push({ pathname: '/gallery/[id]', params: { id: n.data.album_id } });
     } else if (n.data.kind === 'locator') {
       router.push('/locator');
     } else if (n.data.kind === 'task' && n.data.task_id) {

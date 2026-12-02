@@ -186,6 +186,14 @@ jobs:
           curl -fsS http://localhost/manifest.webmanifest | grep -q '"display": "standalone"'
           curl -fsS http://localhost/ | grep -q 'rel="manifest"'
           curl -fsSI http://localhost/ | grep -i 'content-security-policy' | grep -q "worker-src 'self' blob:"
+          # Phase 7: Urlaub mit Kalendertermin, Dokumente (privat), Galerie über Caddy
+          curl -fsS -X POST http://localhost/api/v1/trips -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"title":"CI-Urlaub","start_date":"2027-07-10","end_date":"2027-07-12"}' | grep -q '"calendar_event_id":"'
+          printf '%%PDF-1.4\n%%%%EOF' > /tmp/ci.pdf
+          curl -fsS -X POST http://localhost/api/v1/documents -H "Authorization: Bearer $TOKEN" \
+            -F title=CI-Dokument -F file=@/tmp/ci.pdf | grep -q '"visibility":"private"'
+          curl -fsS http://localhost/api/v1/gallery/albums -H "Authorization: Bearer $TOKEN" | grep -q '^\['
           # Einkauf: Standardgeschäfte, Liste und Artikel
           curl -fsS http://localhost/api/v1/shopping/stores -H "Authorization: Bearer $TOKEN" | grep -q '"name":"Aldi"'
           LIST=$(curl -fsS -X POST http://localhost/api/v1/shopping/lists -H "Authorization: Bearer $TOKEN" \

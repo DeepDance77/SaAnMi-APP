@@ -27,7 +27,8 @@ function ItemRow({ item, onToggle, onDelete, canUpdate, canDelete }: {
     <View className="min-h-12 flex-row items-center gap-3">
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: item.checked, disabled: !canUpdate }}
+        aria-checked={item.checked}
+        aria-disabled={!canUpdate}
         accessibilityLabel={item.name}
         disabled={!canUpdate}
         onPress={onToggle}

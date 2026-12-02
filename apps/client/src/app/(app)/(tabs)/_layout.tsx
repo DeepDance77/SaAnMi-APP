@@ -66,6 +66,18 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="trips"
+        options={{ title: 'Urlaub', tabBarIcon: icon('airplane'), href: show(can('trips', 'read')), ...phoneHidden }}
+      />
+      <Tabs.Screen
+        name="documents"
+        options={{ title: 'Dokumente', tabBarIcon: icon('folder'), href: show(can('documents', 'read')), ...phoneHidden }}
+      />
+      <Tabs.Screen
+        name="gallery"
+        options={{ title: 'Galerie', tabBarIcon: icon('images'), href: show(can('gallery', 'read')), ...phoneHidden }}
+      />
+      <Tabs.Screen
         name="locator"
         options={{ title: 'Familienkarte', tabBarIcon: icon('map'), href: show(can('locator', 'read')), ...phoneHidden }}
       />

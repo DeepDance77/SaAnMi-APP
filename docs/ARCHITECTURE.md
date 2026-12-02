@@ -164,6 +164,14 @@ Abstände berechnet PostGIS (`geography`, `ST_Distance`). Die Spalte `geog` wird
 
 **Grenzen der Plattformen:** iOS und Android begrenzen Hintergrundortung (Energiesparen, Hersteller-Akkuoptimierungen). Meldungen können sich deshalb um einige Minuten verzögern. Die App fordert „Immer erlauben“ an und erklärt warum, kann aber nichts erzwingen.
 
+## Urlaub, Dokumente, Galerie (Phase 7)
+
+- **Module:** `app/modules/trips`, `documents`, `gallery` (je `models.py` + `router.py`). Die Sichtbarkeitsregeln stehen als Abfragen bereit (`visible_documents_query`, `visible_albums_query`) und werden auch von der Urlaubsseite genutzt. So zeigt sie nur Dokumente und Alben, die die Person sehen darf.
+- **Kalender:** Jeder Urlaub pflegt einen Ganztagstermin (`sync_calendar_event`). Erinnerungen laufen über den bestehenden Worker.
+- **Dateien:** `core/files.py` → `store_image()` erzeugt Bild (max. 4096 px) und Vorschau (480 px) als WebP und liest vorher das Aufnahmedatum aus. Alle Metadaten (auch GPS) fallen weg. PDFs werden an der Signatur erkannt.
+- **Empfänger von Meldungen** prüft `users/access.py` (`family_users_with`), damit nur Personen mit Leserecht benachrichtigt werden.
+- **Client:** Listen als Tabs (am Handy unter „Mehr“), Unterseiten unter `app/(app)/trips|documents|gallery`. Hochladen mit `expo-document-picker` und `expo-image-picker`. Geschützte Bilder lädt `AuthImage` (Web: Blob mit Anmeldung, nativ: Token-Header).
+
 ## Kostenlose iPhone-Lösung (Version 0.6.1)
 
 Ohne Apple Developer Program (Vorgabe: alles kostenlos):

@@ -206,6 +206,49 @@ Recht: Bereich `locator` (Kinder lesen, Gäste haben keinen Zugriff). Zusätzlic
 | `POST /location/shortcut/{token}/arrive` bzw. `/leave` | **Ohne Anmeldung** (Link = Schlüssel), für die Kurzbefehle-App. Antwort `{"result": "arrival"/"departure"/"unchanged", "text"}`. Freigabe nicht aktiv oder Ort deaktiviert: 409; unbekannter Link: 404; zu viele Aufrufe: 429 |
 | `GET /location/geocode?q=` | Adresssuche (Nominatim, über den Server, zwischengespeichert, max. 1/s). Nicht erreichbar: 502; abgeschaltet: 503 |
 
+### Urlaubsplaner `/trips` (Phase 7)
+
+Recht: Bereich `trips`. Bearbeiten: Ersteller und Teilnehmer mit `update`, außerdem `manage`. Packliste: zusätzlich alle Teilnehmer.
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /trips` | Alle Urlaube der Familie mit Packlisten-Zählern |
+| `POST /trips`, `PUT /trips/{id}` | Anlegen/Ändern: `title`, `destination`, `start_date`, `end_date` (YYYY-MM-DD), `notes`, Unterkunft (`accommodation_name/_address/_notes`), `outbound_at`/`return_at` (mit Zeitzone) und Hinweise, `reminder_days` (0, 1, 3, 7, 14), `participant_ids`. Legt bzw. aktualisiert einen Ganztagstermin (Kategorie `vacation`) mit Erinnerung um 18 Uhr |
+| `GET /trips/{id}` | Mit Packliste, **nur sichtbaren** Dokumenten und Alben |
+| `DELETE /trips/{id}` | Ersteller mit `delete` oder `manage`; löscht auch den Kalendertermin |
+| `POST /trips/{id}/packing`, `PATCH/DELETE /trips/packing/{item_id}` | Packliste: `title`, `assignee_id`, `packed` |
+
+Kalendertermine eines Urlaubs lassen sich im Kalender nicht ändern oder löschen (409), sonst würde die nächste Änderung im Urlaubsplaner sie überschreiben.
+
+### Dokumente `/documents` (Phase 7)
+
+Recht: Bereich `documents`. Sichtbarkeit siehe SECURITY.md (standardmäßig privat).
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET /documents?category=&person_id=&trip_id=&q=` | Sichtbare Dokumente, neueste zuerst |
+| `POST /documents` | Multipart: `file` (PDF, JPEG, PNG, WebP), `title`, `category` (identity, insurance, contract, health, school, finance, home, vehicle, travel, other), `visibility` (private/family, Standard private), `note`, mehrfach `person_ids` und `share_ids`, `trip_id` |
+| `GET /documents/{id}` | Angaben; `share_ids` nur für den Eigentümer |
+| `PATCH /documents/{id}` | Titel, Kategorie, Notiz, Personen, Urlaub; `visibility` und `share_ids` nur der Eigentümer |
+| `DELETE /documents/{id}` | Eigentümer (bzw. Verwaltung bei Familiendokumenten) mit `delete` |
+| `GET /documents/{id}/file?download=` | Datei (inline oder als Download); Zugriffe auf fremde Dokumente werden protokolliert |
+| `GET /documents/{id}/thumb` | Vorschaubild (nur bei Bildern) |
+
+### Galerie `/gallery` (Phase 7)
+
+Recht: Bereich `gallery` (Kinder: lesen und hochladen/kommentieren).
+
+| Methode und Pfad | Zweck |
+|---|---|
+| `GET/POST /gallery/albums`, `GET/PATCH/DELETE /gallery/albums/{id}` | Alben: `title`, `description`, `visibility` (family/members), `member_ids`, `trip_id`, `cover_photo_id` |
+| `GET /gallery/albums/{id}/photos?limit=&offset=` | Fotos, nach Aufnahmedatum |
+| `POST /gallery/albums/{id}/photos` | Multipart: bis zu 20 × `photos`, optional `caption`. Alles oder nichts |
+| `GET/PATCH/DELETE /gallery/photos/{id}` | Foto mit Kommentaren; ändern: Beschreibung und Personen (`person_ids`) |
+| `GET /gallery/photos/{id}/file?download=`, `/thumb` | Bild (max. 4096 px) bzw. Vorschau (480 px), WebP ohne Metadaten |
+| `PUT /gallery/photos/{id}/favorite?favorite=` | Persönlicher Favorit |
+| `GET /gallery/favorites` | Eigene Favoriten (nur aus sichtbaren Alben) |
+| `POST /gallery/photos/{id}/comments`, `DELETE /gallery/comments/{id}` | Kommentare |
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen
@@ -223,9 +266,12 @@ Ohne gültige Anmeldung schließt der Server mit Code **4401**. Nachrichten übe
 | `{"type":"read","conversation_id","user_id"}` | Mitglieder des Gesprächs |
 | `{"type":"location","user_id"}` (ab Phase 6) | Alle, die diesen Standort sehen dürfen |
 | `{"type":"notification"}` (ab Phase 6) | Empfänger einer neuen Ankunfts- oder Abfahrtsmeldung |
+| `{"type":"trip","trip_id"}` (ab Phase 7) | Alle mit Leserecht `trips` |
+| `{"type":"document","document_id"}` (ab Phase 7) | Personen, die das Dokument neu sehen dürfen |
+| `{"type":"gallery","album_id"}` (ab Phase 7) | Alle, die das Album sehen dürfen (bei Änderungen auch die bisherigen) |
 
 ## Geplant
 
 | Phase | Bereich | Pfade (Entwurf) |
 |---|---|---|
-| 7–9 | Weitere Module | `/trips`, `/documents`, `/gallery`, `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |
+| 8–9 | Weitere Module | `/wishlists`, `/recipes`, `/meal-plans`, `/board`, `/budget` |

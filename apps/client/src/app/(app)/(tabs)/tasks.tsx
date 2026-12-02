@@ -28,7 +28,8 @@ function TaskRow({ t, onToggle, canUpdate }: { t: Task; onToggle: () => void; ca
     <View className="flex-row items-center gap-3 rounded-md bg-light-surface p-3 dark:bg-dark-surface">
       <Pressable
         accessibilityRole="checkbox"
-        accessibilityState={{ checked: done, disabled: !canUpdate }}
+        aria-checked={done}
+        aria-disabled={!canUpdate}
         accessibilityLabel={`${t.title} ${done ? 'wieder öffnen' : 'erledigt'}`}
         disabled={!canUpdate}
         onPress={onToggle}

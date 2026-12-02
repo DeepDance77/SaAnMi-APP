@@ -12,11 +12,14 @@ from app.core.config import get_settings
 from app.core.middleware import SecurityHeadersMiddleware
 from app.modules.auth import router as auth_router
 from app.modules.calendar import router as calendar_router
+from app.modules.documents import router as documents_router
+from app.modules.gallery import router as gallery_router
 from app.modules.locator import router as locator_router
 from app.modules.messages import router as messages_router
 from app.modules.notifications import router as notifications_router
 from app.modules.shopping import router as shopping_router
 from app.modules.tasks import router as tasks_router
+from app.modules.trips import router as trips_router
 from app.modules.users import router as users_router
 
 API_PREFIX = "/api/v1"
@@ -53,6 +56,9 @@ def create_app() -> FastAPI:
     app.include_router(shopping_router.router, prefix=API_PREFIX)
     app.include_router(messages_router.router, prefix=API_PREFIX)
     app.include_router(locator_router.router, prefix=API_PREFIX)
+    app.include_router(trips_router.router, prefix=API_PREFIX)
+    app.include_router(documents_router.router, prefix=API_PREFIX)
+    app.include_router(gallery_router.router, prefix=API_PREFIX)
     return app
 
 

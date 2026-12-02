@@ -9,6 +9,9 @@ export default function MoreScreen() {
   return (
     <Screen>
       <Card>
+        {can('trips', 'read') ? <ListItem icon="airplane" title="Urlaub" onPress={() => router.push('/trips')} /> : null}
+        {can('documents', 'read') ? <ListItem icon="folder" title="Dokumente" onPress={() => router.push('/documents')} /> : null}
+        {can('gallery', 'read') ? <ListItem icon="images" title="Galerie" onPress={() => router.push('/gallery')} /> : null}
         {can('locator', 'read') ? <ListItem icon="map" title="Familienkarte" onPress={() => router.push('/locator')} /> : null}
         {can('tasks', 'read') ? <ListItem icon="checkbox" title="Aufgaben" onPress={() => router.push('/tasks')} /> : null}
         {can('users', 'read') ? <ListItem icon="people" title="Familie" onPress={() => router.push('/family')} /> : null}
