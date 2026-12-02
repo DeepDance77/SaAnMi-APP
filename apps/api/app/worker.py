@@ -286,6 +286,20 @@ def heartbeat(db: Session, now: datetime) -> None:
     db.commit()
 
 
+def healthcheck(max_age: timedelta = timedelta(minutes=2)) -> int:
+    """0 = gesund (Lebenszeichen jünger als max_age), 1 = ungesund."""
+    db = _session_factory()()
+    try:
+        meta = db.get(AppMeta, "worker_heartbeat")
+        if meta is None:
+            return 1
+        return 0 if datetime.now(UTC) - datetime.fromisoformat(meta.value) <= max_age else 1
+    except Exception:  # noqa: BLE001
+        return 1
+    finally:
+        db.close()
+
+
 def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int]:
     now = now or datetime.now(UTC)
     lookback = timedelta(minutes=get_settings().worker_lookback_minutes)
@@ -305,7 +319,14 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.worker")
     parser.add_argument("--once", action="store_true", help="nur ein Durchlauf")
+    parser.add_argument(
+        "--healthcheck",
+        action="store_true",
+        help="Docker-Gesundheitsprüfung: Lebenszeichen aktuell?",
+    )
     args = parser.parse_args(argv)
+    if args.healthcheck:
+        return healthcheck()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     stop = {"flag": False}
 

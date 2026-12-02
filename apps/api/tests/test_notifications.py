@@ -267,3 +267,15 @@ def test_readiness_zeigt_worker_lebenszeichen(client, db_ready):
         worker.run_once(http)
     body = client.get("/api/v1/health/ready").json()
     assert body["worker_last_seen"] is not None
+
+
+def test_worker_gesundheitspruefung(db_ready):
+    from app import worker
+
+    with FakeExpo().client() as http:
+        worker.run_once(http, now=datetime.now(UTC) - timedelta(minutes=10))
+    assert worker.healthcheck() == 1  # Lebenszeichen zu alt
+    with FakeExpo().client() as http:
+        worker.run_once(http)
+    assert worker.healthcheck() == 0
+    assert worker.main(["--healthcheck"]) == 0

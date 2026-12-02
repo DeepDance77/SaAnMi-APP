@@ -74,7 +74,12 @@ services:
       SECRET_KEY: ${SECRET_KEY:?}
       EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
     healthcheck:
-      disable: true
+      # Gesund, wenn das Lebenszeichen in der Datenbank höchstens 2 Minuten alt ist
+      test: ["CMD", "python", "-m", "app.worker", "--healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 30s
+      retries: 3
     networks: [backend, frontend]   # frontend: Internetzugang zum Push-Dienst
 
   caddy:
