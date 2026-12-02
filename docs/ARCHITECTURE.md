@@ -172,6 +172,13 @@ Abstände berechnet PostGIS (`geography`, `ST_Distance`). Die Spalte `geog` wird
 - **Empfänger von Meldungen** prüft `users/access.py` (`family_users_with`), damit nur Personen mit Leserecht benachrichtigt werden.
 - **Client:** Listen als Tabs (am Handy unter „Mehr“), Unterseiten unter `app/(app)/trips|documents|gallery`. Hochladen mit `expo-document-picker` und `expo-image-picker`. Geschützte Bilder lädt `AuthImage` (Web: Blob mit Anmeldung, nativ: Token-Header).
 
+## Wunschlisten, Essensplan, Pinnwand (Phase 8)
+
+- **Module:** `app/modules/wishlists`, `meals`, `board` (je `models.py` + `router.py`). Sichtbarkeit der Wunschlisten zentral in `visible_lists_query`; der Überraschungsschutz entscheidet pro Antwort (`_hide_reservation`), nicht im Client.
+- **Rezept → Einkaufsliste:** `meals/router.py` rechnet Mengen auf die Portionen um, fasst gleiche Zutaten (Name + Einheit, Groß-/Kleinschreibung egal) zusammen und legt normale Einträge der Einkaufsliste an (mit Hinweis „für …“). Dafür ist zusätzlich `shopping:create` nötig; die Einkaufsliste bekommt ihr übliches Echtzeit-Ereignis.
+- **Pinnwand:** Meldungen über den bestehenden Benachrichtigungsdienst (Kategorie `board`, abschaltbar), Anheften nur Verwaltung, `expires_at` blendet Ankündigungen automatisch aus.
+- **Client:** Tabs „Pinnwand“, „Essensplan“, „Wunschlisten“ (am Handy unter „Mehr“); Unterseiten unter `app/(app)/wishlists|meals|board`. Preise, Mengen und Wochen rechnet `src/meals/format.ts` (deutsche Schreibweise, Europe/Berlin). Neue Dashboard-Kacheln „Pinnwand“ und „Essensplan“.
+
 ## Kostenlose iPhone-Lösung (Version 0.6.1)
 
 Ohne Apple Developer Program (Vorgabe: alles kostenlos):

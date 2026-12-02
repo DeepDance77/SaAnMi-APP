@@ -200,6 +200,18 @@ jobs:
             -H 'Content-Type: application/json' -d '{"name":"CI-Liste"}' | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
           curl -fsS -X POST "http://localhost/api/v1/shopping/lists/$LIST/items" -H "Authorization: Bearer $TOKEN" \
             -H 'Content-Type: application/json' -d '{"name":"Milch","quantity":"2 l"}' | grep -q '"checked":false'
+          # Phase 8: Wunschliste, Rezept → Einkaufsliste (6 statt 4 Portionen), Pinnwand
+          curl -fsS -X POST http://localhost/api/v1/wishlists -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d '{"title":"CI-Wünsche"}' | grep -q '"kind":"personal"'
+          RECIPE=$(curl -fsS -X POST http://localhost/api/v1/meals/recipes -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' \
+            -d '{"title":"CI-Nudeln","servings":4,"ingredients":[{"name":"Nudeln","amount":500,"unit":"g"}]}' \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
+          curl -fsS -X POST http://localhost/api/v1/meals/to-shopping -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d "{\"list_id\":\"$LIST\",\"recipe_id\":\"$RECIPE\",\"servings\":6}" \
+            | grep -q '"750 g Nudeln"'
+          curl -fsS -X POST http://localhost/api/v1/board -H "Authorization: Bearer $TOKEN" \
+            -F body=CI-Pinnwand -F kind=important | grep -q '"kind":"important"'
           # WebSocket über Caddy: Anmeldung und Ping (Python-Bibliothek websockets)
           pip install -q websockets
           python3 - <<PY

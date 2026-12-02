@@ -78,6 +78,18 @@ export default function TabsLayout() {
         options={{ title: 'Galerie', tabBarIcon: icon('images'), href: show(can('gallery', 'read')), ...phoneHidden }}
       />
       <Tabs.Screen
+        name="board"
+        options={{ title: 'Pinnwand', tabBarIcon: icon('clipboard'), href: show(can('board', 'read')), ...phoneHidden }}
+      />
+      <Tabs.Screen
+        name="meals"
+        options={{ title: 'Essensplan', tabBarIcon: icon('restaurant'), href: show(can('meals', 'read')), ...phoneHidden }}
+      />
+      <Tabs.Screen
+        name="wishlists"
+        options={{ title: 'Wunschlisten', tabBarIcon: icon('gift'), href: show(can('wishlists', 'read')), ...phoneHidden }}
+      />
+      <Tabs.Screen
         name="locator"
         options={{ title: 'Familienkarte', tabBarIcon: icon('map'), href: show(can('locator', 'read')), ...phoneHidden }}
       />

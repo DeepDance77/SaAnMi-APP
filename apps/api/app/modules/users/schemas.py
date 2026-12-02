@@ -54,7 +54,16 @@ def check_password(v: str) -> str:
 
 
 DashboardWidget = Literal[
-    "family", "calendar", "tasks", "shopping", "messages", "reminders", "notifications", "locator"
+    "family",
+    "calendar",
+    "tasks",
+    "shopping",
+    "messages",
+    "reminders",
+    "notifications",
+    "locator",
+    "board",
+    "meals",
 ]
 
 
@@ -85,6 +94,7 @@ class NotificationSettings(BaseModel):
     trips: bool = True
     locator_arrivals: bool = True
     locator_departures: bool = True
+    board: bool = True
 
 
 # --- Benutzer ----------------------------------------------------------------

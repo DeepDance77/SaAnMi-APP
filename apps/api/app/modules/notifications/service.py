@@ -33,6 +33,8 @@ TYPE_CATEGORY: dict[str, str] = {
     "document_shared": "documents",
     "photos_added": "gallery",
     "photo_comment": "gallery",
+    "board_post": "board",
+    "board_comment": "board",
 }
 
 

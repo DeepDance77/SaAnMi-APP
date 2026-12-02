@@ -114,7 +114,15 @@ def login(
     return issued
 
 
-def refresh(db: Session, request: Request, token: str) -> IssuedTokens:
+# Browser: Mehrere Tabs teilen sich dasselbe Refresh-Cookie. Erneuern zwei Tabs fast
+# gleichzeitig, kommt das gerade ersetzte Token ein zweites Mal an. Innerhalb dieses
+# kurzen Fensters gilt das nicht als Diebstahl: Es gibt nur ein neues Zugriffstoken,
+# KEIN neues Refresh-Token (das Cookie aus der ersten Antwort bleibt gültig).
+CONCURRENT_REFRESH_GRACE = timedelta(seconds=30)
+
+
+def refresh(db: Session, request: Request, token: str, *, web: bool = False) -> IssuedTokens:
+    """Rotiert das Refresh-Token. Bei `refresh_token == ""` wurde nicht rotiert (paralleler Tab)."""
     settings = get_settings()
     now = datetime.now(UTC)
     token_hash = hash_token(token)
@@ -123,6 +131,19 @@ def refresh(db: Session, request: Request, token: str) -> IssuedTokens:
     if session is None:
         # Wurde ein bereits ersetztes Token erneut benutzt? -> möglicher Diebstahl
         stolen = db.scalar(select(AuthSession).where(AuthSession.previous_token_hash == token_hash))
+        if (
+            web
+            and stolen is not None
+            and stolen.revoked_at is None
+            and stolen.expires_at > now
+            and stolen.last_used_at is not None
+            and now - stolen.last_used_at <= CONCURRENT_REFRESH_GRACE
+        ):
+            user = db.get(User, stolen.user_id)
+            if user is not None and user.is_active:
+                issued = _issue(db, user, stolen)
+                issued.refresh_token = ""
+                return issued
         if stolen is not None:
             n = revoke_sessions(db, stolen.user_id, "token_reuse")
             log_event(

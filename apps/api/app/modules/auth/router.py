@@ -78,7 +78,8 @@ def _respond(issued: service.IssuedTokens, response: Response, client: str) -> T
         access_token=issued.access_token, expires_in=issued.expires_in, user=to_me(issued.user)
     )
     if client == "web":
-        _set_cookie(response, issued.refresh_token)
+        if issued.refresh_token:  # leer = paralleler Tab, Cookie bleibt unverändert
+            _set_cookie(response, issued.refresh_token)
     else:
         body.refresh_token = issued.refresh_token
     return body
@@ -123,7 +124,7 @@ def refresh(
     if not token:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Nicht angemeldet.")
     try:
-        issued = service.refresh(db, request, token)
+        issued = service.refresh(db, request, token, web=is_web)
     except ServiceError as e:
         if is_web:
             # Ungültiges Cookie entfernen; Header direkt am Fehler setzen

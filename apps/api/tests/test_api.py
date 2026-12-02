@@ -4,7 +4,7 @@ def test_health_liefert_ok(client):
     body = r.json()
     assert body["status"] == "ok"
     assert body["app"] == "SaAnMi APP"
-    assert body["version"] == "0.7.0"
+    assert body["version"] == "0.8.0"
     assert body["environment"] == "test"
 
 

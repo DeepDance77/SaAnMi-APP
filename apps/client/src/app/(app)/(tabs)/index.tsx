@@ -1,5 +1,14 @@
 import { columnsFor } from '@saanmi/design-system';
-import type { AppNotification, CalendarOccurrence, Conversation, ShoppingListSummary, Task, FamilyMemberLocation } from '@saanmi/shared-types';
+import type {
+  AppNotification,
+  BoardPostOut,
+  CalendarOccurrence,
+  Conversation,
+  FamilyMemberLocation,
+  MealPlanEntry,
+  ShoppingListSummary,
+  Task,
+} from '@saanmi/shared-types';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
@@ -11,6 +20,7 @@ import type { DashboardData } from '@/dashboard/WidgetCard';
 import { WidgetCard } from '@/dashboard/WidgetCard';
 import { visibleWidgets } from '@/dashboard/widgets';
 import { api } from '@/lib/api';
+import { dayKey } from '@/lib/berlin';
 import { greeting, todayLabel } from '@/lib/format';
 import { useFamily } from '@/lib/family';
 import { useNotifications } from '@/lib/notifications';
@@ -32,6 +42,8 @@ export default function DashboardScreen() {
     shopping: null,
     conversations: null,
     locations: null,
+    board: null,
+    meals: null,
   });
   const widgetsKey = (user?.settings.dashboard_widgets ?? []).join(',');
 
@@ -67,6 +79,12 @@ export default function DashboardScreen() {
     if (ids.includes('locator')) {
       api<FamilyMemberLocation[]>('/location/family').then(set('locations')).catch(() => set('locations')(empty()));
     }
+    if (ids.includes('board')) {
+      api<BoardPostOut[]>('/board?limit=3').then(set('board')).catch(() => set('board')(empty()));
+    }
+    if (ids.includes('meals')) {
+      api<MealPlanEntry[]>(`/meals/plan?start=${dayKey(now)}&days=2`).then(set('meals')).catch(() => set('meals')(empty()));
+    }
     if (ids.includes('messages')) {
       api<Conversation[]>('/conversations').then(set('conversations')).catch(() => set('conversations')(empty()));
     }
@@ -75,7 +93,7 @@ export default function DashboardScreen() {
   }, [user?.id, widgetsKey, can, refresh]);
   useFocusEffect(load);
   // Echtzeit: Einkauf, Nachrichten und Standorte auf dem Dashboard aktuell halten
-  useRealtimeEvent((e) => e.type === 'shopping' || e.type === 'message' || e.type === 'location', load);
+  useRealtimeEvent((e) => ['shopping', 'message', 'location', 'board', 'meals'].includes(e.type), load);
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);

@@ -17,8 +17,8 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | 4 | Kalender und Aufgaben, Erinnerungen, Benachrichtigungs- und Push-Grundsystem | 0.4.0 | ✅ abgeschlossen (PR #4) |
 | 5 | Einkaufsmanager (Echtzeit), Familiennachrichten, Gruppen, Anhänge | 0.5.0 | ✅ abgeschlossen (PR #5) |
 | 6 | SaAnMi Family Locator: Standortfreigabe, Live-Karte, Favoritenorte, Geofencing, Ankunfts- und Abfahrtsmeldungen | 0.6.0 / 0.6.1 | ✅ abgeschlossen (PR #6) |
-| 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | **abgeschlossen, Merge ausstehend** |
-| 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | offen |
+| 7 | Urlaubsplaner, Dokumentenverwaltung, Familiengalerie | 0.7.0 | ✅ abgeschlossen (PR #7) |
+| 8 | Wunschlisten, Essensplan und Rezepte, Familien-Pinnwand | 0.8.0 | **abgeschlossen, Merge ausstehend** |
 | 9 | Haushaltsbudget, Diagramme, Auswertungen | 0.9.0 | offen |
 | 10 | Produktivbetrieb: Oracle-Server, Deployment, HTTPS, Backups, Monitoring, iOS- und Android-Builds | 1.0.0 | offen |
 
@@ -124,6 +124,18 @@ Grundlage ist der Masterauftrag vom 02.12.2026. Gearbeitet wird in zehn Phasen. 
 | Packliste dürfen alle Teilnehmer bearbeiten, auch Kinder | „Gemeinsame Planung“; die Urlaubsdaten selbst ändern nur Berechtigte |
 | Galerie: eine Meldung pro Upload (nicht pro Foto) | Keine Benachrichtigungsflut |
 | Bedienungshilfen: Kontrollkästchen und Auswahl-Chips melden ihren Zustand per `aria-*` | Im Browser-Test entdeckt: `accessibilityState` kam im Web nicht an |
+
+## In Phase 8 getroffene Entscheidungen
+
+| Entscheidung | Begründung |
+|---|---|
+| Bei eigenen Wunschlisten verrät die API nicht einmal, *ob* reserviert wurde | Sonst ließe sich die Überraschung aus „reserviert ja/nein“ ableiten. Die Regel gilt im Backend, nicht nur in der Anzeige |
+| Zwei Listenarten: persönliche Wünsche und gemeinsame Familienwünsche | Bei gemeinsamen Wünschen (z. B. neues Sofa) ist Überraschung kein Thema, dort dürfen alle eintragen und sehen Reservierungen |
+| Kinder: Wunschlisten voll, Rezepte und Essensplan nur lesen, Pinnwand lesen und schreiben | Entspricht den Standardrechten aus Phase 2; Erwachsene planen das Essen |
+| Rezept → Einkaufsliste rechnet Portionen um und fasst gleiche Zutaten zusammen | „Woche auf Einkaufsliste“ soll nicht „500 g Spaghetti“ zweimal eintragen |
+| Gelöschte Rezepte bleiben im Essensplan als Text stehen | Der Plan der Woche soll nicht plötzlich Lücken haben |
+| Pinnwand-Ankündigungen mit Ablaufzeit | Hinweise wie „Schornsteinfeger am Dienstag“ verschwinden von selbst |
+| Gleichzeitiges Erneuern aus zwei Browser-Tabs meldet nicht mehr überall ab (30 Sekunden Kulanz, nur Web, ohne neues Refresh-Token) | Im Browser-Test entdeckter Fehler aus Phase 2; die Diebstahlerkennung bleibt sonst unverändert |
 
 ## Offene Entscheidungen (betreffen spätere Phasen)
 
