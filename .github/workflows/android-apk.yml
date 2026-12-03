@@ -1,0 +1,129 @@
+# SaAnMi APP – Android-App als APK bauen (kostenlos, ohne Expo- oder Google-Konto)
+#
+# Echte APK: GitHub → Actions → „Android-APK“ → „Run workflow“ → Server-Adresse eintragen.
+# Ergebnis: Artefakt „SaAnMi-APP-<version>“ zum Herunterladen (30 Tage aufbewahrt).
+#
+# Signatur: Sind die Repository-Secrets SAANMI_KEYSTORE_BASE64, SAANMI_KEYSTORE_PASSWORD,
+# SAANMI_KEY_ALIAS und SAANMI_KEY_PASSWORD gesetzt, wird mit DEINEM Schlüssel signiert
+# (nötig, damit spätere Updates sich über die alte Version installieren lassen).
+# Ohne Secrets entsteht ein Testbau mit Debug-Schlüssel. Anleitung: docs/DEPLOYMENT.md, Abschnitt 5.
+name: Android-APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Server-Adresse der API, z. B. https://familie-muster.duckdns.org/api"
+        required: true
+  # Testbau, wenn sich die native Konfiguration in einem Branch ändert
+  push:
+    branches-ignore: [main]
+    paths:
+      - .github/workflows/android-apk.yml
+      - apps/client/plugins/**
+      - apps/client/app.json
+      - apps/client/package.json
+      - package-lock.json
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: APK bauen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      # Nur die Adresse des eigenen Servers – keine Geheimnisse im App-Bundle
+      EXPO_PUBLIC_API_URL: ${{ inputs.api_url || 'https://example.invalid/api' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+      - run: npm ci --no-audit --no-fund
+
+      - name: Adresse prüfen
+        run: |
+          case "$EXPO_PUBLIC_API_URL" in
+            https://*/api) echo "Server: $EXPO_PUBLIC_API_URL" ;;
+            *) echo "::error::Bitte die Adresse im Format https://…/api angeben"; exit 1 ;;
+          esac
+
+      - name: Version und Signatur vorbereiten
+        env:
+          KEYSTORE_B64: ${{ secrets.SAANMI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.SAANMI_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.SAANMI_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.SAANMI_KEY_PASSWORD }}
+        run: |
+          VERSION=$(node -p "require('./apps/client/package.json').version")
+          IFS=. read -r MA MI PA <<<"$VERSION"
+          echo "SAANMI_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "SAANMI_VERSION_CODE=$((MA * 10000 + MI * 100 + PA))" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_B64" ]; then
+            umask 077
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/saanmi.keystore"
+            {
+              echo "SAANMI_KEYSTORE_FILE=$RUNNER_TEMP/saanmi.keystore"
+              echo "SAANMI_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "SAANMI_KEY_ALIAS=$KEY_ALIAS"
+              echo "SAANMI_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "SAANMI_SIGNING=signiert" >> "$GITHUB_ENV"
+            echo "SAANMI_EXPECT_DN=CN=SaAnMi APP" >> "$GITHUB_ENV"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            # Testbau: Wegwerf-Schlüssel mit demselben Skript, das du für den echten nutzt –
+            # so ist der Weg „eigener Schlüssel“ bei jedem Testbau mitgeprüft.
+            SAANMI_KEYSTORE_QUIET=1 ./infrastructure/scripts/android-keystore.sh "$RUNNER_TEMP" > "$RUNNER_TEMP/ks.env"
+            echo "::add-mask::$(grep '^SAANMI_KEYSTORE_PASSWORD=' "$RUNNER_TEMP/ks.env" | cut -d= -f2)"
+            cat "$RUNNER_TEMP/ks.env" >> "$GITHUB_ENV" && rm "$RUNNER_TEMP/ks.env"
+            echo "SAANMI_SIGNING=test" >> "$GITHUB_ENV"
+            echo "SAANMI_EXPECT_DN=CN=SaAnMi APP" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Kein eigener Signaturschlüssel hinterlegt – Testbau mit Debug-Schlüssel (nicht für die Familie verteilen)."
+            echo "SAANMI_SIGNING=test" >> "$GITHUB_ENV"
+          fi
+
+      - name: Native Projekt erzeugen (expo prebuild)
+        working-directory: apps/client
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: APK bauen (Gradle)
+        working-directory: apps/client/android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+
+      - name: APK prüfen und benennen
+        run: |
+          SRC=apps/client/android/app/build/outputs/apk/release/app-release.apk
+          test -s "$SRC"
+          NAME="SaAnMi-APP-${SAANMI_VERSION}-${SAANMI_SIGNING}.apk"
+          mkdir -p out && cp "$SRC" "out/$NAME"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs "out/$NAME" > signatur.txt
+          grep -E "Verified using|certificate (DN|SHA-256)" signatur.txt
+          if [ -n "${SAANMI_EXPECT_DN:-}" ]; then
+            grep -q "certificate DN: .*${SAANMI_EXPECT_DN}" signatur.txt \
+              || { echo "::error::APK ist nicht mit dem eigenen Schlüssel signiert"; cat signatur.txt; exit 1; }
+            echo "Signatur: eigener Schlüssel (${SAANMI_EXPECT_DN})"
+          fi
+          (cd out && sha256sum "$NAME" | tee "$NAME.sha256")
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SaAnMi-APP-${{ env.SAANMI_VERSION }}-${{ env.SAANMI_SIGNING }}
+          path: out/
+          retention-days: 30
+          if-no-files-found: error

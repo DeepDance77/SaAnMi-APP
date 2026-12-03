@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.10.0 · **Phase:** 10a (Betrieb vorbereitet) · **Stand:** 02.12.2026
+**Version:** 0.10.1 · **Phase:** 10a (Betrieb vorbereitet, Android-APK) · **Stand:** 02.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -16,8 +16,9 @@
 | 7 – Urlaub, Dokumente, Galerie | ✅ freigegeben (PR #7) |
 | 8 – Wunschlisten, Rezepte, Essensplan, Pinnwand | ✅ freigegeben (PR #8) |
 | 9 – Haushaltsbudget | ✅ freigegeben (PR #9) |
-| 10a – Betrieb vorbereitet | ✅ umgesetzt und getestet, Branch `phase-10/produktivbetrieb`, Merge ausstehend |
-| 10b – Start auf dem Server, Android-APK | ▶ braucht deine Konten (Oracle, DuckDNS) |
+| 10a – Betrieb vorbereitet | ✅ freigegeben (PR #10) |
+| 0.10.1 – Android-APK | ✅ umgesetzt und in GitHub Actions gebaut, Branch `phase-10/android-apk`, Merge ausstehend |
+| 10b – Start auf dem Server | ▶ wartet auf dich am Rechner (Oracle-Instanz, DuckDNS) |
 
 ## Phase 6: umgesetzte Komponenten
 
@@ -82,6 +83,16 @@
 | Sicherheit | CSP-Fehler behoben, der die Karte in Produktion blockiert hätte |
 
 ## Tatsächlich ausgeführte Tests (02.12.2026)
+
+**Stand 0.10.1:**
+
+| Test | Ergebnis |
+|---|---|
+| Expo-Plugin `withReleaseSigning` | ✅ Unit-Test gegen die unveränderte SDK-58-Vorlage (eigener Schlüssel, Debug bleibt, versionCode, wiederholbar, lauter Abbruch bei fremder Vorlage); `expo prebuild` lokal erzeugt die erwartete build.gradle |
+| `android-keystore.sh` | ✅ `keytool` liest den openssl-Schlüssel (RSA 4096, PrivateKeyEntry), `jarsigner` signiert und verifiziert damit |
+| **APK-Bau in GitHub Actions** | ✅ Lauf 46973239894: APK gebaut (arm64), signiert mit eigenem Schlüssel (`CN=SaAnMi APP`, APK Signature Scheme v2, von `apksigner` bestätigt), als Artefakt hochgeladen. Der erste Lauf scheiterte nur an meinem Prüfschritt (falsches Suchmuster), der Bau selbst war erfolgreich |
+| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler, **73 von 73** |
+| **Nicht** getestet | Installation auf einem echten Android-Handy (kein Gerät hier) und Push in der APK (braucht Firebase/Expo-Konto, bewusst nicht eingerichtet) |
 
 **Stand 0.10.0:**
 
