@@ -78,7 +78,7 @@ ssh-keygen -t rsa -b 4096 -N "" -f ~/.ssh/saanmi     # ed25519 ist in der Cloud 
 bash ~/saanmi-launch.sh
 ```
 
-Das Skript probiert reihum alle Availability Domains, erst 2 OCPU / 12 GB, dann 1 OCPU / 6 GB (beides kostenlos). Zwischen den Versuchen wartet es, damit Oracle nicht wegen zu vieler Anfragen bremst. Es legt nie einen zweiten Server an und zeigt am Ende die öffentliche IP an. Die Cloud Shell beendet sich nach 60 Minuten ohne Eingabe; dann einfach neu starten.
+Das Skript probiert reihum alle Availability Domains, erst 2 OCPU / 12 GB, dann 1 OCPU / 6 GB (beides kostenlos). Meldet Oracle zu viele Anfragen, wartet es kurz. Es legt nie einen zweiten Server an und zeigt am Ende die öffentliche IP an. Die Cloud Shell beendet sich nach 60 Minuten ohne Eingabe; dann einfach neu starten.
 4. *Networking → Virtual Cloud Network → Security List* der Instanz. Eingehende Regeln ergänzen:
    - TCP 80 und 443 von 0.0.0.0/0
    - UDP 443 von 0.0.0.0/0 (HTTP/3, optional)

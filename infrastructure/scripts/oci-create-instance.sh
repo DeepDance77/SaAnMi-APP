@@ -13,8 +13,8 @@ set -uo pipefail
 NAME="${NAME:-saanmi}"
 SUBNET_NAME="${SUBNET_NAME:-public subnet-saanmi-vcn}"
 KEY="${KEY:-$HOME/.ssh/saanmi.pub}"
-WAIT="${WAIT:-180}"   # Pause zwischen den Runden (Sekunden)
-GAP="${GAP:-20}"      # Pause zwischen einzelnen Versuchen
+WAIT="${WAIT:-60}"   # Pause zwischen den Runden (Sekunden)
+GAP="${GAP:-0}"      # optionale Pause zwischen einzelnen Versuchen
 SIZES="${SIZES:-2:12 1:6}"
 C="${OCI_TENANCY:?OCI_TENANCY fehlt – bitte in der Oracle Cloud Shell ausführen}"
 
@@ -62,7 +62,7 @@ while true; do
       elif grep -qi "capacity" <<<"$out"; then
         echo "voll"; sleep "$GAP"
       elif grep -qiE "TooManyRequests|429" <<<"$out"; then
-        echo "zu viele Anfragen – Pause"; sleep 300
+        echo "zu viele Anfragen – kurze Pause"; sleep 120
       else
         echo "FEHLER:"; echo "$out" | tail -15
         if id="$(existing)"; then echo "Server existiert trotzdem ($id)."; fi
