@@ -24,6 +24,7 @@ on:
       - apps/client/app.json
       - apps/client/package.json
       - package-lock.json
+      - apps/api/app/core/apk.py
 
 concurrency:
   group: android-${{ github.ref }}
@@ -120,6 +121,28 @@ jobs:
           fi
           (cd out && sha256sum "$NAME" | tee "$NAME.sha256")
           ls -lh out
+
+      - name: APK-Prüfung des Servers gegen die echte APK testen
+        # Der Server liest Version und Signaturzertifikat ohne Android-Werkzeuge (app/core/apk.py).
+        # Hier wird das Ergebnis mit apksigner und den Bauwerten verglichen.
+        run: |
+          APK=$(ls out/*.apk)
+          EXPECT=$(grep -m1 "certificate SHA-256 digest" signatur.txt | awk '{print $NF}')
+          test -n "$EXPECT"
+          PYTHONPATH=apps/api python3 - "$APK" "$EXPECT" "$SAANMI_VERSION" "$SAANMI_VERSION_CODE" <<'EOF'
+          import sys
+          from pathlib import Path
+
+          from app.core.apk import inspect_apk
+
+          info = inspect_apk(Path(sys.argv[1]))
+          print(info)
+          assert info.package == "de.saanmi.app", info
+          assert info.signer_sha256 == sys.argv[2], (info.signer_sha256, sys.argv[2])
+          assert info.version_name == sys.argv[3], (info.version_name, sys.argv[3])
+          assert info.version_code == int(sys.argv[4]), (info.version_code, sys.argv[4])
+          print("Server-Prüfung stimmt mit apksigner überein.")
+          EOF
 
       - uses: actions/upload-artifact@v4
         with:

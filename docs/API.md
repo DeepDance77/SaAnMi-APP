@@ -310,6 +310,15 @@ Recht: Bereich `board` (Kinder: lesen und schreiben; Gäste: lesen). Eigene Beit
 
 **Grenzwarnungen:** Bei 80 % und 100 % einer Monatsgrenze erhalten alle Mitglieder mit Leserecht je Schwelle einmal pro Monat eine Meldung (`budget_limit`, Einstellung `budget`). **Meldungen enthalten keine Beträge** (Sperrbildschirm). Nachträge für vergangene Monate lösen keine Meldung aus.
 
+### Android-App `/app/android` (0.11.0)
+
+| Methode und Pfad | Wer | Zweck |
+|---|---|---|
+| `GET /app/android` | alle Angemeldeten | Aktuelle Version: `version`, `version_code`, `size_bytes`, `sha256`, `signer_sha256`, `uploaded_at`; 404, solange keine hinterlegt ist |
+| `POST /app/android` | nur Administratoren | Multipart `file` (APK, ≤ 150 MB). Geprüft: Paket `de.saanmi.app`, `version_code` nicht kleiner als bisher (409), Signaturzertifikat gleich dem der ersten APK (409), gültiges Manifest und v2/v3-Signaturblock (422). Ersetzt die bisherige Datei; wird protokolliert |
+| `POST /app/android/link` | alle Angemeldeten | `{url, expires_at}`: Download-Link relativ zur API-Basis, 15 Minuten gültig, nur für die aktuelle Version |
+| `GET /app/android/download/{token}` | öffentlich, nur mit gültigem Link | Die APK (`application/vnd.android.package-archive`, `no-store`); ungültig/abgelaufen → 404; 20 Aufrufe je 5 Min. und IP |
+
 ### WebSocket `WS /ws` (Protokoll 2)
 
 1. Verbindung öffnen

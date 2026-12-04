@@ -16,6 +16,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
+import { AppUpdateBanner } from '@/components/AndroidApp';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState, Icon, IconButton, Muted, Screen, Title } from '@/components/ui';
 import type { DashboardData } from '@/dashboard/WidgetCard';
@@ -137,6 +138,7 @@ export default function DashboardScreen() {
         </Pressable>
         <IconButton icon="options" label="Startseite anpassen" onPress={() => router.push('/dashboard-edit')} />
       </View>
+      <AppUpdateBanner />
 
       {widgets.length === 0 ? (
         <EmptyState icon="grid-outline" text="Keine Kacheln ausgewählt. Tippe oben rechts auf „Startseite anpassen“." />

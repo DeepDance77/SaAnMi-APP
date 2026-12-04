@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
+import { AndroidAppCard } from '@/components/AndroidApp';
 import { ServerStatus } from '@/components/ServerStatus';
 import {
   Button,
@@ -131,6 +132,13 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
       )}
+
+      {Platform.OS !== 'ios' ? (
+        <>
+          <SectionTitle>Android-App</SectionTitle>
+          <AndroidAppCard />
+        </>
+      ) : null}
 
       <SectionTitle>Angemeldete Geräte</SectionTitle>
       <Card>

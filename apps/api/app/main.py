@@ -10,6 +10,7 @@ from app import __version__
 from app.api import health, realtime
 from app.core.config import get_settings
 from app.core.middleware import SecurityHeadersMiddleware
+from app.modules.appupdate import router as appupdate_router
 from app.modules.auth import router as auth_router
 from app.modules.board import router as board_router
 from app.modules.budget import router as budget_router
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(meals_router.router, prefix=API_PREFIX)
     app.include_router(board_router.router, prefix=API_PREFIX)
     app.include_router(budget_router.router, prefix=API_PREFIX)
+    app.include_router(appupdate_router.router, prefix=API_PREFIX)
     return app
 
 

@@ -25,8 +25,14 @@
 		-Server
 	}
 
-	# Upload-Grenze für API (Dateien/Bilder); Feinsteuerung im Backend
-	request_body {
+	# Upload-Grenze für API (Dateien/Bilder); Feinsteuerung im Backend.
+	# Ausnahme: Android-App-Upload durch den Administrator (APK bis 150 MB, Prüfung im Backend)
+	@apk_upload path /api/v1/app/android
+	request_body @apk_upload {
+		max_size 150MB
+	}
+	@other_upload not path /api/v1/app/android
+	request_body @other_upload {
 		max_size 30MB
 	}
 

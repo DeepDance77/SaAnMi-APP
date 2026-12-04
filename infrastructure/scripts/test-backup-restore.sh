@@ -46,8 +46,11 @@ SQL
 mkdir -p "$WORK/data/uploads/profile"
 echo "Familienfoto" > "$WORK/data/uploads/profile/mia.jpg"
 head -c 200000 /dev/urandom > "$WORK/data/uploads/dokument.pdf"
+# Android-App liegt auch im Upload-Verzeichnis, gehört aber nicht ins Backup
+mkdir -p "$WORK/data/uploads/app-releases"
+echo "apk" > "$WORK/data/uploads/app-releases/SaAnMi-APP-1100-test.apk"
 BEFORE_DB="$(psql -tA "$APP_URL" -c "SELECT string_agg(name || ':' || ST_AsText(center) || ':' || radius_m, ';' ORDER BY name) FROM family_places_demo")"
-BEFORE_FILES="$(cd "$WORK/data" && find uploads -type f -exec sha256sum {} + | sort)"
+BEFORE_FILES="$(cd "$WORK/data" && find uploads -path uploads/app-releases -prune -o -type f -exec sha256sum {} + | sort)"
 
 echo "== Backup"
 SAANMI_BACKUP_MODE=local BACKUP_DIR="$WORK/backups" BACKUP_RETENTION_DAYS=14 \
@@ -56,6 +59,9 @@ SAANMI_BACKUP_MODE=local BACKUP_DIR="$WORK/backups" BACKUP_RETENTION_DAYS=14 \
 BK="$(find "$WORK/backups" -maxdepth 1 -type d -name 'saanmi-*' | head -1)"
 [[ -n "$BK" ]] || fail "kein Backup erzeugt"
 [[ "$(stat -c %a "$BK/db.dump")" == "600" ]] || fail "Backup-Datei ist nicht auf 600 beschränkt"
+CONTENT="$(tar -tzf "$BK/uploads.tar.gz")"
+grep -q "app-releases" <<<"$CONTENT" && fail "Android-App ist im Backup gelandet"
+grep -q "uploads/dokument.pdf" <<<"$CONTENT" || fail "Dokument fehlt im Backup"
 
 echo "== Daten zerstören"
 psql -q "$APP_URL" -c "DROP TABLE family_places_demo"

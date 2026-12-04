@@ -143,22 +143,24 @@ export interface ApiOptions {
   json?: unknown;
   form?: FormData;
   auth?: boolean;
+  /** Zeitlimit in ms (Standard 15 s; größere Uploads brauchen mehr). */
+  timeoutMs?: number;
 }
 
 /** Zentrale Anfragefunktion: hängt das Token an und erneuert es bei Bedarf einmal. */
 export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
-  const { method = 'GET', json, form, auth = true } = opts;
+  const { method = 'GET', json, form, auth = true, timeoutMs } = opts;
   const build = (): RequestInit => {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (json !== undefined) headers['Content-Type'] = 'application/json';
     if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
     return { method, headers, body: form ?? (json !== undefined ? JSON.stringify(json) : undefined) };
   };
-  let res = await rawFetch(path, build());
+  let res = await rawFetch(path, build(), timeoutMs);
   if (res.status === 401 && auth) {
     const renewed = await refreshSession();
     if (renewed) {
-      res = await rawFetch(path, build());
+      res = await rawFetch(path, build(), timeoutMs);
     }
     if (res.status === 401) {
       onAuthLost?.();

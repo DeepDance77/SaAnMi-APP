@@ -6,6 +6,22 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.11.0] – 2026-12-04 – Android-App direkt vom eigenen Server
+
+### Hinzugefügt
+- **Android-App zum Herunterladen in der App**: Einstellungen → „Android-App“ (im Browser und in der Android-App). Heruntergeladen wird über einen kurzlebigen, signierten Link (15 Minuten), ohne Zugangstoken in der Adresse
+- **Update-Hinweis** auf der Startseite der Android-App, sobald auf dem Server eine neuere Version liegt (geprüft beim Öffnen und beim Zurückkehren in die App, höchstens alle 6 Stunden)
+- **Upload für Administratoren** (Einstellungen → Android-App → „Neue Version hochladen“): Der Server prüft ohne Android-Werkzeuge Paketname, Version (nicht älter als die vorhandene) und Signaturschlüssel (muss zur ersten hochgeladenen APK passen, sonst würde Android das Update ablehnen)
+- Der Android-Workflow vergleicht die Server-Prüfung bei jedem Bau mit `apksigner`
+- CI-Systemtest: 40-MB-APK über Caddy hochladen und per Link herunterladen
+
+### Geändert
+- Caddy erlaubt für den APK-Upload bis 150 MB; für alle anderen Uploads bleibt es bei 30 MB
+- Backups lassen die Android-App (`uploads/app-releases`) aus – sie lässt sich jederzeit neu hochladen
+
+### Behoben
+- `check-production.sh`: Die Prüfung der offenen Ports lief mit Python 3.12 nicht und wurde still übersprungen; jetzt wird sie ausgeführt bzw. ein Fehler gemeldet
+
 ## [0.10.1] – 2026-12-02 – Android-App als APK
 
 ### Hinzugefügt

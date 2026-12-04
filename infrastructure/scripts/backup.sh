@@ -21,6 +21,8 @@
 #   compose (Standard) – nutzt "docker compose exec" auf dem Server
 #   local              – nutzt lokale pg_dump/Verzeichnisse (Tests/Entwicklung)
 #
+# Die Android-App (uploads/app-releases) wird nicht gesichert: sie lässt sich jederzeit neu
+# bauen bzw. hochladen und würde jedes Backup um rund 45 MB vergrößern.
 # Geheimnisse werden NICHT gesichert (.env bleibt außen vor) – siehe docs/BACKUP.md.
 # =====================================================================
 set -euo pipefail
@@ -83,11 +85,12 @@ log "Sichere hochgeladene Dateien …"
 case "$MODE" in
   compose)
     docker compose --project-directory "$PROJECT_DIR" exec -T api \
-      tar -C /data -czf - uploads | sink "$TARGET.partial/uploads.tar.gz"
+      tar -C /data --exclude=uploads/app-releases -czf - uploads | sink "$TARGET.partial/uploads.tar.gz"
     ;;
   local)
     : "${BACKUP_UPLOAD_DIR:?BACKUP_UPLOAD_DIR fehlt (Modus local)}"
-    tar -C "$(dirname "$BACKUP_UPLOAD_DIR")" -czf - "$(basename "$BACKUP_UPLOAD_DIR")" \
+    tar -C "$(dirname "$BACKUP_UPLOAD_DIR")" --exclude="$(basename "$BACKUP_UPLOAD_DIR")/app-releases" \
+      -czf - "$(basename "$BACKUP_UPLOAD_DIR")" \
       | sink "$TARGET.partial/uploads.tar.gz"
     ;;
 esac
