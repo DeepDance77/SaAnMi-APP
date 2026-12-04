@@ -20,7 +20,7 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 - Backups lassen die Android-App (`uploads/app-releases`) aus – sie lässt sich jederzeit neu hochladen
 
 ### Behoben
-- FastAPI auf 0.165.0 festgehalten: Die am 04.12.2026 erschienene 0.165.1 bricht jede Anfrage mit einem Fehler in ihrer OpenTelemetry-Anbindung ab (CI hat es gefunden, bevor es auf den Server kam)
+- `opentelemetry-api` unter 1.46 festgehalten: Die neue Version 1.46 bricht mit der in FastAPI eingebauten Anbindung jede Anfrage ab (CI hat es gefunden, bevor es beim nächsten Neubau auf den Server kam)
 - `check-production.sh`: Die Prüfung der offenen Ports lief mit Python 3.12 nicht und wurde still übersprungen; jetzt wird sie ausgeführt bzw. ein Fehler gemeldet
 
 ## [0.10.1] – 2026-12-02 – Android-App als APK
