@@ -85,9 +85,11 @@ if [[ -n "$(val NTFY_URL)" ]]; then good "Überwachung meldet per ntfy"; else wa
 project="$(cd "$(dirname "$ENV_FILE")" && pwd)"
 if command -v docker >/dev/null && [[ -f "$project/docker-compose.yml" ]]; then
   if ports="$(cd "$project" && docker compose --env-file "$ENV_FILE" config --format json 2>/dev/null \
-      | python3 -c 'import json,sys; c=json.load(sys.stdin); print(" ".join(f"{n}:{p.get(\"published\")}" for n,s in c["services"].items() for p in s.get("ports",[])))')"; then
-    extra="$(tr ' ' '\n' <<<"$ports" | grep -v -E '^caddy:(80|443)$' | grep -v '^$')"
+      | python3 -c 'import json,sys; c=json.load(sys.stdin); print(" ".join("%s:%s" % (n, p.get("published")) for n,s in c["services"].items() for p in s.get("ports",[])))')"; then
+    extra="$(tr ' ' '\n' <<<"$ports" | grep -v -E '^caddy:(80|443)$' | grep -v '^$' || true)"
     if [[ -z "$extra" ]]; then good "Nach außen offen: nur Caddy 80/443"; else bad "Weitere offene Ports: $extra"; fi
+  else
+    bad "Offene Ports konnten nicht geprüft werden (docker compose config fehlgeschlagen)"
   fi
 fi
 
