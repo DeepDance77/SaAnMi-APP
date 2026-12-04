@@ -19,7 +19,7 @@
 | 10a – Betrieb vorbereitet | ✅ freigegeben (PR #10) |
 | 0.10.1 – Android-APK | ✅ freigegeben; erste signierte APK am 04.12.2026 gebaut (Lauf 47398160156) |
 | 10b – Start auf dem Server | ✅ seit 04.12.2026 in Betrieb: https://familie-muntz.duckdns.org (Oracle Always Free, HTTPS, verschlüsselte Backups, Überwachung per ntfy) |
-| 0.11.0 – Android-App vom eigenen Server mit Update-Hinweis | ✅ umgesetzt, Branch `0.11/android-app-download`, Merge ausstehend |
+| 0.11.0 – Android-App vom eigenen Server mit Update-Hinweis, Familienlogo | ✅ umgesetzt, Branch `0.11/android-app-download`, Merge ausstehend |
 
 ## Phase 6: umgesetzte Komponenten
 
@@ -89,10 +89,11 @@
 
 | Test | Ergebnis |
 |---|---|
-| Backend `ruff` + `pytest` | ✅ **174 von 174**, davon 13 neu in `test_appupdate.py`: Manifest (UTF-16/UTF-8, Attributnamen über Ressourcen-IDs), Signaturfingerabdruck, kaputte/unsignierte Dateien, Upload nur für Admins, fremdes Paket (422), anderer Schlüssel (409), ältere Version (409), alte Datei wird ersetzt, Download nur mit gültigem Link (verfälscht, verlängert, andere Version, abgelaufen → 404), alter Link nach Update ungültig, Ratenbegrenzung |
+| Backend `ruff` + `pytest` | ✅ **176 von 176**, davon 15 neu (13 in `test_appupdate.py`, 2 in `test_family_logo.py`). APK-Prüfung: Manifest (UTF-16/UTF-8, Attributnamen über Ressourcen-IDs), Signaturfingerabdruck, kaputte/unsignierte Dateien, Upload nur für Admins, fremdes Paket (422), anderer Schlüssel (409), ältere Version (409), alte Datei wird ersetzt, Download nur mit gültigem Link (verfälscht, verlängert, andere Version, abgelaufen → 404), alter Link nach Update ungültig, Ratenbegrenzung |
 | Prüfung „jeder Endpunkt verlangt Anmeldung“ | ✅ einzige Ausnahme `/app/android/download/{token}`, begründet in SECURITY.md |
 | Backup/Restore (`test-backup-restore.sh`) | ✅ Android-App landet nicht im Backup, alle anderen Dateien identisch wiederhergestellt |
-| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler, **76 von 76** (neu: Versionsnummer wie im Android-Bau, Update-Hinweis nur in der Android-App, app.json und package.json gleich) |
+| Client `tsc` + `eslint` + `jest` | ✅ 0 Fehler, **77 von 77** (neu: Familienlogo-Text und -Bogen, Versionsnummer wie im Android-Bau, Update-Hinweis nur in der Android-App, app.json und package.json gleich) |
+| Familienlogo | ✅ `test_family_logo.py` (Namen ohne Gäste in richtiger Reihenfolge, nur Verwaltung ändert, Querformat bleibt, GPS/EXIF entfernt, Ersetzen/Entfernen ohne Dateireste, nur Bilder); im Browser mit dem echten Familienfoto: Upload in den Einstellungen, Logo auf der Startseite am Desktop und am Handy (Mia als Kind). Das Foto liegt nur auf dem Server, nicht im Repository |
 | Ende-zu-Ende im Browser (Chromium) | ✅ Admin lädt eine 3-MB-APK hoch, fremd signierte APK wird mit verständlicher Meldung abgelehnt, Einstellungen zeigen die Version, Download über den Link liefert die identische Datei, im Browser kein Update-Hinweis |
 | CI (neu) | APK mit 40 MB über Caddy hochladen und herunterladen; Android-Workflow vergleicht die Server-Prüfung mit `apksigner` an der echten APK |
 | **Nicht** getestet | Der Update-Hinweis in der echten Android-App und die Installation per Browser-Download auf einem Handy (kein Gerät hier). Die Version 0.10.1 auf den Handys kennt den Hinweis noch nicht: 0.11.0 muss einmal von Hand installiert werden |

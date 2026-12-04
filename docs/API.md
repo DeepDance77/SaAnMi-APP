@@ -310,6 +310,18 @@ Recht: Bereich `board` (Kinder: lesen und schreiben; Gäste: lesen). Eigene Beit
 
 **Grenzwarnungen:** Bei 80 % und 100 % einer Monatsgrenze erhalten alle Mitglieder mit Leserecht je Schwelle einmal pro Monat eine Meldung (`budget_limit`, Einstellung `budget`). **Meldungen enthalten keine Beträge** (Sperrbildschirm). Nachträge für vergangene Monate lösen keine Meldung aus.
 
+### Familienlogo `/family/logo` (0.11.0)
+
+| Methode und Pfad | Wer | Zweck |
+|---|---|---|
+| `GET /family/logo-info` | alle Angemeldeten | `has_logo`, `caption` (eigener Text oder Vornamen der Familie ohne Gäste: Admins, Erwachsene, Kinder, mit „ · “ getrennt), `custom_caption`, `updated_at` |
+| `GET /family/logo` | alle Angemeldeten | Foto (WebP, ohne Metadaten, Querformat erhalten, längste Seite 1200 px); 404 ohne Logo |
+| `PUT /family/logo` | Verwaltungsrecht `users`/`manage` | Multipart `file` (JPEG/PNG/WebP); ersetzt das alte Foto |
+| `PATCH /family/logo` | Verwaltungsrecht | `{caption}` (≤ 120 Zeichen, leer = Vornamen) |
+| `DELETE /family/logo` | Verwaltungsrecht | Logo entfernen |
+
+Jede Änderung sendet das Echtzeit-Ereignis `{"type": "family_logo"}`.
+
 ### Android-App `/app/android` (0.11.0)
 
 | Methode und Pfad | Wer | Zweck |

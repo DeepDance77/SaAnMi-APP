@@ -12,6 +12,7 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 - **Android-App zum Herunterladen in der App**: Einstellungen → „Android-App“ (im Browser und in der Android-App). Heruntergeladen wird über einen kurzlebigen, signierten Link (15 Minuten), ohne Zugangstoken in der Adresse
 - **Update-Hinweis** auf der Startseite der Android-App, sobald auf dem Server eine neuere Version liegt (geprüft beim Öffnen und beim Zurückkehren in die App, höchstens alle 6 Stunden)
 - **Upload für Administratoren** (Einstellungen → Android-App → „Neue Version hochladen“): Der Server prüft ohne Android-Werkzeuge Paketname, Version (nicht älter als die vorhandene) und Signaturschlüssel (muss zur ersten hochgeladenen APK passen, sonst würde Android das Update ablehnen)
+- **Familienlogo auf der Startseite**: ein Familienfoto als ovales Logo, die Namen im Bogen darüber (Standard: Vornamen der Familie ohne Gäste, Text änderbar). Verwalten unter Einstellungen → „Familienlogo“ (nur mit Verwaltungsrecht); das Foto wird ohne Metadaten (EXIF/GPS) gespeichert, liegt nur auf dem eigenen Server und wird nur Angemeldeten gezeigt; Änderungen erscheinen sofort bei allen (Echtzeit). Neue Abhängigkeit `react-native-svg` (SDK-58-Version 15.16.0), Migration `0010_family_logo`
 - Der Android-Workflow vergleicht die Server-Prüfung bei jedem Bau mit `apksigner`
 - CI-Systemtest: 40-MB-APK über Caddy hochladen und per Link herunterladen
 

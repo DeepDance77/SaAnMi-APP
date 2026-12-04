@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
 import { isUpdateAvailable, versionCode } from '../src/lib/appUpdate';
 
 const appJson = require('../app.json') as { expo: { version: string } };
@@ -28,4 +27,13 @@ test('Update-Hinweis nur in der Android-App und nur bei neuerer Version', () => 
 test('Version in app.json (versionName) und package.json (versionCode) stimmen überein', () => {
   // Sonst würde die App eine andere Nummer anzeigen, als der Server zum Vergleich nutzt.
   expect(appJson.expo.version).toBe(pkg.version);
+});
+
+test('Familienlogo: Namen im Bogen, Pfad über den oberen Rand', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { ellipsePath, ringText } = require('../src/components/FamilyLogo') as typeof import('../src/components/FamilyLogo');
+  expect(ringText('Andreas · Sabrina · Mia')).toBe('ANDREAS  ·  SABRINA  ·  MIA');
+  expect(ringText('Andreas, Sabrina,Mia')).toBe('ANDREAS  ·  SABRINA  ·  MIA');
+  expect(ringText('  ')).toBe('');
+  expect(ellipsePath(100, 50, 80, 40)).toBe('M 20 50 A 80 40 0 0 1 180 50 A 80 40 0 0 1 20 50');
 });

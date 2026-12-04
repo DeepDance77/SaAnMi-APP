@@ -415,7 +415,8 @@ export type RealtimeEvent =
   | { type: 'wishlist'; wishlist_id: string }
   | { type: 'meals' }
   | { type: 'board'; post_id: string }
-  | { type: 'budget'; book_id: string };
+  | { type: 'budget'; book_id: string }
+  | { type: 'family_logo' };
 
 // ------------------------------------------------------------ Phase 6: Family Locator
 
@@ -903,4 +904,14 @@ export interface BudgetTrendPoint {
   month: string;
   income_cents: number;
   expense_cents: number;
+}
+
+// ------------------------------------------------------------ 0.11.0: Familienlogo
+
+export interface FamilyLogoInfo {
+  has_logo: boolean;
+  /** Eigener Text oder die Vornamen der Familie (ohne Gäste) */
+  caption: string;
+  custom_caption: string | null;
+  updated_at: string | null;
 }

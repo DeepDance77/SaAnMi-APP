@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { AndroidAppCard } from '@/components/AndroidApp';
+import { FamilyLogoSettings } from '@/components/FamilyLogo';
 import { ServerStatus } from '@/components/ServerStatus';
 import {
   Button,
@@ -85,6 +86,13 @@ export default function SettingsScreen() {
           />
         ) : null}
       </Card>
+
+      {can('users', 'manage') ? (
+        <>
+          <SectionTitle>Familienlogo (Startseite)</SectionTitle>
+          <FamilyLogoSettings />
+        </>
+      ) : null}
 
       <SectionTitle>Darstellung</SectionTitle>
       <Card>

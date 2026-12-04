@@ -18,6 +18,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { AppUpdateBanner } from '@/components/AndroidApp';
 import { Avatar } from '@/components/Avatar';
+import { FamilyLogo } from '@/components/FamilyLogo';
 import { EmptyState, Icon, IconButton, Muted, Screen, Title } from '@/components/ui';
 import type { DashboardData } from '@/dashboard/WidgetCard';
 import { WidgetCard } from '@/dashboard/WidgetCard';
@@ -115,6 +116,7 @@ export default function DashboardScreen() {
 
   return (
     <Screen wide>
+      <FamilyLogo width={Math.min(width - 32, 380)} />
       <View className="flex-row items-center gap-3">
         <Avatar user={user} size={56} />
         <View className="flex-1">
