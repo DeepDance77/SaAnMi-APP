@@ -102,7 +102,7 @@ jobs:
 
       - name: APK bauen (Gradle)
         working-directory: apps/client/android
-        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon --stacktrace --info 2>&1 | tee gradle.log | grep -iE "foojay|Could not|HTTP|Received status|timed out|refused|SSL|BUILD" ; exit ${PIPESTATUS[0]}
 
       - name: APK prüfen und benennen
         run: |
