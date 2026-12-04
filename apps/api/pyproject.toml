@@ -4,7 +4,9 @@ version = "0.11.0"
 description = "SaAnMi APP – Backend (FastAPI)"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi>=0.165,<1.0",
+  # 0.165.1 bricht jede Anfrage ab (eingebaute OpenTelemetry-Anbindung, get_logger-TypeError) –
+  # festgehalten, bis eine reparierte Version erscheint (gefunden in CI am 04.12.2026)
+  "fastapi>=0.165,<0.165.1",
   "uvicorn[standard]>=0.55,<1.0",
   "sqlalchemy>=2.1,<2.2",
   "alembic>=1.20,<2.0",
