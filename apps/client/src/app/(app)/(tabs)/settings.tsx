@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
+import { AndroidAppCard } from '@/components/AndroidApp';
+import { FamilyLogoSettings } from '@/components/FamilyLogo';
 import { ServerStatus } from '@/components/ServerStatus';
 import {
   Button,
@@ -85,6 +87,13 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
 
+      {can('users', 'manage') ? (
+        <>
+          <SectionTitle>Familienlogo (Startseite)</SectionTitle>
+          <FamilyLogoSettings />
+        </>
+      ) : null}
+
       <SectionTitle>Darstellung</SectionTitle>
       <Card>
         <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
@@ -131,6 +140,13 @@ export default function SettingsScreen() {
         ) : null}
       </Card>
       )}
+
+      {Platform.OS !== 'ios' ? (
+        <>
+          <SectionTitle>Android-App</SectionTitle>
+          <AndroidAppCard />
+        </>
+      ) : null}
 
       <SectionTitle>Angemeldete Geräte</SectionTitle>
       <Card>

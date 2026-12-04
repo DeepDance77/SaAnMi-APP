@@ -26,6 +26,10 @@ class Family(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "families"
 
     name: Mapped[str] = mapped_column(String(100), nullable=False)
+    # Familienlogo auf der Startseite: Foto (WebP ohne Metadaten) und Text rundherum
+    logo_path: Mapped[str | None] = mapped_column(String(255))
+    logo_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    logo_caption: Mapped[str | None] = mapped_column(String(120))
 
 
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):

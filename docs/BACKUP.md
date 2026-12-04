@@ -5,7 +5,7 @@
 | Inhalt | Datei im Backup | Wie |
 |---|---|---|
 | PostgreSQL-Datenbank (alle Familiendaten, Standorte, Einstellungen) | `db.dump` | `pg_dump` im komprimierten Custom-Format |
-| Hochgeladene Dateien (Dokumente, Fotos, Profilbilder) | `uploads.tar.gz` | tar.gz des Upload-Volumes |
+| Hochgeladene Dateien (Dokumente, Fotos, Profilbilder) | `uploads.tar.gz` | tar.gz des Upload-Volumes (ohne die Android-App in `app-releases/` – sie lässt sich jederzeit neu hochladen) |
 | Prüfsummen | `SHA256SUMS` | sha256 beider Dateien |
 
 **Nicht** im Backup ist die Datei `.env` mit den Passwörtern. Sie sollte einmalig und getrennt aufbewahrt werden, z. B. in einem Passwortmanager. Ohne sie kann das System nicht neu aufgebaut werden. Die Anwendungskonfiguration selbst (docker-compose.yml, Caddyfile) liegt im GitHub-Repository.

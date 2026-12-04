@@ -16,6 +16,8 @@ PUBLIC = {
     # iPhone-Kurzbefehl: geheimer Link als Schlüssel, nur Hash gespeichert, ratenbegrenzt,
     # meldet nur bei aktiver Freigabe (test_locator, SECURITY.md)
     "/api/v1/location/shortcut/{token}/{action}",
+    # Android-App: kurzlebiger, HMAC-signierter Link (15 min), ratenbegrenzt (test_appupdate)
+    "/api/v1/app/android/download/{token}",
     "/api/v1/openapi.json",  # nur außerhalb der Produktion vorhanden
     "/api/v1/docs",
     "/docs/oauth2-redirect",

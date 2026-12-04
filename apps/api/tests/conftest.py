@@ -32,6 +32,7 @@ def _fresh_settings():
         ratelimit.refresh_limiter,
         ratelimit.sensitive_limiter,
         ratelimit.shortcut_limiter,
+        ratelimit.apk_download_limiter,
     ):
         limiter.reset()
     _clear_caches()

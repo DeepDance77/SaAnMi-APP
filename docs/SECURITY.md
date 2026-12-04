@@ -51,6 +51,7 @@
 
 | Web-Push | Privater VAPID-Schlüssel nur in `.env` (nie im Repository). Push-Inhalte werden Ende-zu-Ende für den Browser verschlüsselt (RFC 8291, aes128gcm). Abos werden beim Abmelden gelöscht; vom Push-Dienst als ungültig gemeldete (404/410) automatisch deaktiviert. | ✔ `test_webpush.py` |
 | iPhone-Kurzbefehl | Geheimer Link (256 Bit Zufall) je Person und Ort, gespeichert nur als SHA-256; erneuern macht den alten sofort ungültig; löschbar; 30 Aufrufe je 5 Min. und IP; meldet nur bei aktiver Freigabe und aktivem Ort | ✔ `test_locator.py` |
+| Android-App-Download | Link nur für Angemeldete erzeugbar, HMAC-SHA256 mit `SECRET_KEY`, gültig 15 Minuten und nur für die aktuelle Version; kein Zugangstoken in der Adresse; 20 Aufrufe je 5 Min. und IP. Upload nur für Administratoren; Server prüft Paketname, Version und Signaturzertifikat (Bindung an die erste APK), Datei ≤ 150 MB, zufälliger Dateiname außerhalb des Web-Verzeichnisses | ✔ `test_appupdate.py`, CI-Systemtest über Caddy |
 | Content Security Policy | `worker-src 'self' blob:` für die Karten-Worker, `manifest-src 'self'`; sonst unverändert streng | Browser-Test mit derselben Richtlinie; CI prüft den Header über Caddy |
 
 | Dokumente (Phase 7) | **Standardmäßig privat.** Sichtbar nur für den Eigentümer, ausdrücklich Freigegebene oder – bei „Familie“ – alle mit Leserecht. Auch Administratoren sehen fremde private Dokumente nicht. Fremde Dokumente liefern dieselbe Antwort wie nicht vorhandene (404). Freigaben ändert nur der Eigentümer. Kinder und Gäste haben standardmäßig keinen Zugriff. | ✔ `test_phase7.py`, E2E |
@@ -68,7 +69,7 @@
 | **Android-Signatur (0.10.1)** | Eigener Schlüssel (RSA 4096) nur als GitHub-Secret und im Passwortmanager, nie im Repository; der Bau prüft, dass die APK wirklich damit signiert ist. Passwörter nur aus Umgebungsvariablen, in Protokollen maskiert | ✔ Testbau in GitHub Actions mit Wegwerf-Schlüssel, `phase10.test.ts` |
 | Galerie | Alben für die Familie oder nur ausgewählte Mitglieder; Meldungen nur an Berechtigte; Löschen nur eigene Fotos (mit Löschrecht) oder Verwaltung | ✔ `test_phase7.py` |
 
-**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, und seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
+**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle) und seit 0.11.0 `/app/android/download/{token}` für die Android-App (siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
 

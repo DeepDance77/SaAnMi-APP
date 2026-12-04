@@ -43,6 +43,7 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 | `0007_trips_docs_gallery` | Phase 7: Urlaubsplaner, Dokumente, Galerie (12 Tabellen) |
 | `0008_wishlists_meals_board` | Phase 8: Wunschlisten, Rezepte und Essensplan, Familien-Pinnwand (9 Tabellen) |
 | `0009_budget` | Phase 9: Haushaltsbudget (7 Tabellen) |
+| `0010_family_logo` | 0.11.0: `families.logo_path`, `logo_updated_at`, `logo_caption` (Familienlogo auf der Startseite) |
 | `0006_webpush_shortcuts` | 0.6.1: `devices.push_token` bis 1000 Zeichen und `devices.web_push_keys` (JSONB) für Web-Push; `family_place_members.shortcut_token_hash` (eindeutig, SHA-256), `shortcut_created_at`, `shortcut_last_used_at` für iPhone-Kurzbefehle. Hinweis: Das Zurückrollen kürzt `push_token` wieder auf 255 Zeichen und scheitert, solange lange Web-Push-Endpunkte gespeichert sind. |
 
 ## Aktuelles Schema (Stand Phase 9)
@@ -57,7 +58,7 @@ Im Docker-Betrieb führt der Backend-Container `alembic upgrade head` bei jedem 
 
 Einträge: `schema_baseline = 0001`, `installed_at = <Zeitpunkt>`.
 
-**`families`**: eine Familie (Name). Alle Daten sind einer Familie zugeordnet.
+**`families`**: eine Familie (Name). Alle Daten sind einer Familie zugeordnet. Seit 0.11.0 zusätzlich das Familienlogo: `logo_path` (relativer Pfad im Upload-Verzeichnis, WebP ohne Metadaten), `logo_updated_at`, `logo_caption` (eigener Text, sonst die Vornamen).
 
 **`users`**
 

@@ -227,6 +227,18 @@ jobs:
             | grep -q '"expense_cents":4299'
           curl -fsS "http://localhost/api/v1/budget/books/$BOOK/export.csv?year=2027" -H "Authorization: Bearer $TOKEN" \
             | grep -q ';Ausgabe;-42,99;'
+          # 0.11.0: Android-App (40 MB) über Caddy hochladen und per signiertem Link laden;
+          # für alle anderen Uploads gilt weiter die 30-MB-Grenze
+          (cd apps/api && python3 -c "from tests.apk_factory import build_apk; import sys; sys.stdout.buffer.write(build_apk(padding=40*1024*1024))") > /tmp/ci.apk
+          curl -fsS -X POST http://localhost/api/v1/app/android -H "Authorization: Bearer $TOKEN" \
+            -F "file=@/tmp/ci.apk;type=application/vnd.android.package-archive" | grep -q '"version_code":1100'
+          APK_URL=$(curl -fsS -X POST http://localhost/api/v1/app/android/link -H "Authorization: Bearer $TOKEN" \
+            | python3 -c 'import sys,json; print(json.load(sys.stdin)["url"])')
+          curl -fsS "http://localhost/api$APK_URL" -o /tmp/ci-download.apk
+          cmp /tmp/ci.apk /tmp/ci-download.apk
+          head -c $((31*1024*1024)) /dev/zero > /tmp/gross.pdf
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost/api/v1/documents \
+            -H "Authorization: Bearer $TOKEN" -F title=Gross -F file=@/tmp/gross.pdf)" = "413"
           # WebSocket über Caddy: Anmeldung und Ping (Python-Bibliothek websockets)
           pip install -q websockets
           python3 - <<PY

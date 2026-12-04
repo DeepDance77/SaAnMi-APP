@@ -45,6 +45,7 @@ function AppStack() {
       <Stack.Screen name="admin/users/index" options={{ title: 'Benutzerverwaltung' }} />
       <Stack.Screen name="admin/users/new" options={{ title: 'Neues Familienmitglied' }} />
       <Stack.Screen name="admin/users/[id]" options={{ title: 'Benutzer bearbeiten' }} />
+      <Stack.Screen name="admin/android" options={{ title: 'Android-App bereitstellen' }} />
       <Stack.Screen name="notifications" options={{ title: 'Benachrichtigungen' }} />
       <Stack.Screen name="calendar/edit" options={{ title: 'Termin' }} />
       <Stack.Screen name="tasks/edit" options={{ title: 'Aufgabe' }} />

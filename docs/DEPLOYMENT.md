@@ -257,8 +257,13 @@ Danach Folgendes erledigen:
 
 1. GitHub → *Actions* → **Android-APK** → *Run workflow*. Als Adresse z. B. `https://familie-muster.duckdns.org/api` eintragen.
 2. Nach etwa 20 Minuten unter dem Lauf das Artefakt **SaAnMi-APP-…-signiert** herunterladen. Es ist ein ZIP mit der APK und ihrer Prüfsumme.
-3. Die APK auf das Android-Handy übertragen und öffnen. Android fragt einmalig, ob die Installation aus dieser Quelle erlaubt ist.
-4. Für ein Update dieselben Schritte wiederholen. Die App behält ihre Daten und bleibt angemeldet.
+3. ZIP entpacken. In der App als Administrator: *Einstellungen → Android-App → Neue Version hochladen* → die `.apk` auswählen → *Hochladen*.
+   Der Server prüft Paketname, Version und Signaturschlüssel (muss zur ersten hochgeladenen APK passen).
+4. Familienmitglieder laden die App unter *Einstellungen → Android-App → Android-App herunterladen* (am Android-Handy im Browser oder in der App), öffnen die Datei und tippen auf *Installieren*. Android fragt einmalig, ob der Browser Apps installieren darf; Google Play Protect warnt ggf. vor einer „unbekannten App“ → *Trotzdem installieren*.
+5. **Updates:** Version erhöhen (`apps/client/package.json` und `app.json`), bauen, hochladen. Die Android-App zeigt auf der Startseite den Hinweis „Neue App-Version … verfügbar“. Die App behält ihre Daten und bleibt angemeldet.
+
+Die APK liegt auf dem Server unter `uploads/app-releases/` (nur die neueste) und ist **nicht im Backup**. Musste der Signaturschlüssel ausnahmsweise gewechselt werden (alle installieren die App neu), lässt sich die Bindung an den alten Schlüssel aufheben:
+`docker compose exec api rm /data/uploads/app-releases/latest.json` – danach nimmt der Server die nächste APK als neue Referenz.
 
 **Grenzen der APK (ehrlich):**
 - **Push-Benachrichtigungen** brauchen bei nativen Android-Apps einen Google-Dienst (Firebase) und ein Expo-Konto. Beide sind kostenlos, müssten aber von dir angelegt werden. Ohne sie zeigt die App „Push noch nicht eingerichtet“. Meldungen erscheinen dann in der App (live) und in der Glocke.
