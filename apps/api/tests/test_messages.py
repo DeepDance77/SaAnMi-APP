@@ -6,6 +6,8 @@ import pytest
 from PIL import Image
 from sqlalchemy import select
 
+from tests.conftest import next_event
+
 pytestmark = pytest.mark.integration
 
 
@@ -78,19 +80,14 @@ def test_fremde_unterhaltungen_bleiben_privat_auch_fuer_admins(client, make_user
     conv = client.post(
         "/api/v1/conversations", headers=h, json={"member_ids": [str(mama.id)]}
     ).json()
-    msg = client.post(
-        f"/api/v1/conversations/{conv['id']}/messages",
-        headers=h,
-        files={"attachments": ("a.png", _png(), "image/png")},
-    ).json()
+    r = client.post(
+        f"/api/v1/conversations/{conv['id']}/messages", headers=h, data={"body": "Geheim 🤫"}
+    )
+    assert r.status_code == 201
     admin, _ = login("admin")
     assert client.get("/api/v1/conversations", headers=admin).json() == []
     assert (
         client.get(f"/api/v1/conversations/{conv['id']}/messages", headers=admin).status_code == 404
-    )
-    assert (
-        client.get(f"/api/v1/attachments/{msg['attachments'][0]['id']}", headers=admin).status_code
-        == 404
     )
     oma, _ = login("oma")
     assert (
@@ -105,50 +102,35 @@ def _png() -> bytes:
     return buf.getvalue()
 
 
-def test_anhaenge_bilder_ohne_metadaten_pdf_und_abgelehnte_dateien(client, make_user, login):
+def test_nur_text_mit_emojis_keine_anhaenge(client, make_user, login):
+    """Seit 0.13.0: keine Bilder/Dateien im Chat – der Server soll wenig Daten halten."""
     make_user("adult", "papa")
     mama = make_user("adult", "mama")
     h, _ = login("papa")
-    mama_h, _ = login("mama")
     conv = client.post(
         "/api/v1/conversations", headers=h, json={"member_ids": [str(mama.id)]}
     ).json()
     url = f"/api/v1/conversations/{conv['id']}/messages"
-    pdf = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
-    r = client.post(
-        url,
-        headers=h,
-        data={"body": "Fotos vom Ausflug"},
-        files=[
-            ("attachments", ("ausflug.jpg", _jpeg_with_gps(), "image/jpeg")),
-            ("attachments", ("plan.pdf", pdf, "application/pdf")),
-        ],
-    )
-    assert r.status_code == 201, r.text
-    atts = r.json()["attachments"]
-    img = next(a for a in atts if a["kind"] == "image")
-    doc = next(a for a in atts if a["kind"] == "file")
-    assert img["original_name"] == "ausflug.webp" and max(img["width"], img["height"]) == 2048
-    got = client.get(f"/api/v1/attachments/{img['id']}", headers=mama_h)
-    assert got.status_code == 200 and got.headers["content-type"] == "image/webp"
-    stored = Image.open(io.BytesIO(got.content))
-    assert not stored.getexif()  # GPS entfernt
-    pdf_resp = client.get(f"/api/v1/attachments/{doc['id']}", headers=mama_h)
-    assert pdf_resp.content == pdf and pdf_resp.headers["content-type"] == "application/pdf"
-    evil = client.post(
-        url,
-        headers=h,
-        files={"attachments": ("x.pdf", b"<html><script>alert(1)</script>", "application/pdf")},
-    )
-    assert evil.status_code == 415
-    exe = client.post(
-        url,
-        headers=h,
-        files={"attachments": ("setup.exe", b"MZ\x90\x00" * 100, "application/octet-stream")},
-    )
-    assert exe.status_code == 415
-    many = [("attachments", (f"{i}.png", _png(), "image/png")) for i in range(6)]
-    assert client.post(url, headers=h, files=many).status_code == 422
+    for files in (
+        {"attachments": ("a.png", _png(), "image/png")},
+        {"attachments": ("plan.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")},
+    ):
+        r = client.post(url, headers=h, data={"body": "mit Bild"}, files=files)
+        assert r.status_code == 422 and "nur Textnachrichten" in r.json()["detail"]
+    r = client.post(url, headers=h, data={"body": "Guten Morgen ☀️😘👨‍👩‍👧"})
+    assert r.status_code == 201
+    assert r.json()["body"] == "Guten Morgen ☀️😘👨‍👩‍👧" and r.json()["attachments"] == []
+    assert client.post(url, headers=h, data={"body": "   "}).status_code == 422
+    assert client.post(url, headers=h, data={"body": "x" * 4001}).status_code == 422
+    assert not list((files_root() / "messages").glob("**/*"))  # nichts gespeichert
+
+
+def files_root():
+    from pathlib import Path
+
+    from app.core.config import get_settings
+
+    return Path(get_settings().upload_dir)
 
 
 def test_echtzeit_nur_fuer_mitglieder(client, make_user, login):
@@ -172,8 +154,8 @@ def test_echtzeit_nur_fuer_mitglieder(client, make_user, login):
         client.post(
             f"/api/v1/conversations/{conv['id']}/messages", headers=h, data={"body": "Hallo"}
         )
-        ev = ws_mama.receive_json()
+        ev = next_event(ws_mama)
         assert ev["type"] == "message" and ev["conversation_id"] == conv["id"]
         # Opa (kein Mitglied) bekommt nichts: Ping liefert direkt Pong
         ws_opa.send_text("ping")
-        assert ws_opa.receive_json() == {"type": "pong"}
+        assert next_event(ws_opa) == {"type": "pong"}

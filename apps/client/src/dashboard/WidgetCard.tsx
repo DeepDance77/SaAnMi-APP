@@ -15,7 +15,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Avatar } from '@/components/Avatar';
+import { PresenceAvatar } from '@/components/PresenceAvatar';
 import { EmptyState, Icon } from '@/components/ui';
 import { dayKey, timeText, WEEKDAYS_SHORT, berlinParts } from '@/lib/berlin';
 import { formatEuro } from '@/budget/format';
@@ -69,7 +69,7 @@ function FamilyContent({ family }: { family: UserPublic[] | null }) {
     <View className="flex-row flex-wrap gap-4">
       {family.map((m) => (
         <View key={m.id} className="w-16 items-center gap-1">
-          <Avatar user={m} size={44} />
+          <PresenceAvatar user={m} size={44} />
           <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
             {m.first_name}
           </Text>

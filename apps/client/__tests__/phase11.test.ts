@@ -70,3 +70,32 @@ test('Seitenmenü am Handy: nur erlaubte Bereiche, aktive Seite erkannt', () => 
   expect(isActive('/budget', '/budget/entry')).toBe(true);
   expect(isActive('/board', '/budget')).toBe(false);
 });
+
+test('Live-Chat: Online-Text, „schreibt …“ und Zustellstatus', () => {
+  const { presenceText, typingText, typingUsers, TYPING_SHOW_MS } = require('../src/lib/presence') as typeof import('../src/lib/presence');
+  const { deliveryText, QUICK_EMOJIS } = require('../src/lib/chat') as typeof import('../src/lib/chat');
+  const now = new Date('2026-12-05T16:00:00Z'); // 17:00 in Berlin
+  expect(presenceText(undefined, now)).toBeNull();
+  expect(presenceText({ user_id: 'a', online: true, last_seen_at: null }, now)).toBe('online');
+  expect(presenceText({ user_id: 'a', online: false, last_seen_at: null }, now)).toBeNull(); // ausgeblendet
+  expect(presenceText({ user_id: 'a', online: false, last_seen_at: '2026-12-05T13:03:00Z' }, now)).toBe(
+    'zuletzt online heute um 14:03',
+  );
+  expect(presenceText({ user_id: 'a', online: false, last_seen_at: '2026-12-04T22:30:00Z' }, now)).toBe(
+    'zuletzt online gestern um 23:30',
+  );
+  expect(presenceText({ user_id: 'a', online: false, last_seen_at: '2026-12-01T09:00:00Z' }, now)).toBe(
+    'zuletzt online am 01.12. um 10:00',
+  );
+  expect(typingText([])).toBeNull();
+  expect(typingText(['Mia'])).toBe('Mia schreibt …');
+  expect(typingText(['Mia', 'Sabrina'])).toBe('Mia und Sabrina schreiben …');
+  expect(typingText(['a', 'b', 'c'])).toBe('Mehrere schreiben …');
+  const t = 1_000_000;
+  expect(typingUsers({ mia: t - 1000, ich: t, alt: t - TYPING_SHOW_MS - 1 }, t, 'ich')).toEqual(['mia']);
+  // „gesendet“ erst nach Server-Bestätigung (die Bildschirm-Logik zeigt vorher „wird gesendet …“)
+  expect(deliveryText([], 1)).toBe('✓ gesendet');
+  expect(deliveryText(['Sabrina'], 1)).toBe('✓✓ gelesen');
+  expect(deliveryText(['Sabrina'], 2)).toBe('gelesen von Sabrina');
+  expect(QUICK_EMOJIS).toContain('❤️');
+});

@@ -12,7 +12,6 @@ const EVENT_TYPES = new Set<string>([
   'shopping',
   'message',
   'read',
-  'location',
   'notification',
   'trip',
   'document',
@@ -21,6 +20,9 @@ const EVENT_TYPES = new Set<string>([
   'meals',
   'board',
   'budget',
+  'family_logo',
+  'presence',
+  'typing',
 ]);
 
 type Listener = (e: RealtimeEvent) => void;
@@ -28,9 +30,17 @@ type Listener = (e: RealtimeEvent) => void;
 interface RealtimeCtx {
   connected: boolean;
   subscribe: (listener: Listener) => () => void;
+  /** Nachricht an den Server (z. B. „schreibt …“); ohne Verbindung: false */
+  send: (msg: Record<string, unknown>) => boolean;
 }
 
-const Ctx = createContext<RealtimeCtx>({ connected: false, subscribe: () => () => {} });
+const Ctx = createContext<RealtimeCtx>({ connected: false, subscribe: () => () => {}, send: () => false });
+
+/** Ist die App gerade im Vordergrund? (bestimmt „online“) */
+function appActive(): boolean {
+  if (Platform.OS === 'web') return typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  return AppState.currentState === 'active';
+}
 
 /** WebSocket-Adresse aus der API-Adresse ableiten (http -> ws, https -> wss, relativ -> gleicher Host). */
 export function wsUrl(apiBase = getApiBaseUrl(), location?: { protocol: string; host: string }): string {
@@ -49,6 +59,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [connected, setConnected] = useState(false);
   const listeners = useRef(new Set<Listener>());
+  const socket = useRef<WebSocket | null>(null);
   const userId = user?.id;
 
   useEffect(() => {
@@ -78,6 +89,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         }
         if (msg.type === 'welcome') {
           attempt = 0;
+          socket.current = ws;
+          if (!appActive()) ws?.send(JSON.stringify({ type: 'presence', active: false }));
           setConnected(true);
           pingTimer = setInterval(() => ws?.readyState === 1 && ws.send('ping'), 25000);
           return;
@@ -87,6 +100,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         }
       };
       ws.onclose = (ev) => {
+        if (socket.current === ws) socket.current = null;
         setConnected(false);
         clearInterval(pingTimer);
         if (ev.code === 4401) refreshSession(); // Token abgelaufen -> erneuern, dann neu verbinden
@@ -102,21 +116,32 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     };
 
     connect();
+    const report = (active: boolean) => {
+      if (ws?.readyState === 1) ws.send(JSON.stringify({ type: 'presence', active }));
+    };
     const sub =
       Platform.OS === 'web'
         ? null
         : AppState.addEventListener('change', (s) => {
+            report(s === 'active');
             if (s === 'active' && (!ws || ws.readyState > 1)) {
               clearTimeout(retryTimer);
               attempt = 0;
               connect();
             }
           });
+    const onVisibility = () => report(appActive());
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', onVisibility);
+    }
     return () => {
       stopped = true;
       clearTimeout(retryTimer);
       clearInterval(pingTimer);
       sub?.remove();
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', onVisibility);
+      }
       ws?.close();
       setConnected(false);
     };
@@ -128,6 +153,12 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
       subscribe: (l) => {
         listeners.current.add(l);
         return () => listeners.current.delete(l);
+      },
+      send: (msg) => {
+        const ws = socket.current;
+        if (!ws || ws.readyState !== 1) return false;
+        ws.send(JSON.stringify(msg));
+        return true;
       },
     }),
     [connected],
@@ -145,4 +176,14 @@ export function useRealtimeEvent(filter: (e: RealtimeEvent) => boolean, onEvent:
     ref.current = { filter, onEvent };
   });
   useEffect(() => subscribe((e) => ref.current.filter(e) && ref.current.onEvent()), [subscribe]);
+}
+
+/** Wie useRealtimeEvent, aber mit dem Ereignis selbst (z. B. Online-Status, „schreibt …“). */
+export function useRealtimeListener(onEvent: (e: RealtimeEvent) => void) {
+  const { subscribe } = useRealtime();
+  const ref = useRef(onEvent);
+  useEffect(() => {
+    ref.current = onEvent;
+  });
+  useEffect(() => subscribe((e) => ref.current(e)), [subscribe]);
 }

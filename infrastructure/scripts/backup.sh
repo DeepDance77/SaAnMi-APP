@@ -65,16 +65,22 @@ sink() {
 mkdir -p "$TARGET.partial"
 trap 'rm -rf "$TARGET.partial"' ERR
 
+# Chat-Nachrichten verschwinden nach 72 Stunden (auch auf dem Server) – darum landen sie
+# nicht im Backup, genauso wenig wie Benachrichtigungen (enthalten Textvorschauen).
+# Die Tabellen selbst (Struktur) sind enthalten, nur ohne Inhalt.
+NO_DATA="--exclude-table-data=messages --exclude-table-data=message_attachments --exclude-table-data=notifications --exclude-table-data=notification_deliveries"
+
 log "Sichere Datenbank …"
 case "$MODE" in
   compose)
     docker compose --project-directory "$PROJECT_DIR" exec -T db \
-      sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom --compress=6' \
+      sh -c "pg_dump -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" --format=custom --compress=6 $NO_DATA" \
       | sink "$TARGET.partial/db.dump"
     ;;
   local)
     : "${BACKUP_DATABASE_URL:?BACKUP_DATABASE_URL fehlt (Modus local)}"
-    pg_dump --dbname="$BACKUP_DATABASE_URL" --format=custom --compress=6 \
+    # shellcheck disable=SC2086  # NO_DATA sind bewusst mehrere Argumente
+    pg_dump --dbname="$BACKUP_DATABASE_URL" --format=custom --compress=6 $NO_DATA \
       | sink "$TARGET.partial/db.dump"
     ;;
   *) echo "Unbekannter Modus: $MODE" >&2; exit 1 ;;
@@ -85,11 +91,12 @@ log "Sichere hochgeladene Dateien …"
 case "$MODE" in
   compose)
     docker compose --project-directory "$PROJECT_DIR" exec -T api \
-      tar -C /data --exclude=uploads/app-releases -czf - uploads | sink "$TARGET.partial/uploads.tar.gz"
+      tar -C /data --exclude=uploads/app-releases --exclude=uploads/messages -czf - uploads | sink "$TARGET.partial/uploads.tar.gz"
     ;;
   local)
     : "${BACKUP_UPLOAD_DIR:?BACKUP_UPLOAD_DIR fehlt (Modus local)}"
     tar -C "$(dirname "$BACKUP_UPLOAD_DIR")" --exclude="$(basename "$BACKUP_UPLOAD_DIR")/app-releases" \
+      --exclude="$(basename "$BACKUP_UPLOAD_DIR")/messages" \
       -czf - "$(basename "$BACKUP_UPLOAD_DIR")" \
       | sink "$TARGET.partial/uploads.tar.gz"
     ;;

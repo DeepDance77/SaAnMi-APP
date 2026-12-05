@@ -165,7 +165,14 @@ def test_worker_erinnert_sendet_und_quittiert(client, make_user, login, db):
         assert r0["reminders"] == 0 and r0["sent"] == 1
         # Erinnerungszeitpunkt erreicht (31 Min. später: Quittung für "Neuer Termin" fällig)
         r1 = worker.run_once(http, now=start - timedelta(minutes=59))
-        assert r1 == {"reminders": 1, "sent": 1, "confirmed": 1, "locator": 0, "budget": 0}
+        assert r1 == {
+            "reminders": 1,
+            "sent": 1,
+            "confirmed": 1,
+            "locator": 0,
+            "budget": 0,
+            "chat_expired": 0,
+        }
         # Nochmal: keine doppelte Erinnerung
         assert worker.run_once(http, now=start - timedelta(minutes=58))["reminders"] == 0
         reminder_msg = fake.sent[-1]

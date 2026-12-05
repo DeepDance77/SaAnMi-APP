@@ -8,6 +8,8 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from tests.conftest import next_event
+
 pytestmark = pytest.mark.integration
 
 HOME = (52.5200, 13.4050)
@@ -556,10 +558,10 @@ def test_echtzeit_nur_an_berechtigte(client, make_user, login, enable):
         assert ws_mama.receive_json()["type"] == "welcome"
         assert ws_oma.receive_json()["type"] == "welcome"
         send(client, hp, pt(HOME, datetime.now(UTC)))
-        event = ws_mama.receive_json()
+        event = next_event(ws_mama)
         assert event == {"type": "location", "user_id": str(papa.id)}  # ohne Koordinaten
         ws_oma.send_text("ping")
-        assert ws_oma.receive_json() == {"type": "pong"}  # Oma bekam kein Standortereignis
+        assert next_event(ws_oma) == {"type": "pong"}  # Oma bekam kein Standortereignis
 
 
 def users_id_by(client, headers, first_name):

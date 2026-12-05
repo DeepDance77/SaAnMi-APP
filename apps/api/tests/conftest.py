@@ -144,3 +144,11 @@ def login(client):
         return {"Authorization": f"Bearer {body['access_token']}"}, body
 
     return _login
+
+
+def next_event(ws, skip=("presence",)):
+    """Nächstes WebSocket-Ereignis, Online-Meldungen (seit 0.13.0) überspringen."""
+    while True:
+        ev = ws.receive_json()
+        if ev.get("type") not in skip:
+            return ev

@@ -335,7 +335,11 @@ def test_dashboard_einstellungen_werden_geprueft_und_gespeichert(client, make_us
         json={"settings": {"theme": "dark", "dashboard_widgets": ["tasks", "family"]}},
     )
     assert r.status_code == 200
-    assert r.json()["settings"] == {"theme": "dark", "dashboard_widgets": ["tasks", "family"]}
+    assert r.json()["settings"] == {
+        "theme": "dark",
+        "dashboard_widgets": ["tasks", "family"],
+        "show_online": True,
+    }
     dup = client.patch(
         "/api/v1/me", headers=h, json={"settings": {"dashboard_widgets": ["tasks", "tasks"]}}
     )

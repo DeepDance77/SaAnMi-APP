@@ -73,6 +73,8 @@ class UserSettings(BaseModel):
     theme: Literal["system", "light", "dark"] = "system"
     # Sichtbare Dashboard-Kacheln in gewünschter Reihenfolge; None = Standardauswahl
     dashboard_widgets: list[DashboardWidget] | None = Field(default=None, max_length=20)
+    # Live-Chat: anderen zeigen, wann ich online bin / zuletzt online war (wie bei WhatsApp)
+    show_online: bool = True
 
     @field_validator("dashboard_widgets")
     @classmethod

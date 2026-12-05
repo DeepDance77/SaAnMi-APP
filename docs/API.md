@@ -331,7 +331,18 @@ Jede Änderung sendet das Echtzeit-Ereignis `{"type": "family_logo"}`.
 | `POST /app/android/link` | alle Angemeldeten | `{url, expires_at}`: Download-Link relativ zur API-Basis, 15 Minuten gültig, nur für die aktuelle Version |
 | `GET /app/android/download/{token}` | öffentlich, nur mit gültigem Link | Die APK (`application/vnd.android.package-archive`, `no-store`); ungültig/abgelaufen → 404; 20 Aufrufe je 5 Min. und IP |
 
-### WebSocket `WS /ws` (Protokoll 2)
+### Live-Chat (0.13.0)
+
+- `POST /conversations/{id}/messages`: nur noch `body` (Text, Emojis erlaubt, ≤ 4000 Zeichen); Anhänge → 422. Antwort enthält `expires_at` (= `created_at` + 72 h)
+- Nachrichten älter als `MESSAGE_RETENTION_HOURS` (Standard 72) werden nicht mehr ausgeliefert (Liste, Vorschau, Ungelesen-Zähler, Anhänge) und vom Worker gelöscht
+- `GET /presence` (`users`/`read`): `[{user_id, online, last_seen_at}]` für die anderen aktiven Familienmitglieder; bei ausgeschaltetem „Online-Status zeigen“ immer `online: false`, `last_seen_at: null`
+- Einstellung `settings.show_online` in `PATCH /me` (Standard `true`)
+
+### WebSocket `WS /ws` (Protokoll 3)
+
+Neu in Protokoll 3 (Client → Server, JSON): `{"type":"presence","active":bool}` (App im Vorder-/Hintergrund) und `{"type":"typing","conversation_id":"…"}` (höchstens alle 2 s, nur als Mitglied). Server → Client: `{"type":"presence","user_id","online","last_seen_at"}` an alle mit `users`/`read` außer der Person selbst, und `{"type":"typing","conversation_id","user_id"}` nur an die anderen Mitglieder.
+
+#### Bisher (Protokoll 2)
 
 1. Verbindung öffnen
 2. Innerhalb von 5 Sekunden senden: `{"type":"auth","token":"<Access-Token>"}`. Das Token steht bewusst nicht in der URL, damit es nicht in Server-Logs landet.

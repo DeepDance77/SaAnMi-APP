@@ -109,6 +109,20 @@ export default function SettingsScreen() {
         <Muted>Gilt sofort und auf allen deinen Geräten.</Muted>
       </Card>
 
+      <SectionTitle>Chat</SectionTitle>
+      <Card>
+        <ToggleRow
+          label="Online-Status zeigen"
+          value={user.settings.show_online !== false}
+          disabled={busy}
+          onChange={(v) => patch({ settings: { ...user.settings, show_online: v } })}
+        />
+        <Muted>
+          Andere sehen, wann du in der App bist und wann zuletzt. Ausgeschaltet sieht niemand deinen Status. Nachrichten
+          verschwinden nach 72 Stunden – auch auf dem Server.
+        </Muted>
+      </Card>
+
       <SectionTitle>Benachrichtigungen</SectionTitle>
       <Card>
         {(Object.keys(NOTIFICATION_LABELS) as (keyof NotificationSettings)[]).map((key) => (

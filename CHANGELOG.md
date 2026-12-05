@@ -6,6 +6,25 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.13.0] – 2026-12-05 – Live-Chat wie bei WhatsApp
+
+### Hinzugefügt
+- **Online-Status**: grüner Punkt am Profilbild (Chatliste, Unterhaltung, Startseite „Familie“) und im Chat oben „online“ bzw. „zuletzt online heute um 14:03“. Online ist, wer die App gerade im Vordergrund hat (Handy: App offen; Browser: Tab sichtbar)
+- **„schreibt …“** live in der Unterhaltung und in der Chatliste (nur für die anderen Mitglieder der Unterhaltung)
+- **Senden ohne Warten**: Die Nachricht erscheint sofort mit „🕓 wird gesendet …“ und erst nach Bestätigung des Servers mit „✓ gesendet“, dann „✓✓ gelesen“. Scheitert der Versand: „⚠ nicht gesendet – antippen zum Wiederholen“
+- **Emoji-Auswahl** (😊-Knopf) zusätzlich zur Handy-Tastatur; im Browser sendet Enter, Umschalt+Enter macht eine neue Zeile
+- **Einstellung „Online-Status zeigen“** (Einstellungen → Chat): ausgeschaltet sieht niemand, ob und wann man online war
+- WebSocket-Protokoll 3: `presence` und `typing` vom Client, Ereignisse `presence`/`typing`; `GET /presence`; Migration `0011_last_seen` (`users.last_seen_at`)
+
+### Geändert
+- **Nur noch Textnachrichten** (mit Emojis): Bilder und Dateien werden im Chat abgelehnt, damit der Server wenig Daten hält
+- **Nachrichten verschwinden nach 72 Stunden – auch auf dem Server**: Ab dann werden sie nicht mehr ausgeliefert; der Worker löscht sie endgültig samt älteren Anhängen und den Nachrichten-Benachrichtigungen (die eine Textvorschau enthalten). Einstellbar über `MESSAGE_RETENTION_HOURS`
+- **Backups enthalten keine Chat-Nachrichten und keine Benachrichtigungen mehr** (Tabellen ohne Inhalt, Upload-Ordner `messages/` ausgelassen) – sonst lägen Nachrichten bis zu 14 Tage in Backups
+- Echtzeit-Ereignisse werden in der Ereignisschleife der jeweiligen Verbindung gesendet
+
+### Behoben
+- Änderungen am Familienlogo kamen nicht live bei den anderen an (Ereignis wurde im Client verworfen)
+
 ## [0.12.0] – 2026-12-05 – Familienkarte entfernt, Seitenmenü am Handy
 
 ### Entfernt

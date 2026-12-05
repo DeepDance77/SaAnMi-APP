@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { Loading } from '@/components/ui';
 import { FamilyProvider } from '@/lib/family';
 import { NotificationsProvider } from '@/lib/notifications';
+import { PresenceProvider } from '@/lib/presence';
 import { RealtimeProvider } from '@/lib/realtime';
 import { useThemeColors } from '@/theme/theme';
 
@@ -17,9 +18,11 @@ export default function AppLayout() {
   return (
     <FamilyProvider>
       <RealtimeProvider>
-        <NotificationsProvider>
-          <AppStack />
-        </NotificationsProvider>
+        <PresenceProvider>
+          <NotificationsProvider>
+            <AppStack />
+          </NotificationsProvider>
+        </PresenceProvider>
       </RealtimeProvider>
     </FamilyProvider>
   );
