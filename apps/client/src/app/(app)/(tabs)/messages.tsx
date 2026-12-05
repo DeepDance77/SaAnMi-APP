@@ -4,14 +4,15 @@ import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
-import { Avatar } from '@/components/Avatar';
-import { Button, EmptyState, ErrorBanner, Icon, Muted, Screen } from '@/components/ui';
+import { PresenceAvatar } from '@/components/PresenceAvatar';
+import { Button, EmptyState, ErrorBanner, Icon, Screen } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useFamily } from '@/lib/family';
 import { formatDateTime } from '@/lib/format';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useLatestRequest } from '@/lib/useLatest';
 import { useConversationTitle } from '@/lib/chat';
+import { TypingPreview } from '@/lib/presenceUi';
 import { useThemeColors } from '@/theme/theme';
 
 /** Übersicht der Unterhaltungen mit ungelesenen Nachrichten. */
@@ -55,7 +56,7 @@ export default function MessagesScreen() {
             className="flex-row items-center gap-3 rounded-lg bg-light-surface p-3 dark:bg-dark-surface"
           >
             {partner ? (
-              <Avatar user={partner} size={44} />
+              <PresenceAvatar user={partner} size={44} />
             ) : (
               <View className="h-11 w-11 items-center justify-center rounded-full bg-light-surfaceMuted dark:bg-dark-surfaceMuted">
                 <Icon name="people" size={22} color={c.primary} />
@@ -63,7 +64,7 @@ export default function MessagesScreen() {
             )}
             <View className="flex-1">
               <Text className={`text-base text-light-text dark:text-dark-text ${conv.unread ? 'font-semibold' : ''}`}>{titleOf(conv)}</Text>
-              <Muted>{conv.last_message_preview ?? 'Noch keine Nachrichten'}</Muted>
+              <TypingPreview conversationId={conv.id} isGroup={conv.is_group} fallback={conv.last_message_preview ?? 'Noch keine Nachrichten'} />
             </View>
             <View className="items-end gap-1">
               {conv.last_message_at ? <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{formatDateTime(conv.last_message_at)}</Text> : null}

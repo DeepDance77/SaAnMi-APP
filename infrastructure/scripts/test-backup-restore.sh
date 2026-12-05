@@ -42,6 +42,11 @@ CREATE TABLE family_places_demo (
 INSERT INTO family_places_demo (name, center, radius_m) VALUES
   ('Zuhause', ST_SetSRID(ST_MakePoint(13.4050, 52.5200), 4326), 150),
   ('Arbeitsstelle Andreas', ST_SetSRID(ST_MakePoint(13.3777, 52.5163), 4326), 200);
+-- Chat (0.13.0): Nachrichten verschwinden nach 72 h und gehören nicht ins Backup
+CREATE TABLE messages (id serial PRIMARY KEY, body text NOT NULL);
+INSERT INTO messages (body) VALUES ('Geheime Nachricht 🤫');
+CREATE TABLE notifications (id serial PRIMARY KEY, body text);
+INSERT INTO notifications (body) VALUES ('Vorschau: Geheime Nachricht');
 SQL
 mkdir -p "$WORK/data/uploads/profile"
 echo "Familienfoto" > "$WORK/data/uploads/profile/mia.jpg"
@@ -64,7 +69,7 @@ grep -q "app-releases" <<<"$CONTENT" && fail "Android-App ist im Backup gelandet
 grep -q "uploads/dokument.pdf" <<<"$CONTENT" || fail "Dokument fehlt im Backup"
 
 echo "== Daten zerstören"
-psql -q "$APP_URL" -c "DROP TABLE family_places_demo"
+psql -q "$APP_URL" -c "DROP TABLE family_places_demo; DROP TABLE messages; DROP TABLE notifications"
 rm -rf "$WORK/data/uploads"; mkdir -p "$WORK/data/uploads"; echo "fremd" > "$WORK/data/uploads/neu.txt"
 
 echo "== Beschädigtes Backup muss abgelehnt werden"
@@ -86,6 +91,10 @@ OWNER="$(psql -tA "$APP_URL" -c "SELECT tableowner FROM pg_tables WHERE tablenam
 [[ "$BEFORE_DB" == "$AFTER_DB" ]] || fail "Datenbankinhalt weicht ab"
 [[ "$BEFORE_FILES" == "$AFTER_FILES" ]] || fail "Dateien weichen ab"
 [[ "$OWNER" == "$APP" ]] || fail "Tabelle gehört '$OWNER' statt der Anwendungsrolle"
+[[ "$(psql -tA "$APP_URL" -c "SELECT count(*) FROM messages")" == "0" ]] \
+  || fail "Chat-Nachrichten sind im Backup gelandet"
+[[ "$(psql -tA "$APP_URL" -c "SELECT count(*) FROM notifications")" == "0" ]] \
+  || fail "Benachrichtigungen (mit Textvorschau) sind im Backup gelandet"
 echo "Datenbank: $AFTER_DB"
 echo "Dateien:   $(echo "$AFTER_FILES" | wc -l) identisch"
 

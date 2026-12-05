@@ -10,7 +10,6 @@ function targetUrl(data) {
   const q = (v) => encodeURIComponent(String(v));
   if (d.kind === 'event' && d.event_id) return '/calendar/edit?id=' + q(d.event_id);
   if (d.kind === 'message' && d.conversation_id) return '/messages/' + q(d.conversation_id);
-  if (d.kind === 'locator') return '/locator';
   if (d.kind === 'trip' && d.trip_id) return '/trips/' + q(d.trip_id);
   if (d.kind === 'document' && d.document_id) return '/documents/' + q(d.document_id);
   if (d.kind === 'gallery' && d.photo_id) return '/gallery/photo?id=' + q(d.photo_id);

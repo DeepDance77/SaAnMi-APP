@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.realtime import hub
 from app.core.ratelimit import client_ip, enforce, sensitive_limiter
 from app.core.security import verify_password
 from app.db.session import get_db
@@ -61,7 +62,10 @@ def update_me(payload: MeUpdate, current: CurrentUser = Me, db: Session = Db) ->
     if payload.last_name is not None:
         user.last_name = payload.last_name
     if payload.settings is not None:
+        was_shown = (user.settings or {}).get("show_online", True) is not False
         user.settings = payload.settings.model_dump()
+        if payload.settings.show_online != was_shown:
+            hub.set_show_online(user.family_id, user.id, payload.settings.show_online)
     if payload.notification_settings is not None:
         user.notification_settings = payload.notification_settings.model_dump()
     db.commit()

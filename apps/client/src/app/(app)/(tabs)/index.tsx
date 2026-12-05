@@ -5,7 +5,6 @@ import type {
   BudgetSummary,
   CalendarOccurrence,
   Conversation,
-  FamilyMemberLocation,
   MealPlanEntry,
   ShoppingListSummary,
   Task,
@@ -45,7 +44,6 @@ export default function DashboardScreen() {
     notifications: null,
     shopping: null,
     conversations: null,
-    locations: null,
     board: null,
     meals: null,
     budget: null,
@@ -81,9 +79,6 @@ export default function DashboardScreen() {
     if (ids.includes('shopping')) {
       api<ShoppingListSummary[]>('/shopping/lists').then(set('shopping')).catch(() => set('shopping')(empty()));
     }
-    if (ids.includes('locator')) {
-      api<FamilyMemberLocation[]>('/location/family').then(set('locations')).catch(() => set('locations')(empty()));
-    }
     if (ids.includes('board')) {
       api<BoardPostOut[]>('/board?limit=3').then(set('board')).catch(() => set('board')(empty()));
     }
@@ -107,7 +102,7 @@ export default function DashboardScreen() {
   }, [user?.id, widgetsKey, can, refresh]);
   useFocusEffect(load);
   // Echtzeit: Einkauf, Nachrichten und Standorte auf dem Dashboard aktuell halten
-  useRealtimeEvent((e) => ['shopping', 'message', 'location', 'board', 'meals', 'budget'].includes(e.type), load);
+  useRealtimeEvent((e) => ['shopping', 'message', 'board', 'meals', 'budget'].includes(e.type), load);
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);

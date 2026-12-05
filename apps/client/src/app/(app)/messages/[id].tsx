@@ -1,34 +1,29 @@
 import type { ChatMessage, Conversation } from '@saanmi/shared-types';
-import * as DocumentPicker from 'expo-document-picker';
-import * as ImagePicker from 'expo-image-picker';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import type { TextInputKeyPressEvent } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
-import { Avatar } from '@/components/Avatar';
 import { AuthImage } from '@/components/AuthImage';
+import { PresenceAvatar } from '@/components/PresenceAvatar';
 import { ErrorBanner, Icon, IconButton, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 import { timeText } from '@/lib/berlin';
-import { useConversationTitle } from '@/lib/chat';
+import { deliveryText, QUICK_EMOJIS, useConversationTitle } from '@/lib/chat';
 import { useFamily } from '@/lib/family';
 import { formatSize, openAttachment } from '@/lib/files';
 import { useNotifications } from '@/lib/notifications';
+import { presenceText, typingText, usePresence, useSendTyping, useTypingIn } from '@/lib/presence';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useThemeColors } from '@/theme/theme';
 
-interface Pending {
-  name: string;
-  mime: string;
-  uri?: string;
-  file?: File;
-}
-
-function appendFile(form: FormData, p: Pending) {
-  if (Platform.OS === 'web' && p.file) form.append('attachments', p.file, p.name);
-  else form.append('attachments', { uri: p.uri, name: p.name, type: p.mime } as unknown as Blob);
+/** Nachricht, die gerade gesendet wird (noch nicht vom Server bestätigt). */
+interface Outgoing {
+  key: string;
+  body: string;
+  failed: boolean;
 }
 
 export default function ChatScreen() {
@@ -40,11 +35,18 @@ export default function ChatScreen() {
   const titleOf = useConversationTitle();
   const [conv, setConv] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
   const [text, setText] = useState('');
-  const [pending, setPending] = useState<Pending[]>([]);
-  const [busy, setBusy] = useState(false);
+  const [emojis, setEmojis] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const sendTyping = useSendTyping(id);
+  const typingIds = useTypingIn(id);
+
+  const others = conv ? conv.members.filter((m) => m.user_id !== user?.id) : [];
+  const partnerId = conv && !conv.is_group ? others[0]?.user_id : undefined;
+  const partner = usePresence(partnerId);
 
   const load = useCallback(() => {
     Promise.all([api<Conversation>(`/conversations/${id}`), api<ChatMessage[]>(`/conversations/${id}/messages`)])
@@ -53,83 +55,130 @@ export default function ChatScreen() {
         setMessages(ms);
         setError(null);
         // Geöffnet = gelesen (Lesebestätigung für die anderen)
-        api(`/conversations/${id}/read`, { method: 'POST' }).then(refresh).catch(() => {});
+        api(`/conversations/${id}/read`, { method: 'POST' })
+          .then(refresh)
+          .catch(() => {});
       })
       .catch((e: Error) => setError(e.message));
   }, [id, refresh]);
   useFocusEffect(load);
   useRealtimeEvent((e) => (e.type === 'message' || e.type === 'read') && e.conversation_id === id, load);
   useEffect(() => {
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: false }), 50);
-  }, [messages?.length]);
+    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+  }, [messages?.length, outgoing.length, typingIds.length]);
 
   if (!messages || !conv) return error ? <ErrorBanner message={error} /> : <Loading />;
 
-  const pickImage = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true, selectionLimit: 5 });
-    if (r.canceled) return;
-    setPending((p) => [
-      ...p,
-      ...r.assets.map((a) => ({ name: a.fileName ?? 'bild.jpg', mime: a.mimeType ?? 'image/jpeg', uri: a.uri, file: a.file })),
-    ].slice(0, 5));
-  };
-  const pickFile = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', 'image/*'], multiple: true });
-    if (r.canceled) return;
-    setPending((p) => [
-      ...p,
-      ...r.assets.map((a) => ({ name: a.name, mime: a.mimeType ?? 'application/octet-stream', uri: a.uri, file: a.file })),
-    ].slice(0, 5));
-  };
-
-  const send = async () => {
-    if (!text.trim() && !pending.length) return;
-    setBusy(true);
-    setError(null);
+  const deliver = async (o: Outgoing) => {
+    const form = new FormData();
+    form.append('body', o.body);
     try {
-      const form = new FormData();
-      if (text.trim()) form.append('body', text.trim());
-      pending.forEach((p) => appendFile(form, p));
-      await api(`/conversations/${id}/messages`, { method: 'POST', form });
-      setText('');
-      setPending([]);
-      load();
+      const msg = await api<ChatMessage>(`/conversations/${id}/messages`, {
+        method: 'POST',
+        form,
+      });
+      // Erst jetzt gilt sie als gesendet (Server hat sie gespeichert)
+      setMessages((ms) => (ms && !ms.some((m) => m.id === msg.id) ? [...ms, msg] : ms));
+      setOutgoing((os) => os.filter((x) => x.key !== o.key));
     } catch (e) {
+      setOutgoing((os) => os.map((x) => (x.key === o.key ? { ...x, failed: true } : x)));
       setError((e as Error).message);
-    } finally {
-      setBusy(false);
     }
   };
 
-  const others = conv.members.filter((m) => m.user_id !== user?.id);
+  const send = () => {
+    const body = text.trim();
+    if (!body) return;
+    const o = { key: `${Date.now()}-${Math.random()}`, body, failed: false };
+    setText('');
+    setOutgoing((os) => [...os, o]);
+    setError(null);
+    deliver(o);
+  };
+
+  const retry = (o: Outgoing) => {
+    setOutgoing((os) => os.map((x) => (x.key === o.key ? { ...x, failed: false } : x)));
+    deliver({ ...o, failed: false });
+  };
+
+  const onChange = (t: string) => {
+    setText(t);
+    if (t.trim()) sendTyping();
+  };
+
+  // Web: Enter sendet, Umschalt+Enter macht eine neue Zeile (wie bei WhatsApp Web)
+  const onKeyPress = (e: TextInputKeyPressEvent) => {
+    if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !(e.nativeEvent as { shiftKey?: boolean }).shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  };
+
+  const typingNames = typingIds.map((uid) => byId[uid]?.first_name).filter((n): n is string => !!n);
+  const subtitle = typingNames.length
+    ? conv.is_group
+      ? typingText(typingNames)
+      : 'schreibt …'
+    : conv.is_group
+      ? null
+      : presenceText(partner);
 
   return (
     <View className="flex-1 bg-light-background dark:bg-dark-background">
-      <Stack.Screen options={{ title: titleOf(conv) }} />
+      <Stack.Screen
+        options={{
+          headerTitle: () => (
+            <View>
+              <Text numberOfLines={1} className="text-base font-semibold text-light-text dark:text-dark-text">
+                {titleOf(conv)}
+              </Text>
+              {subtitle ? (
+                <Text testID="chat-status" numberOfLines={1} className="text-xs text-light-textMuted dark:text-dark-textMuted">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+          ),
+        }}
+      />
       <ScrollView ref={scroll} className="flex-1" contentContainerClassName="mx-auto w-full max-w-3xl gap-2 p-4">
-        {messages.length === 0 ? (
+        <View className="mb-2 flex-row items-center justify-center gap-1 self-center rounded-md bg-light-surfaceMuted px-3 py-1 dark:bg-dark-surfaceMuted">
+          <Icon name="timer-outline" size={14} color={c.textMuted} />
+          <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">Nachrichten verschwinden nach 72 Stunden</Text>
+        </View>
+        {messages.length === 0 && outgoing.length === 0 ? (
           <Text className="text-center text-sm text-light-textMuted dark:text-dark-textMuted">Schreib die erste Nachricht.</Text>
         ) : null}
         {messages.map((m) => {
           const mine = m.sender_id === user?.id;
           const sender = m.sender_id ? byId[m.sender_id] : undefined;
-          const readNames = m.read_by.map((uid) => byId[uid]?.first_name).filter(Boolean);
+          const readNames = m.read_by.map((uid) => byId[uid]?.first_name).filter((n): n is string => !!n);
           return (
             <View key={m.id} testID="chat-message" className={`flex-row items-end gap-2 ${mine ? 'justify-end' : ''}`}>
-              {!mine && sender ? <Avatar user={sender} size={28} /> : null}
+              {!mine && sender ? <PresenceAvatar user={sender} size={28} /> : null}
               <View
                 className={`max-w-[80%] gap-1 rounded-lg px-3 py-2 ${mine ? 'bg-light-primary dark:bg-dark-primary' : 'bg-light-surface dark:bg-dark-surface'}`}
               >
                 {!mine && conv.is_group && sender ? (
                   <Text className="text-xs font-semibold text-light-primary dark:text-dark-primary">{sender.first_name}</Text>
                 ) : null}
+                {/* Ältere Anhänge (vor 0.13.0) bis zu ihrem Verschwinden noch anzeigen */}
                 {m.attachments.map((a) =>
                   a.kind === 'image' ? (
-                    <Pressable key={a.id} accessibilityRole="imagebutton" accessibilityLabel={`Bild ${a.original_name} öffnen`} onPress={() => openAttachment(a)}>
+                    <Pressable
+                      key={a.id}
+                      accessibilityRole="imagebutton"
+                      accessibilityLabel={`Bild ${a.original_name} öffnen`}
+                      onPress={() => openAttachment(a)}
+                    >
                       <AuthImage
                         path={`/attachments/${a.id}`}
                         label={a.original_name}
-                        style={{ width: 220, height: a.width && a.height ? Math.min(300, (220 * a.height) / a.width) : 160, borderRadius: 8 }}
+                        style={{
+                          width: 220,
+                          height: a.width && a.height ? Math.min(300, (220 * a.height) / a.width) : 160,
+                          borderRadius: 8,
+                        }}
                       />
                     </Pressable>
                   ) : (
@@ -148,50 +197,90 @@ export default function ChatScreen() {
                   ),
                 )}
                 {m.body ? (
-                  <Text className={mine ? 'text-base text-light-primaryText dark:text-dark-primaryText' : 'text-base text-light-text dark:text-dark-text'}>
+                  <Text
+                    className={
+                      mine
+                        ? 'text-base text-light-primaryText dark:text-dark-primaryText'
+                        : 'text-base text-light-text dark:text-dark-text'
+                    }
+                  >
                     {m.body}
                   </Text>
                 ) : null}
-                <Text className={`text-[10px] ${mine ? 'text-light-primaryText dark:text-dark-primaryText' : 'text-light-textMuted dark:text-dark-textMuted'}`}>
+                <Text
+                  className={`text-[10px] ${mine ? 'text-light-primaryText dark:text-dark-primaryText' : 'text-light-textMuted dark:text-dark-textMuted'}`}
+                >
                   {timeText(m.created_at)}
-                  {mine ? (readNames.length ? (others.length > 1 ? ` · gelesen von ${readNames.join(', ')}` : ' · ✓✓ gelesen') : ' · ✓ gesendet') : ''}
+                  {mine ? ` · ${deliveryText(readNames, others.length)}` : ''}
                 </Text>
               </View>
             </View>
           );
         })}
+        {outgoing.map((o) => (
+          <View key={o.key} testID="chat-outgoing" className="flex-row items-end justify-end gap-2">
+            <Pressable
+              disabled={!o.failed}
+              onPress={() => retry(o)}
+              accessibilityRole={o.failed ? 'button' : undefined}
+              accessibilityLabel={o.failed ? 'Nicht gesendet – erneut senden' : undefined}
+              className="max-w-[80%] gap-1 rounded-lg bg-light-primary px-3 py-2 opacity-70 dark:bg-dark-primary"
+            >
+              <Text className="text-base text-light-primaryText dark:text-dark-primaryText">{o.body}</Text>
+              <Text className="text-[10px] text-light-primaryText dark:text-dark-primaryText">
+                {o.failed ? '⚠ nicht gesendet – antippen zum Wiederholen' : '🕓 wird gesendet …'}
+              </Text>
+            </Pressable>
+          </View>
+        ))}
+        {typingNames.length ? (
+          <View testID="chat-typing" className="flex-row items-center gap-2">
+            <View className="rounded-lg bg-light-surface px-3 py-2 dark:bg-dark-surface">
+              <Text className="text-sm italic text-light-textMuted dark:text-dark-textMuted">{typingText(typingNames)}</Text>
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
 
       <View className="mx-auto w-full max-w-3xl gap-2 border-t border-light-border bg-light-surface p-2 dark:border-dark-border dark:bg-dark-surface">
         <ErrorBanner message={error} />
-        {pending.length ? (
-          <View className="flex-row flex-wrap gap-2">
-            {pending.map((p, i) => (
+        {emojis ? (
+          <View testID="emoji-panel" className="flex-row flex-wrap justify-center gap-1">
+            {QUICK_EMOJIS.map((e) => (
               <Pressable
-                key={`${p.name}-${i}`}
-                accessibilityLabel={`${p.name} entfernen`}
-                onPress={() => setPending((ps) => ps.filter((_, j) => j !== i))}
-                className="rounded-md bg-light-surfaceMuted px-2 py-1 dark:bg-dark-surfaceMuted"
+                key={e}
+                accessibilityRole="button"
+                accessibilityLabel={`Emoji ${e} einfügen`}
+                onPress={() => {
+                  onChange(text + e);
+                  input.current?.focus();
+                }}
+                className="h-11 w-11 items-center justify-center rounded-md"
               >
-                <Text className="text-xs text-light-text dark:text-dark-text">📎 {p.name} ✕</Text>
+                <Text style={{ fontSize: 24 }}>{e}</Text>
               </Pressable>
             ))}
           </View>
         ) : null}
         <View className="flex-row items-end gap-1">
-          <IconButton icon="image-outline" label="Bild anhängen" onPress={pickImage} />
-          <IconButton icon="attach" label="Datei anhängen" onPress={pickFile} />
+          <IconButton
+            icon={emojis ? 'close' : 'happy-outline'}
+            label={emojis ? 'Emojis schließen' : 'Emojis'}
+            onPress={() => setEmojis((v) => !v)}
+          />
           <TextInput
+            ref={input}
             accessibilityLabel="Nachricht"
             placeholder="Nachricht …"
             placeholderTextColor="#8A93A6"
             value={text}
-            onChangeText={setText}
+            onChangeText={onChange}
+            onKeyPress={onKeyPress}
             multiline
             maxLength={4000}
             className="max-h-32 min-h-10 flex-1 rounded-md border border-light-border bg-light-background px-3 py-2 text-base text-light-text dark:border-dark-border dark:bg-dark-background dark:text-dark-text"
           />
-          <IconButton icon="send" label="Senden" disabled={busy || (!text.trim() && !pending.length)} onPress={send} />
+          <IconButton icon="send" label="Senden" disabled={!text.trim()} onPress={send} />
         </View>
       </View>
     </View>

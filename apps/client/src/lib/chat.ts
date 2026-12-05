@@ -15,3 +15,36 @@ export function useConversationTitle() {
       .map((m) => byId[m.user_id]?.first_name ?? 'Unbekannt')
       .join(', ');
 }
+/** Schnellauswahl – weitere Emojis kommen über die Tastatur des Handys. */
+export const QUICK_EMOJIS = [
+  '😀',
+  '😂',
+  '😍',
+  '😘',
+  '🥰',
+  '😊',
+  '😉',
+  '😎',
+  '🤔',
+  '😅',
+  '😢',
+  '😡',
+  '👍',
+  '👎',
+  '👏',
+  '🙏',
+  '💪',
+  '👋',
+  '❤️',
+  '🎉',
+  '🔥',
+  '✅',
+  '☀️',
+  '🍕',
+];
+
+/** Status-Zeile unter der eigenen Nachricht – „zugestellt“ erst, wenn der Server sie hat. */
+export function deliveryText(readNames: string[], othersCount: number): string {
+  if (readNames.length) return othersCount > 1 ? `gelesen von ${readNames.join(', ')}` : '✓✓ gelesen';
+  return '✓ gesendet';
+}

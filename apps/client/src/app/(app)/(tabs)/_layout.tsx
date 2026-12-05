@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
 import { useAuth } from '@/auth/AuthContext';
+import { SideMenuButton } from '@/components/SideMenu';
 import type { IconName } from '@/components/ui';
 import { useResponsiveLayout } from '@/lib/layout';
 import { useUnreadMessages } from '@/lib/notifications';
@@ -16,8 +17,8 @@ const icon = (name: IconName) => {
 
 /**
  * Hauptnavigation:
- * - Smartphone: 5 Tabs unten (Start, Kalender, Einkauf, Nachrichten, Mehr);
- *   Aufgaben, Familie und Einstellungen liegen unter „Mehr“
+ * - Smartphone: 5 Tabs unten (Start, Kalender, Einkauf, Nachrichten, Mehr) und zusätzlich
+ *   ☰ oben links: Seitenmenü mit allen Bereichen
  * - Tablet/Desktop: Seitenleiste links mit allen Bereichen – nur wenn Breite UND Höhe reichen
  *   (Handy quer oder große Systemschrift -> Leiste unten, siehe lib/layout.ts)
  * Bereiche ohne Berechtigung werden ausgeblendet (das Backend prüft zusätzlich).
@@ -47,6 +48,7 @@ export default function TabsLayout() {
         },
         tabBarLabelPosition: wide ? 'beside-icon' : 'below-icon',
         headerStyle: { backgroundColor: c.surface },
+        headerLeft: wide ? undefined : () => <SideMenuButton />,
         headerTintColor: c.text,
         sceneStyle: { backgroundColor: c.background },
       }}
@@ -91,10 +93,6 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="wishlists"
         options={{ title: 'Wunschlisten', tabBarIcon: icon('gift'), href: show(can('wishlists', 'read')), ...phoneHidden }}
-      />
-      <Tabs.Screen
-        name="locator"
-        options={{ title: 'Familienkarte', tabBarIcon: icon('map'), href: show(can('locator', 'read')), ...phoneHidden }}
       />
       <Tabs.Screen name="family" options={{ title: 'Familie', tabBarIcon: icon('people'), href: show(can('users', 'read')), ...phoneHidden }} />
       <Tabs.Screen name="settings" options={{ title: 'Einstellungen', tabBarIcon: icon('settings'), ...phoneHidden }} />

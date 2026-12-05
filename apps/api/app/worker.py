@@ -371,9 +371,43 @@ def locator_maintenance(db: Session, now: datetime) -> int:
     """Family Locator: abgelaufene Pausen/Befristungen nachziehen, Verlauf nach Frist löschen."""
     from app.modules.locator import service as locator
 
+    # Auch bei abgeschalteter Familienkarte: Verlauf nach Frist löschen (Datensparsamkeit)
     changed = locator.normalize_settings(db, now) + locator.purge_history(db, now)
     db.commit()
     return changed
+
+
+def expire_messages(db: Session, now: datetime) -> int:
+    """Chat: Nachrichten nach Frist (Standard 72 h) endgültig löschen – samt alten Anhängen
+    (Dateien) und den Nachrichten-Benachrichtigungen (enthalten eine Textvorschau)."""
+    from sqlalchemy import delete
+
+    from app.core import files
+    from app.modules.messages.models import Message, MessageAttachment
+    from app.modules.messages.router import message_cutoff
+    from app.modules.notifications.models import Notification
+
+    cutoff = message_cutoff(now)
+    paths = list(
+        db.scalars(
+            select(MessageAttachment.file_path)
+            .join(Message, Message.id == MessageAttachment.message_id)
+            .where(Message.created_at < cutoff)
+        )
+    )
+    n = db.execute(delete(Message).where(Message.created_at < cutoff)).rowcount or 0
+    n += (
+        db.execute(
+            delete(Notification).where(
+                Notification.type == "message", Notification.created_at < cutoff
+            )
+        ).rowcount
+        or 0
+    )
+    db.commit()
+    for p in paths:  # erst nach dem Commit: Datei weg = Eintrag sicher weg
+        files.delete(p)
+    return n
 
 
 def budget_recurring(db: Session, now: datetime) -> int:
@@ -396,6 +430,7 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
             "confirmed": check_receipts(db, client, now),
             "locator": locator_maintenance(db, now),
             "budget": budget_recurring(db, now),
+            "chat_expired": expire_messages(db, now),
         }
         heartbeat(db, now)
         return result

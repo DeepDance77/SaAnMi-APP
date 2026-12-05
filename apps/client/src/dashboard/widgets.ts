@@ -3,9 +3,14 @@ import { DASHBOARD_WIDGETS } from '@saanmi/shared-types';
 
 import type { IconName } from '@/components/ui';
 
-/** Kachel-IDs – identisch mit der Prüfung im Backend (UserSettings.dashboard_widgets). */
-export const WIDGET_IDS = DASHBOARD_WIDGETS;
-export type WidgetId = (typeof WIDGET_IDS)[number];
+/** Seit 0.12.0 nicht mehr in der App (Familienkarte entfernt); bleibt im Backend gültig. */
+type RetiredWidget = 'locator';
+export type WidgetId = Exclude<(typeof DASHBOARD_WIDGETS)[number], RetiredWidget>;
+
+/** Kachel-IDs (Teilmenge der Prüfung im Backend, UserSettings.dashboard_widgets). */
+export const WIDGET_IDS: readonly WidgetId[] = DASHBOARD_WIDGETS.filter(
+  (id): id is WidgetId => id !== 'locator',
+);
 
 export interface WidgetDef {
   id: WidgetId;
@@ -31,7 +36,6 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
     area: 'dashboard',
     availableFrom: null,
   },
-  locator: { id: 'locator', title: 'Familienkarte', icon: 'map', area: 'locator', availableFrom: null },
   board: { id: 'board', title: 'Pinnwand', icon: 'clipboard', area: 'board', availableFrom: null },
   meals: { id: 'meals', title: 'Essensplan', icon: 'restaurant', area: 'meals', availableFrom: null },
   budget: { id: 'budget', title: 'Haushaltsbudget', icon: 'wallet', area: 'budget', availableFrom: null },

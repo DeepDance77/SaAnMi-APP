@@ -2,10 +2,16 @@
 
 Datenschutz: Nachrichten sehen ausschließlich die Mitglieder einer Unterhaltung –
 auch Administratoren können fremde Unterhaltungen nicht lesen.
+
+Seit 0.13.0 (Live-Chat):
+- nur Text (Emojis sind Text) – keine Bilder oder Dateien mehr, damit der Server wenig Daten hält
+- Nachrichten verschwinden nach MESSAGE_RETENTION_HOURS (Standard 72 h): Sie werden ab dann
+  nicht mehr ausgeliefert und vom Worker endgültig gelöscht (inkl. alter Anhänge und
+  Nachrichten-Benachrichtigungen); Backups enthalten keine Nachrichten.
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -15,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from app.api.realtime import hub
 from app.core import files
+from app.core.config import get_settings
 from app.db.session import get_db
 from app.modules.auth.deps import CurrentUser, require
 from app.modules.messages.models import (
@@ -31,8 +38,13 @@ Db = Depends(get_db)
 Read = Depends(require("messages", "read"))
 Create = Depends(require("messages", "create"))
 
-MAX_FILES = 5
 MAX_BODY = 4000
+
+
+def message_cutoff(now: datetime | None = None) -> datetime:
+    """Ältere Nachrichten gelten als gelöscht (auch bevor der Worker sie entfernt hat)."""
+    hours = get_settings().message_retention_hours
+    return (now or datetime.now(UTC)) - timedelta(hours=hours)
 
 
 class ConversationIn(BaseModel):
@@ -74,6 +86,8 @@ class MessageOut(BaseModel):
     sender_id: uuid.UUID | None
     body: str | None
     created_at: datetime
+    # Ab diesem Zeitpunkt verschwindet die Nachricht (created_at + Aufbewahrungsfrist)
+    expires_at: datetime
     attachments: list[AttachmentOut]
     # Lesebestätigung: Mitglieder (außer Absender), die diese Nachricht gelesen haben
     read_by: list[uuid.UUID]
@@ -99,7 +113,11 @@ def _unread(db: Session, conv_id: uuid.UUID, me: ConversationMember) -> int:
     stmt = (
         select(func.count())
         .select_from(Message)
-        .where(Message.conversation_id == conv_id, Message.sender_id != me.user_id)
+        .where(
+            Message.conversation_id == conv_id,
+            Message.sender_id != me.user_id,
+            Message.created_at >= message_cutoff(),
+        )
     )
     if me.last_read_at is not None:
         stmt = stmt.where(Message.created_at > me.last_read_at)
@@ -109,7 +127,7 @@ def _unread(db: Session, conv_id: uuid.UUID, me: ConversationMember) -> int:
 def _conv_out(db: Session, conv: Conversation, me: ConversationMember) -> ConversationOut:
     last = db.scalar(
         select(Message)
-        .where(Message.conversation_id == conv.id)
+        .where(Message.conversation_id == conv.id, Message.created_at >= message_cutoff())
         .order_by(Message.created_at.desc())
         .limit(1)
     )
@@ -123,7 +141,7 @@ def _conv_out(db: Session, conv: Conversation, me: ConversationMember) -> Conver
         title=conv.title,
         is_group=conv.is_group,
         members=[MemberOut(user_id=m.user_id, last_read_at=m.last_read_at) for m in conv.members],
-        last_message_at=conv.last_message_at,
+        last_message_at=last.created_at if last is not None else None,
         last_message_preview=preview,
         unread=_unread(db, conv.id, me),
     )
@@ -143,6 +161,7 @@ def _msg_out(m: Message, conv: Conversation) -> MessageOut:
         sender_id=m.sender_id,
         body=m.body,
         created_at=m.created_at,
+        expires_at=m.created_at + timedelta(hours=get_settings().message_retention_hours),
         attachments=[
             AttachmentOut(
                 id=a.id,
@@ -245,7 +264,9 @@ def list_messages(
     db: Session = Db,
 ) -> list[MessageOut]:
     conv, _ = _membership(db, current, conv_id)
-    stmt = select(Message).where(Message.conversation_id == conv.id)
+    stmt = select(Message).where(
+        Message.conversation_id == conv.id, Message.created_at >= message_cutoff()
+    )
     if before is not None:
         stmt = stmt.where(Message.created_at < before)
     rows = list(db.scalars(stmt.order_by(Message.created_at.desc()).limit(limit)))
@@ -261,56 +282,26 @@ async def send_message(
     current: CurrentUser = Create,
     db: Session = Db,
 ) -> MessageOut:
-    """Nachricht senden (multipart/form-data: `body` und bis zu 5 Dateien `attachments`)."""
+    """Textnachricht senden (multipart/form-data `body`; Emojis erlaubt).
+
+    Anhänge werden seit 0.13.0 abgelehnt (nur Text, damit der Server wenig Daten hält).
+    """
     conv, me = _membership(db, current, conv_id)
+    if attachments:
+        raise HTTPException(
+            422, detail="Im Chat können nur Textnachrichten (mit Emojis) gesendet werden."
+        )
     text = (body or "").strip() or None
-    uploads = attachments or []
-    if text is None and not uploads:
+    if text is None:
         raise HTTPException(422, detail="Die Nachricht ist leer.")
-    if len(uploads) > MAX_FILES:
-        raise HTTPException(422, detail=f"Höchstens {MAX_FILES} Anhänge pro Nachricht.")
-    stored: list[tuple[files.StoredFile, str]] = []
-    try:
-        for up in uploads:
-            data = await up.read()
-            stored.append(
-                (files.store_attachment(f"messages/{conv.id}", data), up.filename or "Datei")
-            )
-    except files.FileRejected as e:
-        for sf, _ in stored:
-            files.delete(sf.relative_path)
-        raise HTTPException(e.status_code, detail=e.message) from e
     now = datetime.now(UTC)
     msg = Message(conversation_id=conv.id, sender_id=current.id, body=text, created_at=now)
-    for sf, name in stored:
-        safe_name = name.replace("/", "_").replace("\\", "_")[:200]
-        if sf.kind == "image":
-            safe_name = safe_name.rsplit(".", 1)[0] + ".webp"
-        msg.attachments.append(
-            MessageAttachment(
-                kind=sf.kind,
-                file_path=sf.relative_path,
-                original_name=safe_name,
-                mime_type=sf.mime_type,
-                size_bytes=sf.size_bytes,
-                width=sf.width,
-                height=sf.height,
-            )
-        )
     db.add(msg)
     conv.last_message_at = now
     me.last_read_at = now  # eigene Nachricht gilt als gelesen
     db.flush()
     sender = current.user.first_name
-    preview = (
-        text[:120]
-        if text
-        else (
-            "hat ein Bild geschickt"
-            if any(sf.kind == "image" for sf, _ in stored)
-            else "hat eine Datei geschickt"
-        )
-    )
+    preview = text[:120]
     notify(
         db,
         family_id=conv.family_id,
@@ -354,6 +345,8 @@ def get_attachment(
         raise HTTPException(404, detail="Anhang nicht gefunden.")
     msg = db.get(Message, att.message_id)
     _membership(db, current, msg.conversation_id)  # nur Mitglieder
+    if msg.created_at < message_cutoff():
+        raise HTTPException(404, detail="Anhang nicht gefunden.")
     try:
         path = files.resolve(att.file_path)
     except files.FileRejected as e:
@@ -368,5 +361,5 @@ def get_attachment(
         media_type=att.mime_type,
         filename=att.original_name,
         content_disposition_type=disposition,
-        headers={"Cache-Control": "private, max-age=86400", "X-Content-Type-Options": "nosniff"},
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
     )

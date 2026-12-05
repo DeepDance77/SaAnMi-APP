@@ -112,6 +112,8 @@ export interface UserSettings {
   theme: ThemePreference;
   /** Sichtbare Dashboard-Kacheln in Reihenfolge; null = Standardauswahl */
   dashboard_widgets?: DashboardWidget[] | null;
+  /** Live-Chat: anderen zeigen, wann ich online bin (Standard: ja) */
+  show_online?: boolean;
 }
 
 export interface NotificationSettings {
@@ -398,8 +400,17 @@ export interface ChatMessage {
   sender_id: string | null;
   body: string | null;
   created_at: string;
+  /** Ab hier verschwindet die Nachricht (seit 0.13.0: nach 72 Stunden) */
+  expires_at?: string;
   attachments: MessageAttachment[];
   read_by: string[];
+}
+
+/** Online-Status eines Familienmitglieds (GET /presence, Ereignis „presence“) */
+export interface PresenceEntry {
+  user_id: string;
+  online: boolean;
+  last_seen_at: string | null;
 }
 
 /** Echtzeit-Ereignisse über den WebSocket (ohne Inhalte – der Client lädt nach). */
@@ -416,7 +427,9 @@ export type RealtimeEvent =
   | { type: 'meals' }
   | { type: 'board'; post_id: string }
   | { type: 'budget'; book_id: string }
-  | { type: 'family_logo' };
+  | { type: 'family_logo' }
+  | { type: 'presence'; user_id: string; online: boolean; last_seen_at: string | null }
+  | { type: 'typing'; conversation_id: string; user_id: string };
 
 // ------------------------------------------------------------ Phase 6: Family Locator
 

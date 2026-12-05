@@ -61,7 +61,8 @@ def create_app() -> FastAPI:
     app.include_router(notifications_router.router, prefix=API_PREFIX)
     app.include_router(shopping_router.router, prefix=API_PREFIX)
     app.include_router(messages_router.router, prefix=API_PREFIX)
-    app.include_router(locator_router.router, prefix=API_PREFIX)
+    if settings.locator_enabled:  # Familienkarte – seit 0.12.0 standardmäßig aus
+        app.include_router(locator_router.router, prefix=API_PREFIX)
     app.include_router(trips_router.router, prefix=API_PREFIX)
     app.include_router(documents_router.router, prefix=API_PREFIX)
     app.include_router(gallery_router.router, prefix=API_PREFIX)

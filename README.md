@@ -1,6 +1,6 @@
 # SaAnMi APP
 
-Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Nachrichten, Dokumente, Galerie, Budget und der **SaAnMi Family Locator** mit Live-Karte sowie Ankunfts- und Abfahrtsmeldungen.
+Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Nachrichten, Dokumente, Galerie, Pinnwand, Essensplan, Wunschlisten und Budget. (Die Familienkarte mit Standortfreigabe wurde in 0.12.0 entfernt.)
 
 > **Stand:** Version 0.10.1, Phase 10a (Betrieb vorbereitet, Android-APK). Nächster Schritt: Start auf dem Oracle-Server (Anleitung in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
 
@@ -87,6 +87,6 @@ Alle Tests laufen außerdem automatisch bei jedem Push in GitHub Actions. Dort w
 - Keine Passwörter, Schlüssel oder Zugangsdaten im Repository. Die Datei `.env` bleibt nur auf dem Server.
 - Kostenpflichtige Dienste werden nur nach ausdrücklicher Zustimmung genutzt.
 - Berechtigungen werden immer im Backend geprüft.
-- Standortfreigabe nur bewusst und sichtbar, niemals heimlich.
+- Keine Standortdaten: Die Familienkarte ist seit 0.12.0 entfernt, die Android-App fragt keine Standortrechte mehr an.
 
 Lizenz: privat, alle Rechte vorbehalten (siehe [LICENSE](LICENSE)).

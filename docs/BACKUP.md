@@ -5,7 +5,8 @@
 | Inhalt | Datei im Backup | Wie |
 |---|---|---|
 | PostgreSQL-Datenbank (alle Familiendaten, Standorte, Einstellungen) | `db.dump` | `pg_dump` im komprimierten Custom-Format |
-| Hochgeladene Dateien (Dokumente, Fotos, Profilbilder) | `uploads.tar.gz` | tar.gz des Upload-Volumes (ohne die Android-App in `app-releases/` – sie lässt sich jederzeit neu hochladen) |
+| Hochgeladene Dateien (Dokumente, Fotos, Profilbilder) | `uploads.tar.gz` | tar.gz des Upload-Volumes (ohne die Android-App in `app-releases/` und ohne alte Chat-Anhänge in `messages/`) |
+| **Nicht** im Backup (seit 0.13.0) | – | Inhalte der Tabellen `messages`, `message_attachments`, `notifications`, `notification_deliveries`: Chat-Nachrichten verschwinden nach 72 Stunden, Benachrichtigungen enthalten Textvorschauen. Nach einer Wiederherstellung sind Chats und Benachrichtigungsverlauf leer, Unterhaltungen bleiben |
 | Prüfsummen | `SHA256SUMS` | sha256 beider Dateien |
 
 **Nicht** im Backup ist die Datei `.env` mit den Passwörtern. Sie sollte einmalig und getrennt aufbewahrt werden, z. B. in einem Passwortmanager. Ohne sie kann das System nicht neu aufgebaut werden. Die Anwendungskonfiguration selbst (docker-compose.yml, Caddyfile) liegt im GitHub-Repository.

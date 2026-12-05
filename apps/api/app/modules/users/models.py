@@ -73,6 +73,8 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Live-Chat: wann die App zuletzt offen war (nur sichtbar, wenn „Online-Status zeigen“ an ist)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     permission_overrides: Mapped[list["UserPermission"]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True, lazy="selectin"

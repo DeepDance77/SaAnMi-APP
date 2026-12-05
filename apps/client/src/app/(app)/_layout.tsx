@@ -4,8 +4,8 @@ import { useAuth } from '@/auth/AuthContext';
 import { Loading } from '@/components/ui';
 import { FamilyProvider } from '@/lib/family';
 import { NotificationsProvider } from '@/lib/notifications';
+import { PresenceProvider } from '@/lib/presence';
 import { RealtimeProvider } from '@/lib/realtime';
-import { LocationSharingProvider } from '@/locator/LocationSharing';
 import { useThemeColors } from '@/theme/theme';
 
 /** Alle Bildschirme in (app) sind nur angemeldet erreichbar. */
@@ -18,11 +18,11 @@ export default function AppLayout() {
   return (
     <FamilyProvider>
       <RealtimeProvider>
-        <NotificationsProvider>
-          <LocationSharingProvider>
+        <PresenceProvider>
+          <NotificationsProvider>
             <AppStack />
-          </LocationSharingProvider>
-        </NotificationsProvider>
+          </NotificationsProvider>
+        </PresenceProvider>
       </RealtimeProvider>
     </FamilyProvider>
   );
@@ -70,9 +70,6 @@ function AppStack() {
       <Stack.Screen name="budget/entry" options={{ title: 'Buchung' }} />
       <Stack.Screen name="budget/book" options={{ title: 'Haushaltsbuch' }} />
       <Stack.Screen name="budget/recurring" options={{ title: 'Daueraufträge' }} />
-      <Stack.Screen name="locator/settings" options={{ title: 'Standort-Einstellungen' }} />
-      <Stack.Screen name="locator/places" options={{ title: 'Favoritenorte' }} />
-      <Stack.Screen name="locator/place" options={{ title: 'Ort' }} />
       <Stack.Screen name="messages/new" options={{ title: 'Neue Unterhaltung' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Unterhaltung' }} />
     </Stack>

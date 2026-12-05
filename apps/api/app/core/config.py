@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     # Web-Push (Phase 6.1): kostenlos, auch für iPhones (Web-App auf dem Home-Bildschirm,
     # iOS 16.4+), ohne Apple Developer Program. Schlüssel erzeugen: python -m app.cli vapid-keys
     # Leer = Web-Push abgeschaltet.
+    # Chat: Nachrichten verschwinden nach dieser Zeit – auch auf dem Server (Worker löscht sie)
+    message_retention_hours: int = 72
+    # Familienkarte (Standortfreigabe): seit 0.12.0 nicht mehr in der App. Der Server-Teil bleibt
+    # im Code, ist aber abgeschaltet – die Endpunkte /location/* gibt es dann nicht.
+    locator_enabled: bool = False
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = ""  # Kontakt für die Push-Dienste, z. B. mailto:admin@example.de

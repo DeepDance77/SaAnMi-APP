@@ -201,7 +201,7 @@ def test_websocket_verlangt_anmeldung(client, make_user, login):
     with client.websocket_connect("/api/v1/ws") as ws:
         ws.send_json({"type": "auth", "token": body["access_token"]})
         welcome = ws.receive_json()
-        assert welcome["type"] == "welcome" and welcome["protocol"] == 2
+        assert welcome["type"] == "welcome" and welcome["protocol"] == 3
         ws.send_text("ping")
         assert ws.receive_json() == {"type": "pong"}
 
