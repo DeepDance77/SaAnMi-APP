@@ -103,3 +103,12 @@ test('Live-Chat: Online-Text, „schreibt …“ und Zustellstatus', () => {
   expect(deliveryText(['Sabrina'], 2)).toBe('gelesen von Sabrina');
   expect(QUICK_EMOJIS).toContain('❤️');
 });
+
+test('Push antippen öffnet die passende Seite', () => {
+  const { routeForNotification } = require('../src/lib/notificationRoute') as typeof import('../src/lib/notificationRoute');
+  expect(routeForNotification({ kind: 'message', conversation_id: 'c1' })).toEqual({ pathname: '/messages/[id]', params: { id: 'c1' } });
+  expect(routeForNotification({ kind: 'message' })).toBe('/messages');
+  expect(routeForNotification({ kind: 'event', event_id: 'e1' })).toEqual({ pathname: '/calendar/edit', params: { id: 'e1' } });
+  expect(routeForNotification({ kind: 'budget' })).toBeNull(); // entfernter Bereich
+  expect(routeForNotification(null)).toBeNull();
+});

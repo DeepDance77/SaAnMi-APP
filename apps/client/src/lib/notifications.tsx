@@ -1,10 +1,13 @@
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 
 import { api } from './api';
+import { routeForNotification } from './notificationRoute';
 import type { PushState } from './push';
 import { useRealtimeEvent } from './realtime';
 import { registerForPush } from './push';
@@ -48,6 +51,22 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const retryPush = useCallback(() => {
     registerForPush().then(setPush);
   }, []);
+
+  // Push-Meldung angetippt -> passende Seite öffnen (auch wenn die App dadurch erst startet)
+  useEffect(() => {
+    if (!userId || Platform.OS === 'web') return;
+    const openFrom = (r: Notifications.NotificationResponse | null) => {
+      if (!r) return;
+      const data = r.notification.request.content.data as Record<string, unknown>;
+      const nid = typeof data?.notification_id === 'string' ? data.notification_id : null;
+      if (nid) api(`/notifications/${nid}/read`, { method: 'POST' }).catch(() => {});
+      const target = routeForNotification(data);
+      if (target) router.push(target);
+    };
+    openFrom(Notifications.getLastNotificationResponse());
+    const sub = Notifications.addNotificationResponseReceivedListener(openFrom);
+    return () => sub.remove();
+  }, [userId]);
 
   useEffect(() => {
     if (!userId) return;

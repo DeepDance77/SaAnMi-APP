@@ -53,14 +53,18 @@ export async function registerForPush(): Promise<PushState> {
   }
   const pid = projectId();
   if (!pid) {
-    return { status: 'not_configured', reason: 'Push ist für diese App-Version noch nicht eingerichtet (EAS-Projekt-ID fehlt).' };
+    return {
+      status: 'not_configured',
+      reason: 'Push ist für diese App-Version noch nicht eingerichtet (Expo-Projekt fehlt beim Bau). Neuere Version installieren.',
+    };
   }
   try {
     ensureHandler();
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('default', {
-        name: 'SaAnMi APP',
+        name: 'Nachrichten und Erinnerungen',
         importance: Notifications.AndroidImportance.HIGH,
+        lightColor: '#3B5BDB',
       });
     }
     let perm = await Notifications.getPermissionsAsync();

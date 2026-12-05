@@ -97,6 +97,32 @@ jobs:
             echo "SAANMI_SIGNING=test" >> "$GITHUB_ENV"
           fi
 
+      - name: Push vorbereiten (Expo + Firebase, optional)
+        # Expo-Projekt-ID steht in app.json (nicht geheim). Für Android-Push zusätzlich das Secret
+        # GOOGLE_SERVICES_JSON (Inhalt der Datei google-services.json). Fehlt es, wird ohne Push
+        # gebaut – die App zeigt das in den Einstellungen an.
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > apps/client/google-services.json
+            python3 - <<'PY'
+          import json, re, sys
+          d = json.load(open("apps/client/google-services.json"))
+          pkgs = [c["client_info"]["android_client_info"]["package_name"] for c in d.get("client", [])]
+          if "de.saanmi.app" not in pkgs:
+              sys.exit(f"::error::google-services.json gehört zu {pkgs}, nicht zu de.saanmi.app")
+          pid = json.load(open("apps/client/app.json"))["expo"].get("extra", {}).get("eas", {}).get("projectId", "")
+          if not re.fullmatch(r"[0-9a-f-]{36}", pid):
+              sys.exit("::error::Expo-Projekt-ID fehlt in app.json (extra.eas.projectId)")
+          print("Push: eingerichtet (Firebase-Projekt", d["project_info"]["project_id"] + ", Expo-Projekt", pid + ")")
+          PY
+            echo "SAANMI_PUSH=ja" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Ohne Android-Push gebaut (Secret GOOGLE_SERVICES_JSON fehlt)"
+            echo "SAANMI_PUSH=nein" >> "$GITHUB_ENV"
+          fi
+
       - name: Native Projekt erzeugen (expo prebuild)
         working-directory: apps/client
         run: npx expo prebuild --platform android --no-install --clean
