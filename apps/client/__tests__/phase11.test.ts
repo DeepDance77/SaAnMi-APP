@@ -55,3 +55,18 @@ test('Layout richtet sich nach Breite, Höhe und Systemschrift', () => {
   expect(logoWidth(1280)).toBe(300);
   expect(logoWidth(280)).toBe(200);
 });
+
+test('Seitenmenü am Handy: nur erlaubte Bereiche, aktive Seite erkannt', () => {
+  const { isActive, menuFor } = require('../src/navigation/menu') as typeof import('../src/navigation/menu');
+  const child = (area: string, action: string) => action === 'read' && !['budget', 'documents'].includes(area);
+  const titles = menuFor(child).map((m) => m.title);
+  expect(titles).toContain('Kalender');
+  expect(titles).not.toContain('Haushaltsbudget');
+  expect(titles).not.toContain('Benutzerverwaltung');
+  expect(titles[0]).toBe('Start');
+  expect(titles).toContain('Einstellungen');
+  expect(isActive('/', '/')).toBe(true);
+  expect(isActive('/', '/calendar')).toBe(false);
+  expect(isActive('/budget', '/budget/entry')).toBe(true);
+  expect(isActive('/board', '/budget')).toBe(false);
+});

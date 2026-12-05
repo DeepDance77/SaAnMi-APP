@@ -6,6 +6,12 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.11.2] – 2026-12-05 – Seitenmenü am Handy
+
+### Hinzugefügt
+- **☰ oben links am Handy** öffnet ein Seitenmenü mit allen Bereichen (nur die mit Berechtigung), die aktuelle Seite ist hervorgehoben; antippen außerhalb oder ✕ schließt es. Die Leiste unten bleibt. Am Tablet/Computer weiterhin die feste Seitenleiste
+- Menüeinträge an einer Stelle (`src/navigation/menu.ts`), genutzt von Seitenmenü und „Mehr“
+
 ## [0.11.1] – 2026-12-05 – Darstellung auf Android-Handys
 
 ### Behoben
