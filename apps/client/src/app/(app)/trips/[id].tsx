@@ -1,4 +1,3 @@
-import { DOCUMENT_CATEGORY_LABELS } from '@saanmi/shared-types';
 import type { PackingItemOut, TripDetail } from '@saanmi/shared-types';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -6,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { Avatar } from '@/components/Avatar';
-import { Badge, Button, Card, Chip, ErrorBanner, Field, ListItem, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Badge, Button, Card, Chip, ErrorBanner, Field, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { useFamily } from '@/lib/family';
@@ -34,7 +33,7 @@ function Info({ label, value }: { label: string; value: string | null | undefine
 /** Urlaub: Überblick, Teilnehmer, Unterkunft, An-/Rückreise, Packliste, Dokumente, Fotos. */
 export default function TripScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { user, can } = useAuth();
+  const { user } = useAuth();
   const { byId, members } = useFamily();
   const [trip, setTrip] = useState<TripDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -184,56 +183,6 @@ export default function TripScreen() {
           <Muted>Die Packliste bearbeiten Teilnehmer.</Muted>
         )}
       </Card>
-
-      {can('documents', 'read') ? (
-        <>
-          <SectionTitle>Dokumente</SectionTitle>
-          <Card>
-            {trip.documents.map((d) => (
-              <ListItem
-                key={d.id}
-                icon={d.mime_type === 'application/pdf' ? 'document-text' : 'image'}
-                title={d.title}
-                subtitle={DOCUMENT_CATEGORY_LABELS[d.category]}
-                onPress={() => router.push({ pathname: '/documents/[id]', params: { id: d.id } })}
-              />
-            ))}
-            {trip.documents.length === 0 ? <Muted>Keine Dokumente, die du sehen darfst.</Muted> : null}
-            {can('documents', 'create') ? (
-              <Button
-                label="Dokument hinzufügen"
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/documents/upload', params: { trip: trip.id } })}
-              />
-            ) : null}
-          </Card>
-        </>
-      ) : null}
-
-      {can('gallery', 'read') ? (
-        <>
-          <SectionTitle>Fotos</SectionTitle>
-          <Card>
-            {trip.albums.map((a) => (
-              <ListItem
-                key={a.id}
-                icon="images"
-                title={a.title}
-                subtitle={`${a.photo_count} Fotos`}
-                onPress={() => router.push({ pathname: '/gallery/[id]', params: { id: a.id } })}
-              />
-            ))}
-            {trip.albums.length === 0 ? <Muted>Noch kein Album zu diesem Urlaub.</Muted> : null}
-            {can('gallery', 'create') ? (
-              <Button
-                label="Album anlegen"
-                variant="secondary"
-                onPress={() => router.push({ pathname: '/gallery/album-edit', params: { trip: trip.id, title: trip.title } })}
-              />
-            ) : null}
-          </Card>
-        </>
-      ) : null}
     </Screen>
   );
 }

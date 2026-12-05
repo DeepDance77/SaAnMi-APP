@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     # Familienkarte (Standortfreigabe): seit 0.12.0 nicht mehr in der App. Der Server-Teil bleibt
     # im Code, ist aber abgeschaltet – die Endpunkte /location/* gibt es dann nicht.
     locator_enabled: bool = False
+    # Seit 0.14.0 ebenfalls nicht mehr in der App: Dokumente, Galerie, Haushaltsbudget.
+    # Code und Tabellen bleiben, die Endpunkte gibt es nur, wenn eingeschaltet.
+    documents_enabled: bool = False
+    gallery_enabled: bool = False
+    budget_enabled: bool = False
     vapid_public_key: str = ""
     vapid_private_key: str = ""
     vapid_subject: str = ""  # Kontakt für die Push-Dienste, z. B. mailto:admin@example.de

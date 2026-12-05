@@ -19,11 +19,8 @@ export const MENU: MenuEntry[] = [
   { title: 'Einkauf', icon: 'cart', href: '/shopping', allowed: (can) => can('shopping', 'read') },
   { title: 'Nachrichten', icon: 'chatbubbles', href: '/messages', allowed: (can) => can('messages', 'read') },
   { title: 'Urlaub', icon: 'airplane', href: '/trips', allowed: (can) => can('trips', 'read') },
-  { title: 'Dokumente', icon: 'folder', href: '/documents', allowed: (can) => can('documents', 'read') },
-  { title: 'Galerie', icon: 'images', href: '/gallery', allowed: (can) => can('gallery', 'read') },
   { title: 'Pinnwand', icon: 'clipboard', href: '/board', allowed: (can) => can('board', 'read') },
   { title: 'Essensplan und Rezepte', icon: 'restaurant', href: '/meals', allowed: (can) => can('meals', 'read') },
-  { title: 'Haushaltsbudget', icon: 'wallet', href: '/budget', allowed: (can) => can('budget', 'read') },
   { title: 'Wunschlisten', icon: 'gift', href: '/wishlists', allowed: (can) => can('wishlists', 'read') },
   { title: 'Familie', icon: 'people', href: '/family', allowed: (can) => can('users', 'read') },
   { title: 'Benachrichtigungen', icon: 'notifications', href: '/notifications', allowed: () => true },
@@ -40,3 +37,6 @@ export function isActive(href: string, pathname: string): boolean {
   if (href === '/') return pathname === '/' || pathname === '';
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/** Bereiche, die es in der App nicht mehr gibt (Rechte bleiben im Backend gültig). */
+export const RETIRED_AREAS: ReadonlySet<FeatureArea> = new Set<FeatureArea>(['locator', 'documents', 'gallery', 'budget']);

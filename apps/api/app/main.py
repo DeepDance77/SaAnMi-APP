@@ -64,12 +64,15 @@ def create_app() -> FastAPI:
     if settings.locator_enabled:  # Familienkarte – seit 0.12.0 standardmäßig aus
         app.include_router(locator_router.router, prefix=API_PREFIX)
     app.include_router(trips_router.router, prefix=API_PREFIX)
-    app.include_router(documents_router.router, prefix=API_PREFIX)
-    app.include_router(gallery_router.router, prefix=API_PREFIX)
+    if settings.documents_enabled:  # seit 0.14.0 standardmäßig aus
+        app.include_router(documents_router.router, prefix=API_PREFIX)
+    if settings.gallery_enabled:  # seit 0.14.0 standardmäßig aus
+        app.include_router(gallery_router.router, prefix=API_PREFIX)
     app.include_router(wishlists_router.router, prefix=API_PREFIX)
     app.include_router(meals_router.router, prefix=API_PREFIX)
     app.include_router(board_router.router, prefix=API_PREFIX)
-    app.include_router(budget_router.router, prefix=API_PREFIX)
+    if settings.budget_enabled:  # seit 0.14.0 standardmäßig aus
+        app.include_router(budget_router.router, prefix=API_PREFIX)
     app.include_router(appupdate_router.router, prefix=API_PREFIX)
     app.include_router(family_router.router, prefix=API_PREFIX)
     return app

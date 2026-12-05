@@ -190,14 +190,14 @@ jobs:
           curl -fsS http://localhost/manifest.webmanifest | grep -q '"display": "standalone"'
           curl -fsS http://localhost/ | grep -q 'rel="manifest"'
           curl -fsSI http://localhost/ | grep -i 'content-security-policy' | grep -q "worker-src 'self' blob:"
-          # Phase 7: Urlaub mit Kalendertermin, Dokumente (privat), Galerie über Caddy
+          # Phase 7: Urlaub mit Kalendertermin über Caddy
           curl -fsS -X POST http://localhost/api/v1/trips -H "Authorization: Bearer $TOKEN" \
             -H 'Content-Type: application/json' \
             -d '{"title":"CI-Urlaub","start_date":"2027-07-10","end_date":"2027-07-12"}' | grep -q '"calendar_event_id":"'
-          printf '%%PDF-1.4\n%%%%EOF' > /tmp/ci.pdf
-          curl -fsS -X POST http://localhost/api/v1/documents -H "Authorization: Bearer $TOKEN" \
-            -F title=CI-Dokument -F file=@/tmp/ci.pdf | grep -q '"visibility":"private"'
-          curl -fsS http://localhost/api/v1/gallery/albums -H "Authorization: Bearer $TOKEN" | grep -q '^\['
+          # 0.12.0/0.14.0: entfernte Bereiche sind auf dem Server abgeschaltet
+          for path in location/family documents gallery/albums budget/books; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/v1/$path -H "Authorization: Bearer $TOKEN")" = "404"
+          done
           # Einkauf: Standardgeschäfte, Liste und Artikel
           curl -fsS http://localhost/api/v1/shopping/stores -H "Authorization: Bearer $TOKEN" | grep -q '"name":"Aldi"'
           LIST=$(curl -fsS -X POST http://localhost/api/v1/shopping/lists -H "Authorization: Bearer $TOKEN" \
@@ -216,17 +216,6 @@ jobs:
             | grep -q '"750 g Nudeln"'
           curl -fsS -X POST http://localhost/api/v1/board -H "Authorization: Bearer $TOKEN" \
             -F body=CI-Pinnwand -F kind=important | grep -q '"kind":"important"'
-          # Phase 9: Haushaltsbuch mit Standardkategorien, Buchung, Monatsübersicht, CSV-Export
-          BOOK=$(curl -fsS -X POST http://localhost/api/v1/budget/books -H "Authorization: Bearer $TOKEN" \
-            -H 'Content-Type: application/json' -d '{"name":"CI-Haushalt"}' \
-            | python3 -c 'import sys,json; print(json.load(sys.stdin)["id"])')
-          curl -fsS -X POST "http://localhost/api/v1/budget/books/$BOOK/entries" -H "Authorization: Bearer $TOKEN" \
-            -H 'Content-Type: application/json' -d '{"kind":"expense","amount_cents":4299,"booked_on":"2027-03-05"}' \
-            | grep -q '"amount_cents":4299'
-          curl -fsS "http://localhost/api/v1/budget/books/$BOOK/summary?month=2027-03" -H "Authorization: Bearer $TOKEN" \
-            | grep -q '"expense_cents":4299'
-          curl -fsS "http://localhost/api/v1/budget/books/$BOOK/export.csv?year=2027" -H "Authorization: Bearer $TOKEN" \
-            | grep -q ';Ausgabe;-42,99;'
           # 0.11.0: Android-App (40 MB) über Caddy hochladen und per signiertem Link laden;
           # für alle anderen Uploads gilt weiter die 30-MB-Grenze
           (cd apps/api && python3 -c "from tests.apk_factory import build_apk; import sys; sys.stdout.buffer.write(build_apk(padding=40*1024*1024))") > /tmp/ci.apk
@@ -236,9 +225,9 @@ jobs:
             | python3 -c 'import sys,json; print(json.load(sys.stdin)["url"])')
           curl -fsS "http://localhost/api$APK_URL" -o /tmp/ci-download.apk
           cmp /tmp/ci.apk /tmp/ci-download.apk
-          head -c $((31*1024*1024)) /dev/zero > /tmp/gross.pdf
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost/api/v1/documents \
-            -H "Authorization: Bearer $TOKEN" -F title=Gross -F file=@/tmp/gross.pdf)" = "413"
+          head -c $((31*1024*1024)) /dev/zero > /tmp/gross.jpg
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost/api/v1/board \
+            -H "Authorization: Bearer $TOKEN" -F body=Gross -F image=@/tmp/gross.jpg)" = "413"
           # WebSocket über Caddy: Anmeldung und Ping (Python-Bibliothek websockets)
           pip install -q websockets
           python3 - <<PY

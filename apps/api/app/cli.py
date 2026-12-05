@@ -141,6 +141,56 @@ def locator_delete_data(args: argparse.Namespace) -> int:
         db.close()
 
 
+MODULE_LABELS = {
+    "documents": "ALLE Dokumente samt Dateien",
+    "gallery": "ALLE Alben, Fotos (samt Dateien), Kommentare und Favoriten",
+    "budget": "ALLE Haushaltsbücher mit Buchungen, Kategorien, Daueraufträgen",
+}
+
+
+def delete_module_data(args: argparse.Namespace) -> int:
+    """Daten eines aus der App entfernten Bereichs endgültig löschen (seit 0.14.0)."""
+    from sqlalchemy import delete
+
+    from app.core import files
+
+    module = args.module
+    if not args.yes:
+        print(f"Löscht {MODULE_LABELS[module]} – endgültig.")
+        if input("Zum Bestätigen JA eingeben: ").strip() != "JA":
+            print("Abgebrochen – nichts gelöscht.")
+            return 1
+    db = _session_factory()()
+    try:
+        paths: list[str] = []
+        if module == "documents":
+            from app.modules.documents.models import Document
+
+            for doc in db.scalars(select(Document)):
+                paths += [p for p in (doc.file_path, doc.thumb_path) if p]
+            n = db.execute(delete(Document)).rowcount or 0  # Freigaben/Personen: CASCADE
+            label = "Dokumente"
+        elif module == "gallery":
+            from app.modules.gallery.models import Album, Photo
+
+            for photo in db.scalars(select(Photo)):
+                paths += [p for p in (photo.file_path, photo.thumb_path) if p]
+            n = db.execute(delete(Album)).rowcount or 0  # Fotos, Kommentare …: CASCADE
+            label = "Alben"
+        else:
+            from app.modules.budget.models import BudgetBook
+
+            n = db.execute(delete(BudgetBook)).rowcount or 0  # alles Weitere: CASCADE
+            label = "Haushaltsbücher"
+        db.commit()
+        for p in paths:  # erst nach dem Commit
+            files.delete(p)
+        print(f"Fertig: {n} {label} gelöscht, {len(paths)} Dateien entfernt.")
+        return 0
+    finally:
+        db.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="SaAnMi APP Verwaltung")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -168,6 +218,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     ld.add_argument("--yes", action="store_true", help="ohne Rückfrage")
     ld.set_defaults(func=locator_delete_data)
+
+    md = sub.add_parser(
+        "delete-module-data",
+        help="Daten eines entfernten Bereichs (documents, gallery, budget) endgültig löschen",
+    )
+    md.add_argument("module", choices=sorted(MODULE_LABELS))
+    md.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+    md.set_defaults(func=delete_module_data)
 
     args = parser.parse_args(argv)
     try:
