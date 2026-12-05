@@ -189,6 +189,7 @@ def send_queued(db: Session, client: httpx.Client, now: datetime) -> int:
                 "data": {**n.data, "notification_id": str(n.id)},
                 "sound": "default",
                 "priority": "high",
+                "channelId": "default",  # Android-Kanal aus der App (wichtig: hohe Priorität)
             }
             for d, n, dev in sendable
         ]

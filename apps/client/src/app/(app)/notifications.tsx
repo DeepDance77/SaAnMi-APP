@@ -8,6 +8,7 @@ import { Button, EmptyState, ErrorBanner, Icon, Muted, Screen } from '@/componen
 import type { IconName } from '@/components/ui';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
+import { routeForNotification } from '@/lib/notificationRoute';
 import { useNotifications } from '@/lib/notifications';
 import { useThemeColors } from '@/theme/theme';
 
@@ -32,17 +33,9 @@ export default function NotificationsScreen() {
       await api(`/notifications/${n.id}/read`, { method: 'POST' }).catch(() => {});
       refresh();
     }
-    if (n.data.kind === 'event' && n.data.event_id) {
-      router.push({ pathname: '/calendar/edit', params: { id: n.data.event_id } });
-    } else if (n.data.kind === 'message' && n.data.conversation_id) {
-      router.push({ pathname: '/messages/[id]', params: { id: String(n.data.conversation_id) } });
-    } else if (n.data.kind === 'trip' && n.data.trip_id) {
-      router.push({ pathname: '/trips/[id]', params: { id: n.data.trip_id } });
-    } else if (n.data.kind === 'board' && n.data.post_id) {
-      router.push({ pathname: '/board/[id]', params: { id: n.data.post_id } });
-    } else if (n.data.kind === 'task' && n.data.task_id) {
-      router.push({ pathname: '/tasks/edit', params: { id: n.data.task_id } });
-    } else load();
+    const target = routeForNotification(n.data);
+    if (target) router.push(target);
+    else load();
   };
 
   const readAll = async () => {

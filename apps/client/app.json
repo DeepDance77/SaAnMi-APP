@@ -2,7 +2,7 @@
   "expo": {
     "name": "SaAnMi APP",
     "slug": "saanmi-app",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "scheme": "saanmi",
     "orientation": "default",
     "icon": "./assets/icon.png",
@@ -44,6 +44,14 @@
         }
       ],
       "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#3B5BDB",
+          "defaultChannel": "default"
+        }
+      ],
       "./plugins/withReleaseSigning"
     ],
     "experiments": {
