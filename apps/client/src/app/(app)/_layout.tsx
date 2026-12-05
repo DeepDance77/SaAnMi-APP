@@ -53,11 +53,6 @@ function AppStack() {
       <Stack.Screen name="shopping/stores" options={{ title: 'Geschäfte' }} />
       <Stack.Screen name="trips/[id]" options={{ title: 'Urlaub' }} />
       <Stack.Screen name="trips/edit" options={{ title: 'Urlaub planen' }} />
-      <Stack.Screen name="documents/[id]" options={{ title: 'Dokument' }} />
-      <Stack.Screen name="documents/upload" options={{ title: 'Dokument hochladen' }} />
-      <Stack.Screen name="gallery/[id]" options={{ title: 'Album' }} />
-      <Stack.Screen name="gallery/photo" options={{ title: 'Foto' }} />
-      <Stack.Screen name="gallery/album-edit" options={{ title: 'Album' }} />
       <Stack.Screen name="wishlists/[id]" options={{ title: 'Wunschliste' }} />
       <Stack.Screen name="wishlists/edit" options={{ title: 'Wunschliste' }} />
       <Stack.Screen name="wishlists/item" options={{ title: 'Wunsch' }} />
@@ -67,9 +62,6 @@ function AppStack() {
       <Stack.Screen name="meals/plan-entry" options={{ title: 'Essen planen' }} />
       <Stack.Screen name="board/new" options={{ title: 'Neuer Beitrag' }} />
       <Stack.Screen name="board/[id]" options={{ title: 'Beitrag' }} />
-      <Stack.Screen name="budget/entry" options={{ title: 'Buchung' }} />
-      <Stack.Screen name="budget/book" options={{ title: 'Haushaltsbuch' }} />
-      <Stack.Screen name="budget/recurring" options={{ title: 'Daueraufträge' }} />
       <Stack.Screen name="messages/new" options={{ title: 'Neue Unterhaltung' }} />
       <Stack.Screen name="messages/[id]" options={{ title: 'Unterhaltung' }} />
     </Stack>

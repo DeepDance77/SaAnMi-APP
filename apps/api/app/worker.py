@@ -429,7 +429,7 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
             "sent": send_queued(db, client, now),
             "confirmed": check_receipts(db, client, now),
             "locator": locator_maintenance(db, now),
-            "budget": budget_recurring(db, now),
+            "budget": budget_recurring(db, now) if get_settings().budget_enabled else 0,
             "chat_expired": expire_messages(db, now),
         }
         heartbeat(db, now)

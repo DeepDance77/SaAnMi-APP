@@ -9,6 +9,20 @@ from sqlalchemy import select
 from app.modules.budget import service as svc
 
 pytestmark = pytest.mark.integration
+
+ENABLE = ("BUDGET_ENABLED",)
+
+
+@pytest.fixture(autouse=True)
+def _bereich_eingeschaltet(monkeypatch):
+    """Seit 0.14.0 in der App entfernt und serverseitig aus – ruhender Code wird weiter getestet."""
+    from app.core.config import get_settings
+
+    for name in ENABLE:
+        monkeypatch.setenv(name, "true")
+    get_settings.cache_clear()
+
+
 B = "/api/v1/budget"
 
 

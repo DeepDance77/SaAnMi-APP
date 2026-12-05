@@ -6,6 +6,17 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.14.0] – 2026-12-05 – Schlanker: Dokumente, Galerie, Budget entfernt; neues App-Icon
+
+### Entfernt
+- **Dokumente, Galerie und Haushaltsbudget** aus der App: Menüpunkte, Seiten, Startseiten-Kachel „Haushaltsbudget“, Abschnitte „Dokumente“/„Fotos“ beim Urlaub, Rechte in der Benutzerverwaltung
+- Server: Die Endpunkte sind abgeschaltet (`DOCUMENTS_ENABLED`, `GALLERY_ENABLED`, `BUDGET_ENABLED`, Standard `false`); Daueraufträge werden nicht mehr gebucht. Code, Tests und Tabellen bleiben
+- Neuer Befehl `python -m app.cli delete-module-data documents|gallery|budget` löscht die Daten eines Bereichs endgültig, bei Dokumenten und Fotos samt Dateien (mit Rückfrage, ohne Rückfrage mit `--yes`)
+
+### Geändert
+- **Neues App-Icon**: drei Figuren (Eltern und Kind) mit Herz auf Blau – gezeichnet, ohne Foto. Für Android als adaptives Icon (inkl. einfarbiger Variante für „Designsymbole“), dazu Web-/iPhone-Symbole und Favicon; Vorlagen als SVG in `apps/client/assets/source/`
+- CI-Systemtest prüft, dass die entfernten Bereiche auf dem Server 404 liefern
+
 ## [0.13.0] – 2026-12-05 – Live-Chat wie bei WhatsApp
 
 ### Hinzugefügt

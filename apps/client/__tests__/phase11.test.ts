@@ -65,6 +65,10 @@ test('Seitenmenü am Handy: nur erlaubte Bereiche, aktive Seite erkannt', () => 
   expect(titles).not.toContain('Benutzerverwaltung');
   expect(titles[0]).toBe('Start');
   expect(titles).toContain('Einstellungen');
+  // Seit 0.14.0 entfernt – auch mit allen Rechten nicht im Menü
+  const all = menuFor(() => true).map((m) => m.title);
+  for (const gone of ['Dokumente', 'Galerie', 'Haushaltsbudget', 'Familienkarte']) expect(all).not.toContain(gone);
+  expect(all).toEqual(expect.arrayContaining(['Urlaub', 'Pinnwand', 'Wunschlisten', 'Essensplan und Rezepte']));
   expect(isActive('/', '/')).toBe(true);
   expect(isActive('/', '/calendar')).toBe(false);
   expect(isActive('/budget', '/budget/entry')).toBe(true);

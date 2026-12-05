@@ -1,6 +1,6 @@
 # SaAnMi APP
 
-Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Nachrichten, Dokumente, Galerie, Pinnwand, Essensplan, Wunschlisten und Budget. (Die Familienkarte mit Standortfreigabe wurde in 0.12.0 entfernt.)
+Eigenständige Familienplattform für **Web, iOS und Android**: Kalender, Einkaufslisten, Aufgaben, Live-Chat, Urlaub, Pinnwand, Essensplan und Wunschlisten. (Entfernt: Familienkarte in 0.12.0; Dokumente, Galerie und Budget in 0.14.0.)
 
 > **Stand:** Version 0.10.1, Phase 10a (Betrieb vorbereitet, Android-APK). Nächster Schritt: Start auf dem Oracle-Server (Anleitung in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)). Details stehen in [`docs/DEVELOPMENT_STATUS.md`](docs/DEVELOPMENT_STATUS.md).
 

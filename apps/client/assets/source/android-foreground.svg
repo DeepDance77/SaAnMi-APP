@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><g transform="translate(512 512) scale(0.76) translate(-512 -457)">
+  <defs>
+    <clipPath id="bottom"><rect x="0" y="0" width="1024" height="790"/></clipPath>
+  </defs>
+  <g clip-path="url(#bottom)" fill="#FFFFFF">
+    <!-- Andreas -->
+    <circle cx="372" cy="430" r="80"/>
+    <rect x="262" y="528" width="220" height="360" rx="110"/>
+    <!-- Sabrina -->
+    <circle cx="652" cy="440" r="74"/>
+    <rect x="550" y="532" width="204" height="360" rx="102"/>
+    <!-- Mia (vorne, mit Abstand) -->
+    <circle cx="512" cy="590" r="62" fill="#FFFFFF" stroke="#4263EB" stroke-width="22"/>
+    <rect x="426" y="668" width="172" height="260" rx="86" fill="#FFFFFF" stroke="#4263EB" stroke-width="22"/>
+    <circle cx="512" cy="590" r="62"/>
+  </g>
+  <!-- Herz -->
+  <path fill="#FF8787" d="M512 372 C 470 336, 418 342, 418 392 C 418 432, 470 462, 512 492 C 554 462, 606 432, 606 392 C 606 342, 554 336, 512 372 Z" transform="translate(512 420) scale(0.62) translate(-512 -420)"/>
+</g></svg>
