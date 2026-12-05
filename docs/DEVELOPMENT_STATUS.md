@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.11.0 · **Phase:** 10b (in Betrieb) · **Stand:** 04.12.2026
+**Version:** 0.11.1 · **Phase:** 10b (in Betrieb) · **Stand:** 05.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -19,7 +19,8 @@
 | 10a – Betrieb vorbereitet | ✅ freigegeben (PR #10) |
 | 0.10.1 – Android-APK | ✅ freigegeben; erste signierte APK am 04.12.2026 gebaut (Lauf 47398160156) |
 | 10b – Start auf dem Server | ✅ seit 04.12.2026 in Betrieb: https://familie-muntz.duckdns.org (Oracle Always Free, HTTPS, verschlüsselte Backups, Überwachung per ntfy) |
-| 0.11.0 – Android-App vom eigenen Server mit Update-Hinweis, Familienlogo | ✅ umgesetzt, Branch `0.11/android-app-download`, Merge ausstehend |
+| 0.11.0 – Android-App vom eigenen Server mit Update-Hinweis, Familienlogo | ✅ freigegeben und auf dem Server (04.12.2026) |
+| 0.11.1 – Darstellung auf Android-Handys | ✅ umgesetzt, Branch `0.11.1/android-layout`, Merge ausstehend. Rückmeldung vom Samsung Galaxy S26: Logo zu groß, auf der Startseite nur eine Kachel sichtbar. Ursache vermutlich Prozent-Höhe der Kacheln (siehe CHANGELOG); im Browser nicht nachstellbar, Bestätigung am Handy steht aus |
 
 ## Phase 6: umgesetzte Komponenten
 

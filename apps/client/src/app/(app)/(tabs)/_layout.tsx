@@ -1,10 +1,9 @@
-import { layoutFor } from '@saanmi/design-system';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { useWindowDimensions } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import type { IconName } from '@/components/ui';
+import { useResponsiveLayout } from '@/lib/layout';
 import { useUnreadMessages } from '@/lib/notifications';
 import { useThemeColors } from '@/theme/theme';
 
@@ -19,15 +18,15 @@ const icon = (name: IconName) => {
  * Hauptnavigation:
  * - Smartphone: 5 Tabs unten (Start, Kalender, Einkauf, Nachrichten, Mehr);
  *   Aufgaben, Familie und Einstellungen liegen unter „Mehr“
- * - Tablet/Desktop: Seitenleiste links mit allen Bereichen
+ * - Tablet/Desktop: Seitenleiste links mit allen Bereichen – nur wenn Breite UND Höhe reichen
+ *   (Handy quer oder große Systemschrift -> Leiste unten, siehe lib/layout.ts)
  * Bereiche ohne Berechtigung werden ausgeblendet (das Backend prüft zusätzlich).
  */
 export default function TabsLayout() {
-  const { width } = useWindowDimensions();
+  const { sidebar: wide } = useResponsiveLayout();
   const { c } = useThemeColors();
   const { can } = useAuth();
   const unreadMessages = useUnreadMessages();
-  const wide = layoutFor(width) !== 'phone';
   // Ohne Berechtigung: Route komplett ausblenden (href: null).
   // Am Handy nur unter „Mehr“: Route bleibt erreichbar, nur die Schaltfläche in der Leiste fehlt
   // (href: null würde die Route selbst entfernen – im Browser-Test entdeckt).

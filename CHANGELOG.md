@@ -6,6 +6,13 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.11.1] – 2026-12-05 – Darstellung auf Android-Handys
+
+### Behoben
+- **Startseite in der Android-App**: Die Kacheln nutzten eine Prozent-Höhe (`h-full`), die Android innerhalb einer scrollbaren Seite anders auflöst als der Browser – eine Kachel konnte dadurch riesig werden und die übrigen weit nach unten schieben. Jetzt füllen Kacheln nur ihre Zeile (`grow`); gleich hohe Kacheln nebeneinander bleiben am Tablet/Computer erhalten
+- **Layout passt sich der Systemschrift an** (z. B. Samsung „Schriftgröße“/„Bildschirmzoom“): Spalten und Seitenleiste richten sich nach Breite ÷ Schriftfaktor. Die Seitenleiste erscheint nur, wenn auch die Höhe für alle Menüpunkte reicht – am Handy quer bleibt die Leiste unten
+- **Familienlogo kleiner**: etwa zwei Drittel der Bildschirmbreite, höchstens 300 Punkte
+
 ## [0.11.0] – 2026-12-04 – Android-App direkt vom eigenen Server
 
 ### Hinzugefügt

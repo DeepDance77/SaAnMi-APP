@@ -1,4 +1,3 @@
-import { columnsFor } from '@saanmi/design-system';
 import type {
   AppNotification,
   BoardPostOut,
@@ -13,7 +12,7 @@ import type {
 } from '@saanmi/shared-types';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
 import { AppUpdateBanner } from '@/components/AndroidApp';
@@ -27,6 +26,7 @@ import { api } from '@/lib/api';
 import { dayKey } from '@/lib/berlin';
 import { greeting, todayLabel } from '@/lib/format';
 import { useFamily } from '@/lib/family';
+import { logoWidth, useResponsiveLayout } from '@/lib/layout';
 import { useNotifications } from '@/lib/notifications';
 import { useRealtimeEvent } from '@/lib/realtime';
 import { useThemeColors } from '@/theme/theme';
@@ -37,7 +37,7 @@ export default function DashboardScreen() {
   const { members } = useFamily();
   const { unread, refresh } = useNotifications();
   const { c } = useThemeColors();
-  const { width } = useWindowDimensions();
+  const { width, columns } = useResponsiveLayout();
   const [data, setData] = useState<Omit<DashboardData, 'family'>>({
     upcoming: null,
     myTasks: null,
@@ -111,12 +111,11 @@ export default function DashboardScreen() {
 
   if (!user) return null;
   const widgets = visibleWidgets(user.settings.dashboard_widgets, can);
-  const columns = columnsFor(width);
   const basis = `${100 / columns}%` as const;
 
   return (
     <Screen wide>
-      <FamilyLogo width={Math.min(width - 32, 380)} />
+      <FamilyLogo width={logoWidth(width)} />
       <View className="flex-row items-center gap-3">
         <Avatar user={user} size={56} />
         <View className="flex-1">
