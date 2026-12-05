@@ -277,8 +277,8 @@ Die Android-App bekommt Push über den **Expo-Push-Dienst**, der an **Firebase C
 
 1. **Firebase** (console.firebase.google.com): Projekt anlegen (Google Analytics nicht nötig) → *Android-App hinzufügen* mit Paketname `de.saanmi.app` → `google-services.json` herunterladen.
 2. **Firebase-Dienstkonto**: *Projekteinstellungen → Dienstkonten → Neuen privaten Schlüssel generieren*. Die JSON-Datei ist **geheim** (nicht ins Repository, nicht weitergeben).
-3. **Expo** (expo.dev): Konto anlegen → Projekt `saanmi-app` anlegen → die **Projekt-ID** (UUID) notieren → *Credentials → Android → Application identifier* `de.saanmi.app` hinzufügen → bei *FCM V1 service account key* die Datei aus Schritt 2 hochladen. Danach die Datei aus Schritt 2 lokal löschen.
-4. **GitHub-Secrets** (Settings → Secrets and variables → Actions): `EAS_PROJECT_ID` = Projekt-ID, `GOOGLE_SERVICES_JSON` = kompletter Inhalt der `google-services.json`.
+3. **Expo** (expo.dev): Konto anlegen → Projekt `saanmi-app` anlegen → die **Projekt-ID** (UUID) steht in `apps/client/app.json` unter `extra.eas.projectId` (nicht geheim; aktuell `fec04ffb-25b0-4695-a251-c2f8c13f0030`) → *Credentials → Android → Application identifier* `de.saanmi.app` hinzufügen → bei *FCM V1 service account key* die Datei aus Schritt 2 hochladen. Danach die Datei aus Schritt 2 lokal löschen.
+4. **GitHub-Secret** (Settings → Secrets and variables → Actions): `GOOGLE_SERVICES_JSON` = kompletter Inhalt der `google-services.json`.
 5. APK neu bauen, hochladen und installieren. In der App: *Einstellungen → Push auf diesem Gerät* zeigt „Aktiv“.
 
 `google-services.json` enthält nur öffentliche Kennungen (kein Schlüssel), liegt aber trotzdem nicht im Repository. Der Server braucht keine weitere Einstellung (`EXPO_PUSH_URL` ist voreingestellt).

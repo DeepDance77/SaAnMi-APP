@@ -98,30 +98,28 @@ jobs:
           fi
 
       - name: Push vorbereiten (Expo + Firebase, optional)
-        # Secrets EAS_PROJECT_ID und GOOGLE_SERVICES_JSON (Inhalt der Datei google-services.json).
-        # Fehlen sie, wird ohne Push gebaut – die App zeigt das in den Einstellungen an.
+        # Expo-Projekt-ID steht in app.json (nicht geheim). Für Android-Push zusätzlich das Secret
+        # GOOGLE_SERVICES_JSON (Inhalt der Datei google-services.json). Fehlt es, wird ohne Push
+        # gebaut – die App zeigt das in den Einstellungen an.
         env:
-          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$EAS_PROJECT_ID" ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > apps/client/google-services.json
             python3 - <<'PY'
-          import json, re, os, sys
+          import json, re, sys
           d = json.load(open("apps/client/google-services.json"))
           pkgs = [c["client_info"]["android_client_info"]["package_name"] for c in d.get("client", [])]
           if "de.saanmi.app" not in pkgs:
               sys.exit(f"::error::google-services.json gehört zu {pkgs}, nicht zu de.saanmi.app")
-          if not re.fullmatch(r"[0-9a-f-]{36}", os.environ["EAS_PROJECT_ID"]):
-              sys.exit("::error::EAS_PROJECT_ID sieht nicht wie eine Expo-Projekt-ID aus")
-          print("Push: eingerichtet (Firebase-Projekt", d["project_info"]["project_id"] + ")")
+          pid = json.load(open("apps/client/app.json"))["expo"].get("extra", {}).get("eas", {}).get("projectId", "")
+          if not re.fullmatch(r"[0-9a-f-]{36}", pid):
+              sys.exit("::error::Expo-Projekt-ID fehlt in app.json (extra.eas.projectId)")
+          print("Push: eingerichtet (Firebase-Projekt", d["project_info"]["project_id"] + ", Expo-Projekt", pid + ")")
           PY
-            echo "EAS_PROJECT_ID=$EAS_PROJECT_ID" >> "$GITHUB_ENV"
             echo "SAANMI_PUSH=ja" >> "$GITHUB_ENV"
-          elif [ -n "$EAS_PROJECT_ID$GOOGLE_SERVICES_JSON" ]; then
-            echo "::error::Für Push werden BEIDE Secrets gebraucht: EAS_PROJECT_ID und GOOGLE_SERVICES_JSON"; exit 1
           else
-            echo "::warning::Ohne Push gebaut (Secrets EAS_PROJECT_ID / GOOGLE_SERVICES_JSON fehlen)"
+            echo "::warning::Ohne Android-Push gebaut (Secret GOOGLE_SERVICES_JSON fehlt)"
             echo "SAANMI_PUSH=nein" >> "$GITHUB_ENV"
           fi
 

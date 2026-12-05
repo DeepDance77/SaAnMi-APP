@@ -9,7 +9,7 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 ## [0.15.0] – 2026-12-05 – Push in der Android-App
 
 ### Hinzugefügt
-- **Push-Benachrichtigungen in der Android-App** über den Expo-Push-Dienst mit Firebase Cloud Messaging (beide kostenlos). Eingerichtet wird nur über zwei GitHub-Secrets: `EAS_PROJECT_ID` und `GOOGLE_SERVICES_JSON` (Inhalt der `google-services.json`). Ohne die Secrets wird wie bisher ohne Push gebaut; der Workflow meldet das. `app.config.js` ergänzt beides beim Bau, nichts davon liegt im Repository
+- **Push-Benachrichtigungen in der Android-App** über den Expo-Push-Dienst mit Firebase Cloud Messaging (beide kostenlos). Die Expo-Projekt-ID steht in `app.json` (nicht geheim), die `google-services.json` kommt beim Bau aus dem GitHub-Secret `GOOGLE_SERVICES_JSON` und liegt nicht im Repository. Ohne das Secret wird wie bisher ohne Push gebaut; der Workflow meldet das
 - **Antippen einer Meldung öffnet die passende Seite** (z. B. den Chat), auch wenn die App dadurch erst startet; die Meldung gilt dann als gelesen
 - Eigenes kleines Benachrichtigungssymbol (Familie) in der Statusleiste, Kanal „Nachrichten und Erinnerungen“ mit hoher Priorität
 - Anleitung in `docs/DEPLOYMENT.md` (Abschnitt „Push für Android“)
