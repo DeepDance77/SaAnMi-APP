@@ -2,8 +2,9 @@ import type { ChatMessage, Conversation } from '@saanmi/shared-types';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentRef } from 'react';
-import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import type { TextInputKeyPressEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthContext';
 import { AuthImage } from '@/components/AuthImage';
@@ -14,6 +15,7 @@ import { timeText } from '@/lib/berlin';
 import { deliveryText, QUICK_EMOJIS, useConversationTitle } from '@/lib/chat';
 import { useFamily } from '@/lib/family';
 import { formatSize, openAttachment } from '@/lib/files';
+import { restingBottom, useKeyboardOverlap } from '@/lib/keyboard';
 import { useNotifications } from '@/lib/notifications';
 import { presenceText, typingText, usePresence, useSendTyping, useTypingIn } from '@/lib/presence';
 import { useRealtimeEvent } from '@/lib/realtime';
@@ -41,7 +43,14 @@ export default function ChatScreen() {
   const [error, setError] = useState<string | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const nativeText = useRef('');
   const sendTyping = useSendTyping(id);
+  const box = useRef<ComponentRef<typeof View>>(null);
+  const keyboard = useKeyboardOverlap(box);
+  const insets = useSafeAreaInsets();
+  const { width: winW, height: winH } = useWindowDimensions();
+  // Ohne Tastatur: über der Navigationsleiste (edge-to-edge), hochkant etwa 15 % vom unteren Rand
+  const bottomGap = Platform.OS === 'web' ? 0 : keyboard > 0 ? keyboard + 8 : restingBottom(winH, insets.bottom, winW > winH);
   const typingIds = useTypingIn(id);
 
   const others = conv ? conv.members.filter((m) => m.user_id !== user?.id) : [];
@@ -87,8 +96,14 @@ export default function ChatScreen() {
   };
 
   const send = () => {
-    const body = text.trim();
-    if (!body) return;
+    // Zusätzlich der zuletzt vom Eingabefeld gemeldete Text (manche Android-Tastaturen melden
+    // Änderungen verzögert) – so geht keine getippte Nachricht verloren.
+    const body = (text.trim() || nativeText.current.trim());
+    if (!body) {
+      input.current?.focus();
+      return;
+    }
+    nativeText.current = '';
     const o = { key: `${Date.now()}-${Math.random()}`, body, failed: false };
     setText('');
     setOutgoing((os) => [...os, o]);
@@ -102,6 +117,7 @@ export default function ChatScreen() {
   };
 
   const onChange = (t: string) => {
+    nativeText.current = t;
     setText(t);
     if (t.trim()) sendTyping();
   };
@@ -124,7 +140,11 @@ export default function ChatScreen() {
       : presenceText(partner);
 
   return (
-    <View className="flex-1 bg-light-background dark:bg-dark-background">
+    <View
+      ref={box}
+      style={{ paddingLeft: insets.left, paddingRight: insets.right }}
+      className="flex-1 bg-light-background dark:bg-dark-background"
+    >
       <Stack.Screen
         options={{
           headerTitle: () => (
@@ -242,7 +262,11 @@ export default function ChatScreen() {
         ) : null}
       </ScrollView>
 
-      <View className="mx-auto w-full max-w-3xl gap-2 border-t border-light-border bg-light-surface p-2 dark:border-dark-border dark:bg-dark-surface">
+      <View
+        testID="chat-input-bar"
+        style={{ paddingBottom: Platform.OS === 'web' ? 8 : bottomGap }}
+        className="mx-auto w-full max-w-3xl gap-2 border-t border-light-border bg-light-surface px-2 pt-2 dark:border-dark-border dark:bg-dark-surface"
+      >
         <ErrorBanner message={error} />
         {emojis ? (
           <View testID="emoji-panel" className="flex-row flex-wrap justify-center gap-1">
@@ -275,12 +299,24 @@ export default function ChatScreen() {
             placeholderTextColor="#8A93A6"
             value={text}
             onChangeText={onChange}
+            onChange={(e) => {
+              nativeText.current = e.nativeEvent.text;
+            }}
             onKeyPress={onKeyPress}
             multiline
             maxLength={4000}
             className="max-h-32 min-h-10 flex-1 rounded-md border border-light-border bg-light-background px-3 py-2 text-base text-light-text dark:border-dark-border dark:bg-dark-background dark:text-dark-text"
           />
-          <IconButton icon="send" label="Senden" disabled={!text.trim()} onPress={send} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Senden"
+            testID="chat-send"
+            onPress={send}
+            hitSlop={6}
+            className={`h-12 w-12 items-center justify-center rounded-full bg-light-primary dark:bg-dark-primary ${text.trim() ? '' : 'opacity-60'}`}
+          >
+            <Icon name="send" size={22} color={c.primaryText} />
+          </Pressable>
         </View>
       </View>
     </View>

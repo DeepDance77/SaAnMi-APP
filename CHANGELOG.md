@@ -6,6 +6,14 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.15.1] – 2026-12-05 – Chat-Eingabe auf Android
+
+### Behoben
+- **Eingabezeile lag unter der Android-Navigationsleiste** (edge-to-edge): Hochkant sitzt sie jetzt etwa 15 % über dem unteren Rand, quer direkt über der Leiste; seitliche Ränder (Navigationsleiste/Kamera-Aussparung im Querformat) werden freigehalten
+- **Tastatur verdeckte die Eingabe**: Die Zeile wandert um genau die Tastaturhöhe nach oben (Android-Fenster werden seit Expo SDK 54 nicht mehr verkleinert)
+- **Senden-Knopf**: großer runder Knopf, immer antippbar; nimmt zusätzlich den zuletzt vom Eingabefeld gemeldeten Text, falls eine Tastatur Änderungen verzögert meldet
+- Alle Seiten halten im Querformat Abstand zur Navigationsleiste
+
 ## [0.15.0] – 2026-12-05 – Push in der Android-App
 
 ### Hinzugefügt

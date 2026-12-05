@@ -15,13 +15,17 @@ import {
   View,
 } from 'react-native';
 import type { TextInputProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useThemeColors } from '@/theme/theme';
 
 /** Scrollbarer Bildschirm mit begrenzter Breite; `wide` für Dashboards (mehr Platz am Desktop). */
 export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  // Edge-to-edge (Android): Inhalt nicht unter Navigationsleiste/Kamera-Aussparung (v. a. quer)
+  const insets = useSafeAreaInsets();
   return (
     <ScrollView
+      style={{ paddingLeft: insets.left, paddingRight: insets.right }}
       className="flex-1 bg-light-background dark:bg-dark-background"
       contentContainerClassName={`mx-auto w-full gap-4 p-4 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       keyboardShouldPersistTaps="handled"

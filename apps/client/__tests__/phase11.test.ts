@@ -112,3 +112,15 @@ test('Push antippen öffnet die passende Seite', () => {
   expect(routeForNotification({ kind: 'budget' })).toBeNull(); // entfernter Bereich
   expect(routeForNotification(null)).toBeNull();
 });
+
+test('Chat-Eingabe: über Tastatur und Navigationsleiste', () => {
+  const { keyboardOverlap, restingBottom } = require('../src/lib/keyboard') as typeof import('../src/lib/keyboard');
+  // Bildschirm 0..915, Tastatur ab 600 -> Eingabe 315 nach oben
+  expect(keyboardOverlap(0, 915, 600)).toBe(315);
+  expect(keyboardOverlap(0, 915, 1000)).toBe(0);
+  // Hochkant: etwa 15 % vom unteren Rand, mindestens über der Navigationsleiste
+  expect(restingBottom(915, 48, false)).toBe(137);
+  expect(restingBottom(300, 48, false)).toBe(56);
+  // Quer: nur über der Navigationsleiste
+  expect(restingBottom(411, 0, true)).toBe(8);
+});
