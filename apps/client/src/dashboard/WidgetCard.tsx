@@ -328,10 +328,12 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
         <EmptyState icon={`${def.icon}-outline` as never} text={`Wird in Phase ${def.availableFrom} freigeschaltet.`} />
       );
   }
+  // „grow“ statt „h-full“: Prozent-Höhen in einer ScrollView lösen Android/iOS anders auf als der
+  // Browser (Kachel wurde riesig, die übrigen landeten weit unten). grow füllt nur die Zeile.
   return (
     <View
       testID={`widget-${id}`}
-      className="h-full gap-3 rounded-lg border border-light-border bg-light-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+      className="grow gap-3 rounded-lg border border-light-border bg-light-surface p-4 dark:border-dark-border dark:bg-dark-surface"
     >
       <View className="flex-row items-center gap-2">
         <Icon name={def.icon} size={20} color={c.primary} />
