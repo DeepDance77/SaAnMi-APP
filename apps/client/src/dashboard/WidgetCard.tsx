@@ -5,7 +5,6 @@ import type {
   BudgetSummary,
   CalendarOccurrence,
   Conversation,
-  FamilyMemberLocation,
   MealPlanEntry,
   ShoppingListSummary,
   Task,
@@ -23,7 +22,6 @@ import { formatEuro } from '@/budget/format';
 import { useConversationTitle } from '@/lib/chat';
 import { formatDateTime } from '@/lib/format';
 import { useFamily } from '@/lib/family';
-import { ageLabel } from '@/locator/geo';
 import { useThemeColors } from '@/theme/theme';
 
 import type { WidgetId } from './widgets';
@@ -37,7 +35,6 @@ export interface DashboardData {
   notifications: AppNotification[] | null;
   shopping: ShoppingListSummary[] | null;
   conversations: Conversation[] | null;
-  locations: FamilyMemberLocation[] | null;
   board: BoardPostOut[] | null;
   meals: MealPlanEntry[] | null;
   /** Monatsübersicht des ersten Haushaltsbuchs; undefined-Name = kein Buch */
@@ -190,37 +187,6 @@ function MessagesContent({ items }: { items: Conversation[] | null }) {
   );
 }
 
-function LocatorContent({ items }: { items: FamilyMemberLocation[] | null }) {
-  const { byId } = useFamily();
-  if (!items) return <Loading />;
-  const shared = items.filter((i) => i.location && byId[i.user_id]);
-  if (!shared.length) return <EmptyState icon="map-outline" text="Gerade teilt niemand seinen Standort." />;
-  return (
-    <View>
-      {shared.slice(0, 5).map((i) => {
-        const u = byId[i.user_id];
-        const loc = i.location!;
-        const where = i.at_place ?? (loc.motion === 'moving' ? 'unterwegs' : 'Standort geteilt');
-        return (
-          <Row key={i.user_id} label={`${u.first_name}: ${where}`} onPress={() => router.push('/locator')}>
-            <Avatar user={u} size={28} />
-            <View className="flex-1">
-              <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
-                {u.first_name} · {where}
-              </Text>
-              <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
-                {ageLabel(loc.age_seconds)}
-                {loc.stale ? ' · veraltet' : ''}
-                {loc.simulated ? ' · Simulation' : ''}
-              </Text>
-            </View>
-          </Row>
-        );
-      })}
-    </View>
-  );
-}
-
 function BoardContent({ items }: { items: BoardPostOut[] | null }) {
   if (!items) return <Loading />;
   if (!items.length) return <EmptyState icon="clipboard-outline" text="Nichts Neues an der Pinnwand." />;
@@ -310,9 +276,6 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
       break;
     case 'messages':
       content = <MessagesContent items={data.conversations} />;
-      break;
-    case 'locator':
-      content = <LocatorContent items={data.locations} />;
       break;
     case 'board':
       content = <BoardContent items={data.board} />;

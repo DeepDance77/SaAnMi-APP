@@ -105,6 +105,42 @@ def vapid_keys(_args: argparse.Namespace) -> int:
     return 0
 
 
+def locator_delete_data(args: argparse.Namespace) -> int:
+    """Alle gespeicherten Standortdaten der (entfernten) Familienkarte endgültig löschen."""
+    from sqlalchemy import delete
+
+    from app.modules.locator import models as m
+
+    tables = [
+        m.LocationNotification,
+        m.GeofenceEvent,
+        m.GeofenceState,
+        m.PlaceRule,
+        m.FamilyPlace,
+        m.LocationHistory,
+        m.LocationUpdate,
+        m.LocationShare,
+        m.LocationSettings,
+    ]
+    if not args.yes:
+        print("Löscht ALLE Standorte, Verläufe, Favoritenorte und Freigaben der Familienkarte.")
+        if input("Zum Bestätigen JA eingeben: ").strip() != "JA":
+            print("Abgebrochen – nichts gelöscht.")
+            return 1
+    db = _session_factory()()
+    try:
+        total = 0
+        for model in tables:
+            n = db.execute(delete(model)).rowcount or 0
+            print(f"{model.__tablename__}: {n} gelöscht")
+            total += n
+        db.commit()
+        print(f"Fertig: {total} Einträge gelöscht.")
+        return 0
+    finally:
+        db.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description="SaAnMi APP Verwaltung")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -125,6 +161,13 @@ def main(argv: list[str] | None = None) -> int:
 
     v = sub.add_parser("vapid-keys", help="Schlüsselpaar für Web-Push erzeugen")
     v.set_defaults(func=vapid_keys)
+
+    ld = sub.add_parser(
+        "locator-delete-data",
+        help="Gespeicherte Standortdaten der entfernten Familienkarte endgültig löschen",
+    )
+    ld.add_argument("--yes", action="store_true", help="ohne Rückfrage")
+    ld.set_defaults(func=locator_delete_data)
 
     args = parser.parse_args(argv)
     try:

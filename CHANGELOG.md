@@ -6,7 +6,13 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
-## [0.11.2] – 2026-12-05 – Seitenmenü am Handy
+## [0.12.0] – 2026-12-05 – Familienkarte entfernt, Seitenmenü am Handy
+
+### Entfernt
+- **Familienkarte (Family Locator)** aus der App: Menüpunkt, Startseiten-Kachel, Karten- und Ortsseiten, Standortfreigabe, Hintergrund-Ortung. Die Android-App enthält keine Standort-Bibliotheken mehr (`expo-location`, `expo-task-manager`, MapLibre) und fragt **keine Standortrechte** mehr an (Standortrechte zusätzlich ausdrücklich gesperrt). Die App wird dadurch kleiner
+- Server: Die Standort-Endpunkte (`/location/*`, auch der iPhone-Kurzbefehl) sind abgeschaltet (`LOCATOR_ENABLED=false`, Standard). Der Code bleibt im Repository und ist weiter getestet; Datenbanktabellen bleiben bestehen
+- Neuer Befehl `python -m app.cli locator-delete-data` löscht alle gespeicherten Standorte, Verläufe, Favoritenorte und Freigaben endgültig (mit Rückfrage)
+- In der Benutzerverwaltung wird das Recht „Familienkarte“ nicht mehr angeboten; gespeicherte Startseiten-Auswahl mit der Karte wird einfach übersprungen
 
 ### Hinzugefügt
 - **☰ oben links am Handy** öffnet ein Seitenmenü mit allen Bereichen (nur die mit Berechtigung), die aktuelle Seite ist hervorgehoben; antippen außerhalb oder ✕ schließt es. Die Leiste unten bleibt. Am Tablet/Computer weiterhin die feste Seitenleiste

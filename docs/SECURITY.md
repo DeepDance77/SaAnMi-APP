@@ -69,7 +69,7 @@
 | **Android-Signatur (0.10.1)** | Eigener Schlüssel (RSA 4096) nur als GitHub-Secret und im Passwortmanager, nie im Repository; der Bau prüft, dass die APK wirklich damit signiert ist. Passwörter nur aus Umgebungsvariablen, in Protokollen maskiert | ✔ Testbau in GitHub Actions mit Wegwerf-Schlüssel, `phase10.test.ts` |
 | Galerie | Alben für die Familie oder nur ausgewählte Mitglieder; Meldungen nur an Berechtigte; Löschen nur eigene Fotos (mit Löschrecht) oder Verwaltung | ✔ `test_phase7.py` |
 
-**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle) und seit 0.11.0 `/app/android/download/{token}` für die Android-App (siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
+**Öffentliche Endpunkte (bewusst ohne Anmeldung):** `/health`, `/health/ready`, `/auth/login`, `/auth/refresh`, der WebSocket, der selbst prüft, seit 0.6.1 `/location/shortcut/{token}/{action}` für die iPhone-Kurzbefehle (geheimer Link als Schlüssel, siehe Tabelle; seit 0.12.0 mit der ganzen Familienkarte abgeschaltet) und seit 0.11.0 `/app/android/download/{token}` für die Android-App (siehe Tabelle). Die Liste steht in `tests/test_permissions.py`. Jede Erweiterung ist eine bewusste Sicherheitsentscheidung.
 
 **Bekannte Grenze:** Das Rate Limiting zählt im Arbeitsspeicher des einen Backend-Prozesses. Nach einem Neustart beginnt es von vorn. Die Kontosperre liegt dagegen dauerhaft in der Datenbank.
 

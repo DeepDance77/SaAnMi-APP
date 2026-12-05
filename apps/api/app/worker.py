@@ -371,6 +371,7 @@ def locator_maintenance(db: Session, now: datetime) -> int:
     """Family Locator: abgelaufene Pausen/Befristungen nachziehen, Verlauf nach Frist löschen."""
     from app.modules.locator import service as locator
 
+    # Auch bei abgeschalteter Familienkarte: Verlauf nach Frist löschen (Datensparsamkeit)
     changed = locator.normalize_settings(db, now) + locator.purge_history(db, now)
     db.commit()
     return changed

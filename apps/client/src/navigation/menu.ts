@@ -25,7 +25,6 @@ export const MENU: MenuEntry[] = [
   { title: 'Essensplan und Rezepte', icon: 'restaurant', href: '/meals', allowed: (can) => can('meals', 'read') },
   { title: 'Haushaltsbudget', icon: 'wallet', href: '/budget', allowed: (can) => can('budget', 'read') },
   { title: 'Wunschlisten', icon: 'gift', href: '/wishlists', allowed: (can) => can('wishlists', 'read') },
-  { title: 'Familienkarte', icon: 'map', href: '/locator', allowed: (can) => can('locator', 'read') },
   { title: 'Familie', icon: 'people', href: '/family', allowed: (can) => can('users', 'read') },
   { title: 'Benachrichtigungen', icon: 'notifications', href: '/notifications', allowed: () => true },
   { title: 'Einstellungen', icon: 'settings', href: '/settings', allowed: () => true },

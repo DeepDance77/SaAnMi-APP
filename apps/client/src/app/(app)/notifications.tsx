@@ -48,8 +48,6 @@ export default function NotificationsScreen() {
       router.push({ pathname: '/board/[id]', params: { id: n.data.post_id } });
     } else if (n.data.kind === 'budget') {
       router.push('/budget');
-    } else if (n.data.kind === 'locator') {
-      router.push('/locator');
     } else if (n.data.kind === 'task' && n.data.task_id) {
       router.push({ pathname: '/tasks/edit', params: { id: n.data.task_id } });
     } else load();

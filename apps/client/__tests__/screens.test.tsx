@@ -124,28 +124,6 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
     if (u.endsWith('/auth/refresh'))
       return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: mia });
     if (u.endsWith('/users')) return json([mia]);
-    if (u.endsWith('/location/family'))
-      return json([
-        {
-          user_id: mia.id,
-          status: 'on',
-          at_place: 'Schule',
-          location: {
-            latitude: 52.5,
-            longitude: 13.4,
-            accuracy_m: 20,
-            motion: 'stationary',
-            source: 'gps',
-            simulated: false,
-            recorded_at: new Date().toISOString(),
-            received_at: new Date().toISOString(),
-            age_seconds: 120,
-            stale: false,
-            battery_level: null,
-            battery_charging: null,
-          },
-        },
-      ]);
     return json({}, 404);
   });
   await render(
@@ -156,17 +134,15 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
     </AuthProvider>,
   );
   expect(await screen.findByText(/Mia!/)).toBeTruthy();
-  // Kind: Familie, Kalender, Einkauf, Benachrichtigungen, Karte – keine Aufgaben/Nachrichten
-  for (const id of ['family', 'calendar', 'shopping', 'notifications', 'locator']) {
+  // Kind: Familie, Kalender, Einkauf, Benachrichtigungen – keine Aufgaben/Nachrichten
+  for (const id of ['family', 'calendar', 'shopping', 'notifications']) {
     expect(screen.getByTestId(`widget-${id}`)).toBeTruthy();
   }
-  for (const id of ['tasks', 'messages', 'reminders']) {
+  // Familienkarte gibt es seit 0.12.0 nicht mehr – auch nicht bei Leserecht
+  for (const id of ['tasks', 'messages', 'reminders', 'locator']) {
     expect(screen.queryByTestId(`widget-${id}`)).toBeNull();
   }
   expect(await screen.findByText('Kind')).toBeTruthy(); // Rolle in der Familienkachel
-  // Familienkarte mit echten Daten (seit Phase 6)
-  expect(await screen.findByText('Mia · Schule')).toBeTruthy();
-  expect(screen.getByText('vor 2 Min.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Startseite anpassen' })).toBeTruthy();
 });
 
@@ -189,5 +165,6 @@ test('Startseite: gespeicherte Auswahl und Reihenfolge werden übernommen', asyn
   );
   await screen.findByText(/Mia!/);
   const ids = screen.getAllByTestId(/^widget-/).map((n) => n.props.testID);
-  expect(ids).toEqual(['widget-locator', 'widget-family']); // 'tasks' fehlt: keine Berechtigung
+  // 'locator' (entfernte Familienkarte) wird übersprungen, 'tasks' fehlt: keine Berechtigung
+  expect(ids).toEqual(['widget-family']);
 });

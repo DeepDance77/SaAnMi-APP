@@ -1,4 +1,8 @@
-"""Family Locator: Freigabe, Sichtbarkeit, Kinderschutz, Orte, Meldungen, Löschung, Rechte."""
+"""Family Locator: Freigabe, Sichtbarkeit, Kinderschutz, Orte, Meldungen, Löschung, Rechte.
+
+Seit 0.12.0 ist die Familienkarte in der App entfernt und serverseitig abgeschaltet
+(LOCATOR_ENABLED=false). Diese Tests schalten sie ein und prüfen den ruhenden Server-Teil weiter.
+"""
 
 from datetime import UTC, datetime, timedelta
 
@@ -9,6 +13,14 @@ pytestmark = pytest.mark.integration
 HOME = (52.5200, 13.4050)
 WORK = (52.5300, 13.3800)  # rund 2 km entfernt
 URL = "/api/v1/location"
+
+
+@pytest.fixture(autouse=True)
+def _familienkarte_eingeschaltet(monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("LOCATOR_ENABLED", "true")
+    get_settings.cache_clear()
 
 
 def north(pos, meters):

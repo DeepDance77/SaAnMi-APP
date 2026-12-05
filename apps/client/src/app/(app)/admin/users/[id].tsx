@@ -210,7 +210,7 @@ export default function EditUserScreen() {
               Grundlage sind die Standardrechte der Rolle „{ROLE_LABELS[u.role]}“. Markierte
               Abweichungen (●) gelten nur für diese Person.
             </Muted>
-            {FEATURE_AREAS.map((area) => (
+            {FEATURE_AREAS.filter((area) => area !== 'locator').map((area) => (
               <View key={area} className="gap-1 border-t border-light-border pt-2 dark:border-dark-border">
                 <Text className="text-sm font-medium text-light-text dark:text-dark-text">
                   {FEATURE_AREA_LABELS[area]}

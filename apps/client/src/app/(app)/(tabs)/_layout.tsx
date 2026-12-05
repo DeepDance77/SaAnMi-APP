@@ -94,10 +94,6 @@ export default function TabsLayout() {
         name="wishlists"
         options={{ title: 'Wunschlisten', tabBarIcon: icon('gift'), href: show(can('wishlists', 'read')), ...phoneHidden }}
       />
-      <Tabs.Screen
-        name="locator"
-        options={{ title: 'Familienkarte', tabBarIcon: icon('map'), href: show(can('locator', 'read')), ...phoneHidden }}
-      />
       <Tabs.Screen name="family" options={{ title: 'Familie', tabBarIcon: icon('people'), href: show(can('users', 'read')), ...phoneHidden }} />
       <Tabs.Screen name="settings" options={{ title: 'Einstellungen', tabBarIcon: icon('settings'), ...phoneHidden }} />
       <Tabs.Screen
