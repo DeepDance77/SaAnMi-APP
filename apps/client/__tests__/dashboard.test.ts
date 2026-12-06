@@ -102,7 +102,7 @@ test('0.16: leere Kacheln werden ausgeblendet, erst mit Inhalt sichtbar', () => 
     ...empty,
     upcoming: [],
     notifications: [],
-    shopping: [{ id: 'a', open_items: 0 }],
+    shopping: { items: [{ id: 'a', checked: true }], stores: [] },
     conversations: [{ id: 'c', unread: 0 }],
     trips: [{ id: 't', start_date: '2020-01-01', end_date: '2020-01-10' }],
     wishlists: [{ id: 'w', item_count: 0 }],
@@ -114,7 +114,7 @@ test('0.16: leere Kacheln werden ausgeblendet, erst mit Inhalt sichtbar', () => 
     ...loaded,
     upcoming: [{ event_id: 'e' }],
     notifications: [{ id: 'n' }],
-    shopping: [{ id: 'a', open_items: 2 }],
+    shopping: { items: [{ id: 'a', checked: false }], stores: [] },
     conversations: [{ id: 'c', unread: 1 }],
     trips: [{ id: 't', start_date: '2099-01-01', end_date: '2099-01-10' }],
     wishlists: [{ id: 'w', item_count: 3 }],
@@ -122,4 +122,33 @@ test('0.16: leere Kacheln werden ausgeblendet, erst mit Inhalt sichtbar', () => 
   const c2 = countsOf(busy);
   for (const id of ['calendar', 'notifications', 'shopping', 'messages', 'trips', 'wishlists'])
     expect(hasContent(id, c2)).toBe(true);
+});
+
+test('0.17: Erinnerungs-Schnellauswahl in Berliner Zeit', () => {
+  const { quickTimes } = require('@/shopping/reminders');
+  // Mittwoch, 09.12.2026, 14:00 Berlin
+  expect(quickTimes(new Date('2026-12-09T13:00:00Z'))).toEqual([
+    { label: 'Heute 18:00', iso: '2026-12-09T18:00:00+01:00' },
+    { label: 'Morgen 10:00', iso: '2026-12-10T10:00:00+01:00' },
+    { label: 'Samstag 10:00', iso: '2026-12-12T10:00:00+01:00' },
+  ]);
+  // Freitag 20:00: kein „Heute“, Samstag = morgen → nächster Samstag
+  expect(quickTimes(new Date('2026-12-11T19:00:00Z')).map((q: { iso: string }) => q.iso)).toEqual([
+    '2026-12-12T10:00:00+01:00',
+    '2026-12-19T10:00:00+01:00',
+  ]);
+  // Sommerzeit
+  expect(quickTimes(new Date('2027-07-05T08:00:00Z'))[0].iso).toBe('2027-07-05T18:00:00+02:00');
+});
+
+test('0.17: Geschäfte als Auswahlliste, Favoriten zuerst; Push „Einkaufen“ öffnet den Einkauf', () => {
+  const { storeOptions } = require('@/shopping/group');
+  const { routeForNotification } = require('@/lib/notificationRoute');
+  const opts = storeOptions([
+    { id: 'a', name: 'Aldi', sort_order: 0, favorite: false },
+    { id: 'r', name: 'REWE', sort_order: 1, favorite: true },
+  ]);
+  expect(opts.map((o: { label: string }) => o.label)).toEqual(['Egal / ohne Geschäft', '★ REWE', 'Aldi']);
+  expect(opts[0].value).toBeNull();
+  expect(routeForNotification({ kind: 'shopping' })).toBe('/shopping');
 });

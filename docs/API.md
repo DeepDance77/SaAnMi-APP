@@ -165,7 +165,18 @@ Recht: Bereich `shopping` (Lesen, Erstellen, Bearbeiten, Löschen, Verwalten).
 | `PATCH/DELETE /shopping/items/{id}` | Ändern, abhaken (`checked` setzt Zeitpunkt und Person) |
 | `POST /shopping/lists/{id}/clear-checked` | Erledigte Artikel entfernen |
 
-Artikel kommen sortiert nach Geschäftsreihenfolge, Kategorie und Position.
+| `GET /shopping/items` | **Gesamtliste** (0.17.0): alle Artikel aller Listen, sortiert nach Geschäft |
+| `POST /shopping/items` | Neuer Eintrag in die Gesamtliste (landet in der ältesten Liste ohne festes Geschäft; gibt es keine, wird „Einkaufsliste“ angelegt) |
+| `POST /shopping/clear-checked` | Erledigte Artikel aller Listen entfernen (Löschen) |
+| `GET /shopping/suggestions` | Vorschläge: früher eingetragene Artikel (je Name einer, mit letzter Menge und Geschäft), die gerade nicht offen sind; häufige zuerst, höchstens 40 |
+| `POST /shopping/suggestions/{id}/add` | Vorschlag wieder auf die Liste setzen (Erstellen) |
+| `DELETE /shopping/suggestions/{id}` | Vorschlag entfernen (Löschen) |
+| `GET /shopping/reminders` | Anstehende Einkaufs-Erinnerungen der Familie |
+| `POST /shopping/reminders` | `{"remind_at": "2026-12-12T10:00:00+01:00", "recipient_ids": […]}` – Zeitpunkt mit Zeitzone und in der Zukunft; ohne Empfänger nur man selbst (Erstellen) |
+| `DELETE /shopping/reminders/{id}` | Erinnerung löschen (Erstellen) |
+
+Artikel kommen sortiert nach Geschäftsreihenfolge, Kategorie und Eingabe. Jeder neue Artikel wird als Vorschlag gemerkt.
+Fällige Erinnerungen verschickt der Worker einmal als Meldung `shopping_reminder` (Kategorie `shopping`) mit den offenen Artikeln; ist nichts offen, entfällt sie, mehr als 12 Stunden verpasste werden still erledigt.
 
 ### Nachrichten `/conversations` (Phase 5)
 

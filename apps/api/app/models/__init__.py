@@ -40,7 +40,14 @@ from app.modules.messages.models import (
     MessageAttachment,
 )
 from app.modules.notifications.models import Device, Notification, NotificationDelivery
-from app.modules.shopping.models import ShoppingItem, ShoppingList, Store, StoreFavorite
+from app.modules.shopping.models import (
+    ShoppingItem,
+    ShoppingList,
+    ShoppingReminder,
+    ShoppingSuggestion,
+    Store,
+    StoreFavorite,
+)
 from app.modules.tasks.models import Task, TaskAssignee, TaskCompletion
 from app.modules.trips.models import PackingItem, Trip, TripParticipant
 from app.modules.users.models import AuthSession, Family, SecurityEvent, User, UserPermission
@@ -94,6 +101,8 @@ __all__ = [
     "SecurityEvent",
     "ShoppingItem",
     "ShoppingList",
+    "ShoppingReminder",
+    "ShoppingSuggestion",
     "Store",
     "StoreFavorite",
     "Task",

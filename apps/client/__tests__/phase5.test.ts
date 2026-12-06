@@ -6,6 +6,7 @@ import { groupByStore } from '@/shopping/group';
 
 const item = (name: string, store_id: string | null): ShoppingItem => ({
   id: name,
+  list_id: 'l1',
   name,
   quantity: null,
   note: null,

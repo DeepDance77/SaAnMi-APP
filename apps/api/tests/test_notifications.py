@@ -167,6 +167,7 @@ def test_worker_erinnert_sendet_und_quittiert(client, make_user, login, db):
         r1 = worker.run_once(http, now=start - timedelta(minutes=59))
         assert r1 == {
             "reminders": 1,
+            "shopping": 0,
             "sent": 1,
             "confirmed": 1,
             "locator": 0,

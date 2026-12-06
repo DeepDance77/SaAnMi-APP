@@ -317,7 +317,7 @@ export interface AppNotification {
   category: string;
   title: string;
   body: string | null;
-  data: { kind?: 'event' | 'task' | 'message' | 'locator' | 'trip' | 'document' | 'gallery' | 'board' | 'budget'; post_id?: string; book_id?: string; month?: string; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
+  data: { kind?: 'event' | 'task' | 'message' | 'shopping' | 'locator' | 'trip' | 'document' | 'gallery' | 'board' | 'budget'; post_id?: string; book_id?: string; month?: string; trip_id?: string; document_id?: string; album_id?: string; photo_id?: string; event_id?: string; task_id?: string; conversation_id?: string; [k: string]: unknown };
   created_at: string;
   read_at: string | null;
   push: { status: PushStatus; devices: number; counts: Record<string, number> };
@@ -352,6 +352,7 @@ export interface Store {
 
 export interface ShoppingItem {
   id: string;
+  list_id: string;
   name: string;
   quantity: string | null;
   note: string | null;
@@ -360,6 +361,24 @@ export interface ShoppingItem {
   checked: boolean;
   checked_at: string | null;
   checked_by: string | null;
+  created_by: string | null;
+}
+
+/** Früher eingetragener Artikel zum schnellen erneuten Hinzufügen (0.17.0) */
+export interface ShoppingSuggestion {
+  id: string;
+  name: string;
+  quantity: string | null;
+  store_id: string | null;
+  use_count: number;
+  last_used_at: string;
+}
+
+/** Einkaufs-Erinnerung (0.17.0); Empfänger bekommen eine Meldung mit den offenen Artikeln */
+export interface ShoppingReminder {
+  id: string;
+  remind_at: string;
+  recipient_ids: string[];
   created_by: string | null;
 }
 

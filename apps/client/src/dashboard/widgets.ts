@@ -26,7 +26,7 @@ export const WIDGETS: Record<WidgetId, WidgetDef> = {
   family: { id: 'family', title: 'Familie', icon: 'people', area: 'users', href: '/family' },
   calendar: { id: 'calendar', title: 'Nächste Termine', icon: 'calendar', area: 'calendar', href: '/calendar' },
   tasks: { id: 'tasks', title: 'Meine Aufgaben', icon: 'checkbox', area: 'tasks', href: '/tasks' },
-  shopping: { id: 'shopping', title: 'Einkaufslisten', icon: 'cart', area: 'shopping', href: '/shopping' },
+  shopping: { id: 'shopping', title: 'Einkauf', icon: 'cart', area: 'shopping', href: '/shopping' },
   messages: { id: 'messages', title: 'Nachrichten', icon: 'chatbubbles', area: 'messages', href: '/messages' },
   reminders: { id: 'reminders', title: 'Bald fällig', icon: 'alarm', area: 'tasks', href: '/tasks' },
   notifications: {

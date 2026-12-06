@@ -2,14 +2,18 @@
 
 Alle Familienmitglieder mit shopping:read sehen alle Listen (gemeinsames Einkaufen).
 Jede Änderung wird per WebSocket an die anderen gemeldet (Echtzeit-Bearbeitung).
+
+0.17.0: Eine gemeinsame Gesamtliste (`/items`) über alle Listen, nach Geschäft sortiert;
+Vorschläge aus früheren Einträgen (`/suggestions`, löschbar) und Einkaufs-Erinnerungen
+(`/reminders`, verschickt vom Worker).
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from app.api.realtime import hub
@@ -19,9 +23,12 @@ from app.modules.shopping.models import (
     DEFAULT_STORES,
     ShoppingItem,
     ShoppingList,
+    ShoppingReminder,
+    ShoppingSuggestion,
     Store,
     StoreFavorite,
 )
+from app.modules.users.models import User
 
 router = APIRouter(prefix="/shopping", tags=["shopping"])
 Db = Depends(get_db)
@@ -95,6 +102,7 @@ class ItemPatch(BaseModel):
 
 class ItemOut(BaseModel):
     id: uuid.UUID
+    list_id: uuid.UUID
     name: str
     quantity: str | None
     note: str | None
@@ -123,7 +131,16 @@ class ListOut(ListSummary):
 
 
 def _ensure_stores(db: Session, family_id: uuid.UUID) -> None:
-    if db.scalar(select(func.count()).select_from(Store).where(Store.family_id == family_id)):
+    count = select(func.count()).select_from(Store).where(Store.family_id == family_id)
+    if db.scalar(count):
+        return
+    # Gleichzeitige Erstaufrufe (z. B. Einkaufsseite lädt Artikel und Geschäfte parallel)
+    # dürfen die Standardgeschäfte nicht doppelt anlegen: Sperre je Familie, dann nachzählen.
+    db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"shopping-stores:{family_id}"}
+    )
+    if db.scalar(count):
+        db.commit()
         return
     for i, name in enumerate(DEFAULT_STORES):
         db.add(Store(family_id=family_id, name=name, sort_order=i))
@@ -157,6 +174,7 @@ def _item(db: Session, current: CurrentUser, item_id: uuid.UUID) -> ShoppingItem
 def _item_out(i: ShoppingItem) -> ItemOut:
     return ItemOut(
         id=i.id,
+        list_id=i.list_id,
         name=i.name,
         quantity=i.quantity,
         note=i.note,
@@ -180,17 +198,88 @@ def _summary(sl: ShoppingList) -> ListSummary:
     )
 
 
-def _list_out(db: Session, sl: ShoppingList) -> ListOut:
+def _sorted(db: Session, family_id: uuid.UUID, items) -> list[ShoppingItem]:
+    """Sortierung: nach Geschäft (Reihenfolge der Geschäfte), dann Kategorie, dann Eingabe."""
     order = {
-        s.id: s.sort_order for s in db.scalars(select(Store).where(Store.family_id == sl.family_id))
+        s.id: s.sort_order for s in db.scalars(select(Store).where(Store.family_id == family_id))
     }
 
-    # Sortierung: nach Geschäft (Reihenfolge der Geschäfte), dann Kategorie, dann Eingabe
     def key(i: ShoppingItem):
-        return (order.get(i.store_id, 10_000), (i.category or "~").lower(), i.position)
+        return (
+            order.get(i.store_id, 10_000),
+            (i.category or "~").lower(),
+            i.created_at,
+            i.position,
+        )
 
-    items = sorted(sl.items, key=key)
+    return sorted(items, key=key)
+
+
+def _list_out(db: Session, sl: ShoppingList) -> ListOut:
+    items = _sorted(db, sl.family_id, sl.items)
     return ListOut(**_summary(sl).model_dump(), items=[_item_out(i) for i in items])
+
+
+def _remember(db: Session, family_id: uuid.UUID, it: ShoppingItem) -> None:
+    """Eingetragenen Artikel als Vorschlag merken (Name ohne Groß-/Kleinschreibung)."""
+    key = it.name.strip().lower()
+    sug = db.scalar(
+        select(ShoppingSuggestion).where(
+            ShoppingSuggestion.family_id == family_id, ShoppingSuggestion.name_key == key
+        )
+    )
+    now = datetime.now(UTC)
+    if sug is None:
+        db.add(
+            ShoppingSuggestion(
+                family_id=family_id,
+                name=it.name.strip(),
+                name_key=key,
+                quantity=it.quantity,
+                store_id=it.store_id,
+                use_count=1,
+                last_used_at=now,
+            )
+        )
+    else:
+        sug.name = it.name.strip()
+        sug.quantity = it.quantity
+        sug.store_id = it.store_id
+        sug.use_count += 1
+        sug.last_used_at = now
+
+
+def _default_list(db: Session, current: CurrentUser) -> ShoppingList:
+    """Ziel für neue Einträge der Gesamtliste: älteste Liste ohne festes Geschäft, sonst neu."""
+    sl = db.scalar(
+        select(ShoppingList)
+        .where(ShoppingList.family_id == current.user.family_id, ShoppingList.store_id.is_(None))
+        .order_by(ShoppingList.created_at)
+        .limit(1)
+    )
+    if sl is None:
+        sl = ShoppingList(
+            family_id=current.user.family_id, name="Einkaufsliste", created_by=current.id
+        )
+        db.add(sl)
+        db.flush()
+        db.refresh(sl)
+    return sl
+
+
+def _new_item(
+    db: Session, current: CurrentUser, sl: ShoppingList, payload: "ItemIn"
+) -> ShoppingItem:
+    _store(db, current, payload.store_id)
+    pos = max((i.position for i in sl.items), default=0) + 1
+    it = ShoppingItem(list_id=sl.id, created_by=current.id, position=pos, **payload.model_dump())
+    if it.store_id is None:
+        it.store_id = sl.store_id  # Liste für ein Geschäft: Artikel erben das Geschäft
+    sl.items.append(it)
+    db.flush()
+    _remember(db, sl.family_id, it)
+    _touch(db, sl, current, "item_added")
+    return it
 
 
 def _touch(db: Session, sl: ShoppingList, current: CurrentUser, action: str) -> None:
@@ -373,16 +462,7 @@ def clear_checked(list_id: uuid.UUID, current: CurrentUser = Delete, db: Session
 def add_item(
     list_id: uuid.UUID, payload: ItemIn, current: CurrentUser = Create, db: Session = Db
 ) -> ItemOut:
-    sl = _list(db, current, list_id)
-    _store(db, current, payload.store_id)
-    pos = max((i.position for i in sl.items), default=0) + 1
-    it = ShoppingItem(list_id=sl.id, created_by=current.id, position=pos, **payload.model_dump())
-    if it.store_id is None:
-        it.store_id = sl.store_id  # Liste für ein Geschäft: Artikel erben das Geschäft
-    sl.items.append(it)
-    db.flush()
-    _touch(db, sl, current, "item_added")
-    return _item_out(it)
+    return _item_out(_new_item(db, current, _list(db, current, list_id), payload))
 
 
 @router.patch("/items/{item_id}", response_model=ItemOut)
@@ -417,4 +497,207 @@ def delete_item(item_id: uuid.UUID, current: CurrentUser = Delete, db: Session =
     sl = db.get(ShoppingList, it.list_id)
     sl.items.remove(it)
     _touch(db, sl, current, "item_deleted")
+    return Response(status_code=204)
+
+
+# ------------------------------------------------------------------ Gesamtliste (0.17.0)
+
+
+def _family_items(db: Session, current: CurrentUser) -> list[ShoppingItem]:
+    return list(
+        db.scalars(
+            select(ShoppingItem)
+            .join(ShoppingList, ShoppingList.id == ShoppingItem.list_id)
+            .where(ShoppingList.family_id == current.user.family_id)
+        )
+    )
+
+
+@router.get("/items", response_model=list[ItemOut])
+def all_items(current: CurrentUser = Read, db: Session = Db) -> list[ItemOut]:
+    """Alle Artikel aller Listen, nach Geschäft sortiert (offene und erledigte)."""
+    _ensure_stores(db, current.user.family_id)
+    return [_item_out(i) for i in _sorted(db, current.user.family_id, _family_items(db, current))]
+
+
+@router.post("/items", response_model=ItemOut, status_code=201)
+def add_to_main(payload: ItemIn, current: CurrentUser = Create, db: Session = Db) -> ItemOut:
+    """Neuer Eintrag in die Gesamtliste (landet in der Standardliste der Familie)."""
+    return _item_out(_new_item(db, current, _default_list(db, current), payload))
+
+
+@router.post("/clear-checked", status_code=204)
+def clear_all_checked(current: CurrentUser = Delete, db: Session = Db) -> Response:
+    """Erledigte Artikel aller Listen entfernen."""
+    lists = set()
+    for it in _family_items(db, current):
+        if it.checked:
+            lists.add(it.list_id)
+            db.delete(it)
+    db.commit()
+    for lid in lists:
+        sl = db.get(ShoppingList, lid)
+        if sl is not None:
+            _touch(db, sl, current, "cleared")
+    return Response(status_code=204)
+
+
+# ------------------------------------------------------------------ Vorschläge
+
+
+class SuggestionOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    quantity: str | None
+    store_id: uuid.UUID | None
+    use_count: int
+    last_used_at: datetime
+
+
+def _suggestion(db: Session, current: CurrentUser, sid: uuid.UUID) -> ShoppingSuggestion:
+    s = db.get(ShoppingSuggestion, sid)
+    if s is None or s.family_id != current.user.family_id:
+        raise HTTPException(404, detail="Vorschlag nicht gefunden.")
+    return s
+
+
+@router.get("/suggestions", response_model=list[SuggestionOut])
+def list_suggestions(current: CurrentUser = Read, db: Session = Db) -> list[SuggestionOut]:
+    """Früher eingetragene Artikel, die gerade nicht offen auf der Liste stehen."""
+    open_keys = {i.name.strip().lower() for i in _family_items(db, current) if not i.checked}
+    rows = db.scalars(
+        select(ShoppingSuggestion)
+        .where(ShoppingSuggestion.family_id == current.user.family_id)
+        .order_by(ShoppingSuggestion.use_count.desc(), ShoppingSuggestion.last_used_at.desc())
+    )
+    out = [
+        SuggestionOut(
+            id=s.id,
+            name=s.name,
+            quantity=s.quantity,
+            store_id=s.store_id,
+            use_count=s.use_count,
+            last_used_at=s.last_used_at,
+        )
+        for s in rows
+        if s.name_key not in open_keys
+    ]
+    return out[:40]
+
+
+@router.post("/suggestions/{suggestion_id}/add", response_model=ItemOut, status_code=201)
+def add_suggestion(
+    suggestion_id: uuid.UUID, current: CurrentUser = Create, db: Session = Db
+) -> ItemOut:
+    s = _suggestion(db, current, suggestion_id)
+    payload = ItemIn(name=s.name, quantity=s.quantity, store_id=s.store_id)
+    return _item_out(_new_item(db, current, _default_list(db, current), payload))
+
+
+@router.delete("/suggestions/{suggestion_id}", status_code=204)
+def delete_suggestion(
+    suggestion_id: uuid.UUID, current: CurrentUser = Delete, db: Session = Db
+) -> Response:
+    db.delete(_suggestion(db, current, suggestion_id))
+    db.commit()
+    hub.publish(
+        current.user.family_id,
+        {"type": "shopping", "list_id": "", "action": "suggestion_deleted"},
+        area="shopping",
+    )
+    return Response(status_code=204)
+
+
+# ------------------------------------------------------------------ Erinnerungen
+
+
+class ReminderIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    remind_at: datetime
+    # Leer = nur ich selbst
+    recipient_ids: list[uuid.UUID] = Field(default_factory=list, max_length=50)
+
+    @field_validator("remind_at")
+    @classmethod
+    def _aware(cls, v: datetime) -> datetime:
+        if v.tzinfo is None:
+            raise ValueError("Zeitpunkt bitte mit Zeitzone angeben")
+        return v
+
+
+class ReminderOut(BaseModel):
+    id: uuid.UUID
+    remind_at: datetime
+    recipient_ids: list[uuid.UUID]
+    created_by: uuid.UUID | None
+
+
+def _reminder_out(r: ShoppingReminder) -> ReminderOut:
+    return ReminderOut(
+        id=r.id, remind_at=r.remind_at, recipient_ids=r.recipient_ids, created_by=r.created_by
+    )
+
+
+@router.get("/reminders", response_model=list[ReminderOut])
+def list_reminders(current: CurrentUser = Read, db: Session = Db) -> list[ReminderOut]:
+    """Anstehende (noch nicht verschickte) Einkaufs-Erinnerungen der Familie."""
+    rows = db.scalars(
+        select(ShoppingReminder)
+        .where(
+            ShoppingReminder.family_id == current.user.family_id,
+            ShoppingReminder.sent_at.is_(None),
+        )
+        .order_by(ShoppingReminder.remind_at)
+    )
+    return [_reminder_out(r) for r in rows]
+
+
+@router.post("/reminders", response_model=ReminderOut, status_code=201)
+def create_reminder(
+    payload: ReminderIn, current: CurrentUser = Create, db: Session = Db
+) -> ReminderOut:
+    if payload.remind_at < datetime.now(UTC) - timedelta(minutes=1):
+        raise HTTPException(422, detail="Der Zeitpunkt liegt in der Vergangenheit.")
+    ids = list(dict.fromkeys(payload.recipient_ids or [current.id]))
+    known = set(
+        db.scalars(
+            select(User.id).where(
+                User.id.in_(ids),
+                User.family_id == current.user.family_id,
+                User.is_active.is_(True),
+            )
+        )
+    )
+    if set(ids) != known:
+        raise HTTPException(422, detail="Unbekanntes Familienmitglied.")
+    r = ShoppingReminder(
+        family_id=current.user.family_id,
+        remind_at=payload.remind_at,
+        recipient_ids=ids,
+        created_by=current.id,
+    )
+    db.add(r)
+    db.commit()
+    hub.publish(
+        current.user.family_id,
+        {"type": "shopping", "list_id": "", "action": "reminder_created"},
+        area="shopping",
+    )
+    return _reminder_out(r)
+
+
+@router.delete("/reminders/{reminder_id}", status_code=204)
+def delete_reminder(
+    reminder_id: uuid.UUID, current: CurrentUser = Create, db: Session = Db
+) -> Response:
+    r = db.get(ShoppingReminder, reminder_id)
+    if r is None or r.family_id != current.user.family_id:
+        raise HTTPException(404, detail="Erinnerung nicht gefunden.")
+    db.delete(r)
+    db.commit()
+    hub.publish(
+        current.user.family_id,
+        {"type": "shopping", "list_id": "", "action": "reminder_deleted"},
+        area="shopping",
+    )
     return Response(status_code=204)

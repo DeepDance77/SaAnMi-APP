@@ -133,7 +133,18 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
     if (u.endsWith('/users')) return json([mia]);
     if (u.includes('/calendar/occurrences'))
       return json([{ event_id: 'e1', title: 'Zahnarzt', start_at: '2099-01-02T09:00:00Z', all_day: false, participant_ids: [] }]);
-    if (u.endsWith('/shopping/lists')) return json([{ id: 'l1', name: 'Wocheneinkauf', open_items: 2 }]);
+    if (u.endsWith('/shopping/items'))
+      return json(
+        ['Milch', 'Brot', 'Eier', 'Käse', 'Äpfel', 'Reis', 'Nudeln'].map((name, i) => ({
+          id: `i${i}`,
+          list_id: 'l1',
+          name,
+          quantity: i === 0 ? '2 l' : null,
+          store_id: i === 0 ? 's1' : null,
+          checked: false,
+        })),
+      );
+    if (u.endsWith('/shopping/stores')) return json([{ id: 's1', name: 'Aldi', sort_order: 0, favorite: false }]);
     if (u.includes('/notifications')) return json([{ id: 'n1', title: 'Neuer Termin', created_at: '2026-12-06T10:00:00Z' }]);
     return json({}, 404);
   });
@@ -149,9 +160,15 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
   for (const id of ['family', 'calendar', 'shopping', 'notifications']) {
     expect(await screen.findByTestId(`widget-${id}`)).toBeTruthy();
   }
+  // Einkauf: kurze Übersicht der Artikel (Menge, Geschäft), nicht alles
+  expect(screen.getByText(/^Milch/)).toBeTruthy();
+  expect(screen.getByText('Aldi')).toBeTruthy();
+  expect(screen.getByText('Äpfel')).toBeTruthy();
+  expect(screen.queryByText('Reis')).toBeNull();
+  expect(screen.getByText('+ 2 weitere Artikel')).toBeTruthy();
   // Ganze Kachel antippen öffnet den Bereich
   const { router } = require('expo-router');
-  await fireEvent.press(screen.getByRole('button', { name: 'Einkaufslisten öffnen' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Einkauf öffnen' }));
   expect(router.push).toHaveBeenCalledWith('/shopping');
   // Familienkarte gibt es seit 0.12.0 nicht mehr – auch nicht bei Leserecht
   for (const id of ['tasks', 'messages', 'reminders', 'locator']) {
@@ -168,7 +185,7 @@ test('Startseite: leere Bereiche erscheinen nicht als Kachel', async () => {
     if (u.endsWith('/auth/refresh'))
       return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: mia });
     if (u.endsWith('/users')) return json([mia]);
-    if (u.endsWith('/shopping/lists')) return json([{ id: 'l1', name: 'Leer', open_items: 0 }]);
+    if (u.endsWith('/shopping/items')) return json([{ id: 'x', list_id: 'l1', name: 'Gekauft', store_id: null, checked: true }]);
     return json([]); // keine Termine, keine Benachrichtigungen
   });
   await render(

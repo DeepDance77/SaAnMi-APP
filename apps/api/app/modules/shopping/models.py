@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
@@ -84,3 +84,48 @@ class ShoppingItem(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+
+
+class ShoppingSuggestion(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Früher eingetragene Artikel – zum schnellen erneuten Hinzufügen (0.17.0).
+
+    Pro Familie und Name (ohne Groß-/Kleinschreibung) genau ein Vorschlag; löschbar.
+    """
+
+    __tablename__ = "shopping_suggestions"
+    __table_args__ = (
+        Index("uq_shopping_suggestions_family_key", "family_id", "name_key", unique=True),
+    )
+
+    family_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("families.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    name_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    quantity: Mapped[str | None] = mapped_column(String(40))
+    store_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("stores.id", ondelete="SET NULL")
+    )
+    use_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    last_used_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
+
+
+class ShoppingReminder(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Erinnerung „Einkaufen“ zu einem Zeitpunkt; der Worker verschickt sie einmal (0.17.0)."""
+
+    __tablename__ = "shopping_reminders"
+    __table_args__ = (Index("ix_shopping_reminders_due", "sent_at", "remind_at"),)
+
+    family_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("families.id", ondelete="CASCADE"), nullable=False
+    )
+    remind_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    recipient_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(UUID(as_uuid=True)), nullable=False, server_default=text("'{}'")
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

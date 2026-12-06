@@ -411,6 +411,51 @@ def expire_messages(db: Session, now: datetime) -> int:
     return n
 
 
+def shopping_reminders(db: Session, now: datetime) -> int:
+    """Einkaufs-Erinnerungen (0.17.0): fällige einmal verschicken – mit dem, was offen ist.
+
+    Ist nichts mehr offen, entfällt die Meldung (kein Lärm). Mehr als 12 Stunden verpasste
+    Erinnerungen (Worker war aus) werden still erledigt statt verspätet gemeldet.
+    """
+    from app.modules.shopping.models import ShoppingItem, ShoppingList, ShoppingReminder
+
+    created = 0
+    due = db.scalars(
+        select(ShoppingReminder).where(
+            ShoppingReminder.sent_at.is_(None), ShoppingReminder.remind_at <= now
+        )
+    ).all()
+    for r in due:
+        r.sent_at = now
+        if r.remind_at < now - timedelta(hours=12):
+            continue
+        names = list(
+            db.scalars(
+                select(ShoppingItem.name)
+                .join(ShoppingList, ShoppingList.id == ShoppingItem.list_id)
+                .where(ShoppingList.family_id == r.family_id, ShoppingItem.checked.is_(False))
+                .order_by(ShoppingItem.created_at)
+            )
+        )
+        if not names:
+            continue
+        preview = ", ".join(names[:5]) + (
+            f" und {len(names) - 5} weitere" if len(names) > 5 else ""
+        )
+        created += notify(
+            db,
+            family_id=r.family_id,
+            recipients=r.recipient_ids,
+            type="shopping_reminder",
+            title=f"Einkaufen: {len(names)} Artikel offen",
+            body=preview,
+            data={"kind": "shopping"},
+            dedupe_key=f"shopping_reminder:{r.id}",
+        )
+    db.commit()
+    return created
+
+
 def budget_recurring(db: Session, now: datetime) -> int:
     """Haushaltsbudget: fällige Daueraufträge buchen (Stichtag in Berliner Zeit)."""
     from app.modules.budget import service as budget
@@ -427,6 +472,7 @@ def run_once(client: httpx.Client, now: datetime | None = None) -> dict[str, int
     try:
         result = {
             "reminders": generate_reminders(db, now, lookback),
+            "shopping": shopping_reminders(db, now),
             "sent": send_queued(db, client, now),
             "confirmed": check_receipts(db, client, now),
             "locator": locator_maintenance(db, now),

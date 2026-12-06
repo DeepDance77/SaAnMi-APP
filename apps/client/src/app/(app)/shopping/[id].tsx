@@ -1,61 +1,16 @@
-import type { ShoppingItem, ShoppingListDetail, Store } from '@saanmi/shared-types';
+import type { ShoppingListDetail, Store } from '@saanmi/shared-types';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthContext';
-import { Avatar } from '@/components/Avatar';
-import { Button, Card, Chip, EmptyState, ErrorBanner, Field, Icon, IconButton, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
+import { Select } from '@/components/Select';
+import { Button, Card, EmptyState, ErrorBanner, Field, Loading, Muted, Screen, SectionTitle } from '@/components/ui';
 import { api } from '@/lib/api';
-import { useFamily } from '@/lib/family';
-import { formatDateTime } from '@/lib/format';
 import { useRealtime, useRealtimeEvent } from '@/lib/realtime';
 import { useLatestRequest } from '@/lib/useLatest';
-import { groupByStore } from '@/shopping/group';
-import { useThemeColors } from '@/theme/theme';
-
-function ItemRow({ item, onToggle, onDelete, canUpdate, canDelete }: {
-  item: ShoppingItem;
-  onToggle: () => void;
-  onDelete: () => void;
-  canUpdate: boolean;
-  canDelete: boolean;
-}) {
-  const { c } = useThemeColors();
-  const { byId } = useFamily();
-  return (
-    <View className="min-h-12 flex-row items-center gap-3">
-      <Pressable
-        accessibilityRole="checkbox"
-        aria-checked={item.checked}
-        aria-disabled={!canUpdate}
-        accessibilityLabel={item.name}
-        disabled={!canUpdate}
-        onPress={onToggle}
-        hitSlop={8}
-      >
-        <Icon name={item.checked ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={item.checked ? c.success : c.textMuted} />
-      </Pressable>
-      <View className="flex-1">
-        <Text className={`text-base ${item.checked ? 'text-light-textMuted line-through dark:text-dark-textMuted' : 'text-light-text dark:text-dark-text'}`}>
-          {item.quantity ? `${item.quantity} ` : ''}
-          {item.name}
-        </Text>
-        {item.note || item.category ? (
-          <Muted>{[item.category, item.note].filter(Boolean).join(' · ')}</Muted>
-        ) : null}
-        {item.checked && item.checked_at ? (
-          <Muted>
-            Erledigt {formatDateTime(item.checked_at)}
-            {item.checked_by && byId[item.checked_by] ? ` von ${byId[item.checked_by].first_name}` : ''}
-          </Muted>
-        ) : null}
-      </View>
-      {item.checked_by && byId[item.checked_by] && item.checked ? <Avatar user={byId[item.checked_by]} size={22} /> : null}
-      {canDelete ? <IconButton icon="trash-outline" label={`${item.name} löschen`} onPress={onDelete} /> : null}
-    </View>
-  );
-}
+import { groupByStore, storeOptions } from '@/shopping/group';
+import { ItemRow } from '@/shopping/ItemRow';
 
 export default function ShoppingListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -79,7 +34,9 @@ export default function ShoppingListScreen() {
       },
       (e) => setError(e.message),
     );
-    api<Store[]>('/shopping/stores').then(setStores).catch(() => {});
+    api<Store[]>('/shopping/stores')
+      .then(setStores)
+      .catch(() => {});
   }, [id, latest]);
   useFocusEffect(load);
   // Echtzeit: Änderungen anderer Familienmitglieder sofort übernehmen
@@ -88,7 +45,14 @@ export default function ShoppingListScreen() {
   const open = useMemo(() => (list?.items ?? []).filter((i) => !i.checked), [list]);
   const done = useMemo(() => (list?.items ?? []).filter((i) => i.checked), [list]);
 
-  if (!list) return error ? <Screen><ErrorBanner message={error} /></Screen> : <Loading />;
+  if (!list)
+    return error ? (
+      <Screen>
+        <ErrorBanner message={error} />
+      </Screen>
+    ) : (
+      <Loading />
+    );
 
   const act = async (fn: () => Promise<unknown>) => {
     try {
@@ -118,13 +82,22 @@ export default function ShoppingListScreen() {
     <Screen>
       <Stack.Screen options={{ title: list.name }} />
       <ErrorBanner message={error} />
-      <Muted testID="realtime-status">{connected ? '● Live – Änderungen erscheinen sofort' : '○ Offline – Liste wird beim Öffnen aktualisiert'}</Muted>
+      <Muted testID="realtime-status">
+        {connected ? '● Live – Änderungen erscheinen sofort' : '○ Offline – Liste wird beim Öffnen aktualisiert'}
+      </Muted>
 
       {can('shopping', 'create') ? (
         <Card>
           <View className="flex-row gap-2">
             <View className="flex-1">
-              <Field label="Artikel" value={name} onChangeText={setName} placeholder="z. B. Milch" onSubmitEditing={add} returnKeyType="done" />
+              <Field
+                label="Artikel"
+                value={name}
+                onChangeText={setName}
+                placeholder="z. B. Milch"
+                onSubmitEditing={add}
+                returnKeyType="done"
+              />
             </View>
             <View className="w-24">
               <Field label="Menge" value={qty} onChangeText={setQty} placeholder="2 l" />
@@ -132,11 +105,7 @@ export default function ShoppingListScreen() {
           </View>
           <Field label="Kategorie (optional)" value={category} onChangeText={setCategory} placeholder="z. B. Obst, Kühlregal" />
           {!fixedStore ? (
-            <View className="flex-row flex-wrap gap-2">
-              {stores.map((s) => (
-                <Chip key={s.id} label={`${s.favorite ? '★ ' : ''}${s.name}`} selected={storeId === s.id} onPress={() => setStoreId(storeId === s.id ? null : s.id)} />
-              ))}
-            </View>
+            <Select label="Geschäft" value={storeId} options={storeOptions(stores)} onChange={setStoreId} />
           ) : (
             <Muted>Alle Artikel dieser Liste: {fixedStore.name}</Muted>
           )}
@@ -178,7 +147,11 @@ export default function ShoppingListScreen() {
               />
             ))}
             {can('shopping', 'delete') ? (
-              <Button label="Erledigte entfernen" variant="secondary" onPress={() => act(() => api(`/shopping/lists/${id}/clear-checked`, { method: 'POST' }))} />
+              <Button
+                label="Erledigte entfernen"
+                variant="secondary"
+                onPress={() => act(() => api(`/shopping/lists/${id}/clear-checked`, { method: 'POST' }))}
+              />
             ) : null}
           </Card>
         </View>

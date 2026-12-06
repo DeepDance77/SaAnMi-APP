@@ -13,6 +13,8 @@ export function routeForNotification(data: Record<string, unknown> | null | unde
       return id('trip_id') ? { pathname: '/trips/[id]', params: { id: id('trip_id')! } } : null;
     case 'board':
       return id('post_id') ? { pathname: '/board/[id]', params: { id: id('post_id')! } } : null;
+    case 'shopping':
+      return '/shopping';
     case 'task':
       return id('task_id') ? { pathname: '/tasks/edit', params: { id: id('task_id')! } } : null;
     default:
