@@ -105,6 +105,8 @@ export const DASHBOARD_WIDGETS = [
   'board',
   'meals',
   'budget',
+  'trips',
+  'wishlists',
 ] as const;
 export type DashboardWidget = (typeof DASHBOARD_WIDGETS)[number];
 

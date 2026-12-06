@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.15.1 · **Phase:** 10b (in Betrieb) · **Stand:** 05.12.2026
+**Version:** 0.16.0 · **Phase:** 10b (in Betrieb) · **Stand:** 06.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -21,7 +21,8 @@
 | 10b – Start auf dem Server | ✅ seit 04.12.2026 in Betrieb: https://familie-muntz.duckdns.org (Oracle Always Free, HTTPS, verschlüsselte Backups, Überwachung per ntfy) |
 | 0.11.0 – Android-App vom eigenen Server mit Update-Hinweis, Familienlogo | ✅ freigegeben und auf dem Server (04.12.2026) |
 | 0.11.1 – Darstellung auf Android-Handys | ✅ umgesetzt, Branch `0.11.1/android-layout`, freigegeben; am Samsung Galaxy S26 bestätigt: alle Kacheln sichtbar |
-| 0.15.1 – Chat-Eingabe auf Android | ✅ umgesetzt, Branch `0.15.1/chat-input`; Rückmeldung vom Galaxy S26: Eingabe unter der Navigationsleiste, Senden ging nicht. Im Browser getestet, am Handy steht die Bestätigung aus |
+| 0.16.0 – Startseite: Kacheln antippbar, nur mit Inhalt, Urlaub und Wunschlisten; Tastatur auf allen Seiten | ✅ umgesetzt, Branch `0.16/dashboard`. Backend 185 Tests grün (neu: Migration hängt neue Kacheln an gespeicherte Auswahl, auch zurück); Client 65 Tests; im Browser (390 px): leere Bereiche ohne Kachel, Urlaub/Wunschliste erscheinen mit Inhalt, Kachel öffnet Bereich, Eintrag öffnet Eintrag, Wunschlisten ausschaltbar; Live-Chat und Seitenmenü unverändert. Tastaturverhalten am Handy noch nicht bestätigt |
+| 0.15.1 – Chat-Eingabe auf Android | ✅ freigegeben; am Galaxy S26 bestätigt: Chat-Eingabe sitzt höher, Senden geht |
 | 0.15.0 – Push in der Android-App (Expo + Firebase) | ✅ freigegeben, Expo/Firebase eingerichtet, APK mit Push gebaut |
 | 0.14.0 – Dokumente, Galerie, Budget entfernt; neues App-Icon | ✅ umgesetzt, Branch `0.14/remove-modules`. Backend: Endpunkte abgeschaltet, Löschbefehl getestet (Datenbank und Dateien); Client: Menü ohne die Bereiche (Test mit allen Rechten) |
 | 0.13.0 – Live-Chat (online, „schreibt …“, nur Text mit Emojis, 72 h) | ✅ umgesetzt, Branch `0.13/live-chat` (enthält 0.12.0). Backend 182 Tests grün (neu: Online-Status live inkl. zweitem Gerät und Hintergrund, ausblenden, „schreibt …“ nur für Mitglieder und gedrosselt, Ablauf nach 72 h inkl. Dateien und Benachrichtigungen, nur Text); Backup-Test: keine Chat-Inhalte im Backup; Client 70 Tests; im Browser mit zwei Personen: online, „schreibt …“, Nachricht mit Emoji live, ✓✓ gelesen, „zuletzt online“. Auf echten Handys noch nicht bestätigt |

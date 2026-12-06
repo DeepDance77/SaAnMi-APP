@@ -18,26 +18,28 @@ export interface WidgetDef {
   icon: IconName;
   /** Benötigtes Recht, damit die Kachel angeboten wird */
   area: FeatureArea;
-  /** Phase, in der der Inhalt freigeschaltet wird (null = schon verfügbar) */
-  availableFrom: number | null;
+  /** Bereich, der beim Antippen der Kachel geöffnet wird */
+  href: string;
 }
 
 export const WIDGETS: Record<WidgetId, WidgetDef> = {
-  family: { id: 'family', title: 'Familie', icon: 'people', area: 'users', availableFrom: null },
-  calendar: { id: 'calendar', title: 'Nächste Termine', icon: 'calendar', area: 'calendar', availableFrom: null },
-  tasks: { id: 'tasks', title: 'Meine Aufgaben', icon: 'checkbox', area: 'tasks', availableFrom: null },
-  shopping: { id: 'shopping', title: 'Einkaufslisten', icon: 'cart', area: 'shopping', availableFrom: null },
-  messages: { id: 'messages', title: 'Nachrichten', icon: 'chatbubbles', area: 'messages', availableFrom: null },
-  reminders: { id: 'reminders', title: 'Bald fällig', icon: 'alarm', area: 'tasks', availableFrom: null },
+  family: { id: 'family', title: 'Familie', icon: 'people', area: 'users', href: '/family' },
+  calendar: { id: 'calendar', title: 'Nächste Termine', icon: 'calendar', area: 'calendar', href: '/calendar' },
+  tasks: { id: 'tasks', title: 'Meine Aufgaben', icon: 'checkbox', area: 'tasks', href: '/tasks' },
+  shopping: { id: 'shopping', title: 'Einkaufslisten', icon: 'cart', area: 'shopping', href: '/shopping' },
+  messages: { id: 'messages', title: 'Nachrichten', icon: 'chatbubbles', area: 'messages', href: '/messages' },
+  reminders: { id: 'reminders', title: 'Bald fällig', icon: 'alarm', area: 'tasks', href: '/tasks' },
   notifications: {
     id: 'notifications',
     title: 'Benachrichtigungen',
     icon: 'notifications',
     area: 'dashboard',
-    availableFrom: null,
+    href: '/notifications',
   },
-  board: { id: 'board', title: 'Pinnwand', icon: 'clipboard', area: 'board', availableFrom: null },
-  meals: { id: 'meals', title: 'Essensplan', icon: 'restaurant', area: 'meals', availableFrom: null },
+  trips: { id: 'trips', title: 'Urlaub', icon: 'airplane', area: 'trips', href: '/trips' },
+  board: { id: 'board', title: 'Pinnwand', icon: 'clipboard', area: 'board', href: '/board' },
+  meals: { id: 'meals', title: 'Essensplan', icon: 'restaurant', area: 'meals', href: '/meals' },
+  wishlists: { id: 'wishlists', title: 'Wunschlisten', icon: 'gift', area: 'wishlists', href: '/wishlists' },
 };
 
 /** Standardauswahl, solange der Benutzer nichts angepasst hat. */
@@ -53,9 +55,7 @@ export function allowedWidgets(can: Can): WidgetId[] {
 /** Sichtbare Kacheln in gewünschter Reihenfolge, gefiltert nach Berechtigung. */
 export function visibleWidgets(saved: string[] | null | undefined, can: Can): WidgetId[] {
   const allowed = new Set(allowedWidgets(can));
-  const order = (saved ?? DEFAULT_WIDGETS).filter((id): id is WidgetId =>
-    (WIDGET_IDS as readonly string[]).includes(id),
-  );
+  const order = (saved ?? DEFAULT_WIDGETS).filter((id): id is WidgetId => (WIDGET_IDS as readonly string[]).includes(id));
   return order.filter((id) => allowed.has(id));
 }
 
@@ -67,4 +67,42 @@ export function move(list: WidgetId[], id: WidgetId, delta: -1 | 1): WidgetId[] 
   const next = [...list];
   [next[i], next[j]] = [next[j], next[i]];
   return next;
+}
+
+/** Geladene Inhalte je Kachel; null = wird noch geladen. */
+export interface WidgetCounts {
+  family: number | null;
+  upcoming: number | null;
+  myTasks: number | null;
+  dueSoon: number | null;
+  notifications: number | null;
+  shopping: number | null;
+  conversations: number | null;
+  board: number | null;
+  meals: number | null;
+  trips: number | null;
+  wishlists: number | null;
+}
+
+const COUNT_KEY: Record<WidgetId, keyof WidgetCounts> = {
+  family: 'family',
+  calendar: 'upcoming',
+  tasks: 'myTasks',
+  reminders: 'dueSoon',
+  notifications: 'notifications',
+  shopping: 'shopping',
+  messages: 'conversations',
+  board: 'board',
+  meals: 'meals',
+  trips: 'trips',
+  wishlists: 'wishlists',
+};
+
+/**
+ * Hat die Kachel etwas zu zeigen? true/false, oder null solange noch geladen wird.
+ * Leere Kacheln erscheinen nicht – erst, wenn in dem Bereich wirklich etwas los ist.
+ */
+export function hasContent(id: WidgetId, counts: WidgetCounts): boolean | null {
+  const n = counts[COUNT_KEY[id]];
+  return n === null ? null : n > 0;
 }

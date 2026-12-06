@@ -65,6 +65,8 @@ DashboardWidget = Literal[
     "board",
     "meals",
     "budget",
+    "trips",
+    "wishlists",
 ]
 
 
