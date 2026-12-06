@@ -4,7 +4,10 @@ import type { FeatureArea } from '@saanmi/shared-types';
 import { DEFAULT_WIDGETS, allowedWidgets, move, visibleWidgets } from '@/dashboard/widgets';
 import { formatDateTime, greeting, todayLabel } from '@/lib/format';
 
-const canOnly = (...areas: FeatureArea[]) => (area: FeatureArea) => areas.includes(area);
+const canOnly =
+  (...areas: FeatureArea[]) =>
+  (area: FeatureArea) =>
+    areas.includes(area);
 
 test('allowedWidgets filtert nach Leserecht', () => {
   expect(allowedWidgets(canOnly('users', 'calendar'))).toEqual(['family', 'calendar']);
@@ -52,4 +55,71 @@ test('Theme: „Wie System“ folgt dem Gerät, feste Auswahl hat Vorrang', () =
   expect(resolveTheme('system', null)).toBe('light');
   expect(resolveTheme('dark', 'light')).toBe('dark');
   expect(resolveTheme('light', 'dark')).toBe('light');
+});
+
+test('0.16: alle Menübereiche als Kachel, jede Kachel öffnet ihren Bereich', () => {
+  const { WIDGETS, WIDGET_IDS } = require('@/dashboard/widgets');
+  const { MENU } = require('@/navigation/menu');
+  expect(WIDGET_IDS).toEqual(expect.arrayContaining(['trips', 'wishlists']));
+  const menuHrefs = MENU.map((m: { href: string }) => m.href);
+  for (const id of WIDGET_IDS) expect(menuHrefs).toContain(WIDGETS[id].href);
+  for (const href of [
+    '/calendar',
+    '/tasks',
+    '/shopping',
+    '/messages',
+    '/trips',
+    '/board',
+    '/meals',
+    '/wishlists',
+    '/family',
+    '/notifications',
+  ])
+    expect(Object.values(WIDGETS).map((w) => (w as { href: string }).href)).toContain(href);
+  expect(WIDGETS.wishlists.area).toBe('wishlists');
+  expect(WIDGETS.trips.area).toBe('trips');
+});
+
+test('0.16: leere Kacheln werden ausgeblendet, erst mit Inhalt sichtbar', () => {
+  const { countsOf } = require('@/dashboard/WidgetCard');
+  const { hasContent } = require('@/dashboard/widgets');
+  const empty = {
+    family: null,
+    upcoming: null,
+    myTasks: null,
+    dueSoon: null,
+    notifications: null,
+    shopping: null,
+    conversations: null,
+    board: null,
+    meals: null,
+    trips: null,
+    wishlists: null,
+  };
+  // lädt noch → weder zeigen noch endgültig verstecken
+  expect(hasContent('calendar', countsOf(empty))).toBeNull();
+  const loaded = {
+    ...empty,
+    upcoming: [],
+    notifications: [],
+    shopping: [{ id: 'a', open_items: 0 }],
+    conversations: [{ id: 'c', unread: 0 }],
+    trips: [{ id: 't', start_date: '2020-01-01', end_date: '2020-01-10' }],
+    wishlists: [{ id: 'w', item_count: 0 }],
+  };
+  const c = countsOf(loaded);
+  for (const id of ['calendar', 'notifications', 'shopping', 'messages', 'trips', 'wishlists'])
+    expect(hasContent(id, c)).toBe(false);
+  const busy = {
+    ...loaded,
+    upcoming: [{ event_id: 'e' }],
+    notifications: [{ id: 'n' }],
+    shopping: [{ id: 'a', open_items: 2 }],
+    conversations: [{ id: 'c', unread: 1 }],
+    trips: [{ id: 't', start_date: '2099-01-01', end_date: '2099-01-10' }],
+    wishlists: [{ id: 'w', item_count: 3 }],
+  };
+  const c2 = countsOf(busy);
+  for (const id of ['calendar', 'notifications', 'shopping', 'messages', 'trips', 'wishlists'])
+    expect(hasContent(id, c2)).toBe(true);
 });

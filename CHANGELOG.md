@@ -6,6 +6,19 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.16.0] – 2026-12-06 – Startseite mit Leben
+
+### Hinzugefügt
+- **Kachel antippen öffnet den Bereich** (z. B. „Einkaufslisten“ → Einkauf); einzelne Einträge in der Kachel öffnen wie bisher direkt den Eintrag
+- **Neue Kacheln „Urlaub“** (laufende und kommende Reisen mit Zeitraum und offenen Packpunkten) **und „Wunschlisten“** (Listen mit Wünschen). Damit gibt es zu jedem Bereich aus dem Menü eine Kachel; ein-/ausschalten und Reihenfolge wie bisher unter „Startseite anpassen“
+- Wer seine Startseite schon angepasst hatte, bekommt die beiden neuen Kacheln automatisch hinten angehängt (Datenbank-Migration 0012)
+
+### Geändert
+- **Kacheln erscheinen nur, wenn es etwas zu zeigen gibt**: keine Termine, keine offenen Aufgaben, keine ungelesenen Nachrichten oder Benachrichtigungen, Einkaufslisten ohne offene Artikel, kein kommender Urlaub, Wunschlisten ohne Wünsche → keine Kachel. Sobald etwas eingetragen wird, taucht sie auf (auch live). Ist alles leer, steht dort „Gerade gibt es nichts Neues“
+
+### Behoben
+- **Eingabefelder auf allen Seiten** (nicht nur im Chat) wurden auf Android von der Tastatur verdeckt bzw. saßen zu tief: Die Seite schiebt das aktive Feld jetzt deutlich über die Tastatur und hält unten Abstand zur Navigationsleiste (`react-native-keyboard-controller`, kostenlos, MIT). Auch die Anmeldeseite weicht der Tastatur aus
+
 ## [0.15.1] – 2026-12-05 – Chat-Eingabe auf Android
 
 ### Behoben

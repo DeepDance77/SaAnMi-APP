@@ -86,11 +86,13 @@ test('Login: ohne Sitzung erscheint das Formular, leeres Absenden zeigt Hinweis'
 });
 
 test('Login: falsches Passwort zeigt die Meldung des Servers', async () => {
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
-    String(url).endsWith('/auth/login')
-      ? json({ detail: 'Benutzername/E-Mail oder Passwort ist falsch.' }, 401)
-      : json({}, 401),
-  );
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (url) =>
+      String(url).endsWith('/auth/login')
+        ? json({ detail: 'Benutzername/E-Mail oder Passwort ist falsch.' }, 401)
+        : json({}, 401),
+    );
   await render(
     <AuthProvider>
       <LoginScreen />
@@ -103,11 +105,13 @@ test('Login: falsches Passwort zeigt die Meldung des Servers', async () => {
 });
 
 test('Login: erfolgreiche Anmeldung leitet zur Startseite', async () => {
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
-    String(url).endsWith('/auth/login')
-      ? json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R', user: mia })
-      : json({}, 401),
-  );
+  jest
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (url) =>
+      String(url).endsWith('/auth/login')
+        ? json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R', user: mia })
+        : json({}, 401),
+    );
   await render(
     <AuthProvider>
       <LoginScreen />
@@ -127,6 +131,10 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
     if (u.endsWith('/auth/refresh'))
       return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: mia });
     if (u.endsWith('/users')) return json([mia]);
+    if (u.includes('/calendar/occurrences'))
+      return json([{ event_id: 'e1', title: 'Zahnarzt', start_at: '2099-01-02T09:00:00Z', all_day: false, participant_ids: [] }]);
+    if (u.endsWith('/shopping/lists')) return json([{ id: 'l1', name: 'Wocheneinkauf', open_items: 2 }]);
+    if (u.includes('/notifications')) return json([{ id: 'n1', title: 'Neuer Termin', created_at: '2026-12-06T10:00:00Z' }]);
     return json({}, 404);
   });
   await render(
@@ -139,14 +147,39 @@ test('Startseite: Begrüßung und nur Kacheln mit Berechtigung', async () => {
   expect(await screen.findByText(/Mia!/)).toBeTruthy();
   // Kind: Familie, Kalender, Einkauf, Benachrichtigungen – keine Aufgaben/Nachrichten
   for (const id of ['family', 'calendar', 'shopping', 'notifications']) {
-    expect(screen.getByTestId(`widget-${id}`)).toBeTruthy();
+    expect(await screen.findByTestId(`widget-${id}`)).toBeTruthy();
   }
+  // Ganze Kachel antippen öffnet den Bereich
+  const { router } = require('expo-router');
+  await fireEvent.press(screen.getByRole('button', { name: 'Einkaufslisten öffnen' }));
+  expect(router.push).toHaveBeenCalledWith('/shopping');
   // Familienkarte gibt es seit 0.12.0 nicht mehr – auch nicht bei Leserecht
   for (const id of ['tasks', 'messages', 'reminders', 'locator']) {
     expect(screen.queryByTestId(`widget-${id}`)).toBeNull();
   }
   expect(await screen.findByText('Kind')).toBeTruthy(); // Rolle in der Familienkachel
   expect(screen.getByRole('button', { name: 'Startseite anpassen' })).toBeTruthy();
+});
+
+test('Startseite: leere Bereiche erscheinen nicht als Kachel', async () => {
+  store.token = 'R';
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const u = String(url);
+    if (u.endsWith('/auth/refresh'))
+      return json({ access_token: 'A', token_type: 'bearer', expires_in: 900, refresh_token: 'R2', user: mia });
+    if (u.endsWith('/users')) return json([mia]);
+    if (u.endsWith('/shopping/lists')) return json([{ id: 'l1', name: 'Leer', open_items: 0 }]);
+    return json([]); // keine Termine, keine Benachrichtigungen
+  });
+  await render(
+    <AuthProvider>
+      <FamilyProvider>
+        <HomeScreen />
+      </FamilyProvider>
+    </AuthProvider>,
+  );
+  expect(await screen.findByTestId('widget-family')).toBeTruthy();
+  for (const id of ['calendar', 'shopping', 'notifications']) expect(screen.queryByTestId(`widget-${id}`)).toBeNull();
 });
 
 test('Startseite: gespeicherte Auswahl und Reihenfolge werden übernommen', async () => {
@@ -167,7 +200,7 @@ test('Startseite: gespeicherte Auswahl und Reihenfolge werden übernommen', asyn
     </AuthProvider>,
   );
   await screen.findByText(/Mia!/);
-  const ids = screen.getAllByTestId(/^widget-/).map((n) => n.props.testID);
+  const ids = (await screen.findAllByTestId(/^widget-/)).map((n) => n.props.testID);
   // 'locator' (entfernte Familienkarte) wird übersprungen, 'tasks' fehlt: keine Berechtigung
   expect(ids).toEqual(['widget-family']);
 });

@@ -5,6 +5,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type React from 'react';
 import type { ReactNode } from 'react';
+import { cssInterop } from 'nativewind';
 import {
   ActivityIndicator,
   Pressable,
@@ -15,25 +16,38 @@ import {
   View,
 } from 'react-native';
 import type { TextInputProps } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useThemeColors } from '@/theme/theme';
 
-/** Scrollbarer Bildschirm mit begrenzter Breite; `wide` für Dashboards (mehr Platz am Desktop). */
+// NativeWind kennt className nur für eingebaute Bausteine – hier für die Tastatur-Scrollansicht anmelden
+cssInterop(KeyboardAwareScrollView, { className: 'style', contentContainerClassName: 'contentContainerStyle' });
+
+/**
+ * Scrollbarer Bildschirm mit begrenzter Breite; `wide` für Dashboards (mehr Platz am Desktop).
+ * Android zeichnet edge-to-edge: Das Fenster schrumpft beim Tippen nicht mehr, deshalb schiebt
+ * KeyboardAwareScrollView das aktive Eingabefeld selbst deutlich über die Tastatur, und unten
+ * bleibt Platz für die Navigationsleiste.
+ */
 export function Screen({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
-  // Edge-to-edge (Android): Inhalt nicht unter Navigationsleiste/Kamera-Aussparung (v. a. quer)
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
+    <KeyboardAwareScrollView
+      bottomOffset={KEYBOARD_GAP}
       style={{ paddingLeft: insets.left, paddingRight: insets.right }}
       className="flex-1 bg-light-background dark:bg-dark-background"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       contentContainerClassName={`mx-auto w-full gap-4 p-4 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       keyboardShouldPersistTaps="handled"
     >
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
+
+/** Abstand zwischen aktivem Eingabefeld und Tastatur (Pixel) */
+export const KEYBOARD_GAP = 72;
 
 export function Card({ title, children }: { title?: string; children: ReactNode }) {
   return (

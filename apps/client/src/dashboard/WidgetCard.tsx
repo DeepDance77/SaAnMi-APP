@@ -7,7 +7,9 @@ import type {
   MealPlanEntry,
   ShoppingListSummary,
   Task,
+  TripOut,
   UserPublic,
+  WishlistOut,
 } from '@saanmi/shared-types';
 import { MEAL_SLOT_LABELS, ROLE_LABELS } from '@saanmi/shared-types';
 import { router } from 'expo-router';
@@ -22,7 +24,7 @@ import { formatDateTime } from '@/lib/format';
 import { useFamily } from '@/lib/family';
 import { useThemeColors } from '@/theme/theme';
 
-import type { WidgetId } from './widgets';
+import type { WidgetCounts, WidgetId } from './widgets';
 import { WIDGETS } from './widgets';
 
 export interface DashboardData {
@@ -35,7 +37,39 @@ export interface DashboardData {
   conversations: Conversation[] | null;
   board: BoardPostOut[] | null;
   meals: MealPlanEntry[] | null;
-  /** Monatsübersicht des ersten Haushaltsbuchs; undefined-Name = kein Buch */
+  trips: TripOut[] | null;
+  wishlists: WishlistOut[] | null;
+}
+
+/** Nur, was wirklich etwas zu sagen hat (Kachel erscheint erst dann). */
+const withOpenItems = (l: ShoppingListSummary[]) => l.filter((x) => x.open_items > 0);
+const withUnread = (l: Conversation[]) => l.filter((x) => x.unread > 0);
+const upcomingTrips = (l: TripOut[]) =>
+  l.filter((t) => t.end_date >= dayKey(new Date())).sort((a, b) => a.start_date.localeCompare(b.start_date));
+const withWishes = (l: WishlistOut[]) => l.filter((w) => w.item_count > 0);
+
+/** Anzahl anzeigbarer Einträge je Kachel (null = lädt noch) – Grundlage fürs Ausblenden leerer Kacheln. */
+export function countsOf(d: DashboardData): WidgetCounts {
+  const n = <T,>(l: T[] | null, f: (l: T[]) => T[] = (x) => x) => (l === null ? null : f(l).length);
+  return {
+    family: n(d.family),
+    upcoming: n(d.upcoming),
+    myTasks: n(d.myTasks),
+    dueSoon: n(d.dueSoon),
+    notifications: n(d.notifications),
+    shopping: n(d.shopping, withOpenItems),
+    conversations: n(d.conversations, withUnread),
+    board: n(d.board),
+    meals: n(d.meals),
+    trips: n(d.trips, upcomingTrips),
+    wishlists: n(d.wishlists, withWishes),
+  };
+}
+
+/** "2026-12-24" → "24.12." */
+function shortDate(day: string): string {
+  const [, m, d] = day.split('-');
+  return `${Number(d)}.${Number(m)}.`;
 }
 
 function dayLabel(iso: string): string {
@@ -91,9 +125,18 @@ function CalendarContent({ items }: { items: CalendarOccurrence[] | null }) {
           label={o.title}
           onPress={() => router.push({ pathname: '/calendar/edit', params: { id: o.event_id, occ: o.start_at } })}
         >
-          <View style={{ width: 4, height: 28, borderRadius: 2, backgroundColor: o.participant_ids[0] ? colorOf(o.participant_ids[0]) : familyColor }} />
+          <View
+            style={{
+              width: 4,
+              height: 28,
+              borderRadius: 2,
+              backgroundColor: o.participant_ids[0] ? colorOf(o.participant_ids[0]) : familyColor,
+            }}
+          />
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{o.title}</Text>
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {o.title}
+            </Text>
             <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
               {dayLabel(o.start_at)}
               {o.all_day ? '' : ` · ${timeText(o.start_at)}`}
@@ -113,11 +156,19 @@ function TaskContent({ items, emptyText }: { items: Task[] | null; emptyText: st
     <View>
       {items.slice(0, 5).map((t) => (
         <Row key={t.id} label={t.title} onPress={() => router.push({ pathname: '/tasks/edit', params: { id: t.id } })}>
-          <Icon name={t.priority === 'high' ? 'alert-circle' : 'ellipse-outline'} size={18} color={t.priority === 'high' ? c.warning : c.textMuted} />
+          <Icon
+            name={t.priority === 'high' ? 'alert-circle' : 'ellipse-outline'}
+            size={18}
+            color={t.priority === 'high' ? c.warning : c.textMuted}
+          />
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{t.title}</Text>
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {t.title}
+            </Text>
             {t.due_at ? (
-              <Text className={`text-xs ${t.overdue ? 'text-light-danger dark:text-dark-danger' : 'text-light-textMuted dark:text-dark-textMuted'}`}>
+              <Text
+                className={`text-xs ${t.overdue ? 'text-light-danger dark:text-dark-danger' : 'text-light-textMuted dark:text-dark-textMuted'}`}
+              >
                 {t.overdue ? 'Überfällig · ' : ''}
                 {dayLabel(t.due_at)} · {timeText(t.due_at)}
               </Text>
@@ -137,7 +188,9 @@ function NotificationContent({ items }: { items: AppNotification[] | null }) {
       {items.slice(0, 4).map((n) => (
         <Row key={n.id} label={n.title} onPress={() => router.push('/notifications')}>
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{n.title}</Text>
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {n.title}
+            </Text>
             <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{formatDateTime(n.created_at)}</Text>
           </View>
         </Row>
@@ -148,13 +201,16 @@ function NotificationContent({ items }: { items: AppNotification[] | null }) {
 
 function ShoppingContent({ items }: { items: ShoppingListSummary[] | null }) {
   if (!items) return <Loading />;
-  if (!items.length) return <EmptyState icon="cart-outline" text="Keine Einkaufslisten." />;
+  const lists = withOpenItems(items);
+  if (!lists.length) return <EmptyState icon="cart-outline" text="Nichts zu kaufen." />;
   return (
     <View>
-      {items.slice(0, 4).map((l) => (
+      {lists.slice(0, 4).map((l) => (
         <Row key={l.id} label={l.name} onPress={() => router.push({ pathname: '/shopping/[id]', params: { id: l.id } })}>
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{l.name}</Text>
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {l.name}
+            </Text>
             <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{l.open_items} offen</Text>
           </View>
         </Row>
@@ -166,7 +222,7 @@ function ShoppingContent({ items }: { items: ShoppingListSummary[] | null }) {
 function MessagesContent({ items }: { items: Conversation[] | null }) {
   const titleOf = useConversationTitle();
   if (!items) return <Loading />;
-  const unread = items.filter((c) => c.unread > 0);
+  const unread = withUnread(items);
   if (!unread.length) return <EmptyState icon="chatbubbles-outline" text="Keine ungelesenen Nachrichten." />;
   return (
     <View>
@@ -176,7 +232,9 @@ function MessagesContent({ items }: { items: Conversation[] | null }) {
             <Text numberOfLines={1} className="text-sm font-semibold text-light-text dark:text-dark-text">
               {titleOf(c)} ({c.unread})
             </Text>
-            <Text numberOfLines={1} className="text-xs text-light-textMuted dark:text-dark-textMuted">{c.last_message_preview}</Text>
+            <Text numberOfLines={1} className="text-xs text-light-textMuted dark:text-dark-textMuted">
+              {c.last_message_preview}
+            </Text>
           </View>
         </Row>
       ))}
@@ -190,7 +248,11 @@ function BoardContent({ items }: { items: BoardPostOut[] | null }) {
   return (
     <View>
       {items.slice(0, 3).map((p) => (
-        <Row key={p.id} label={p.title ?? p.body.slice(0, 60)} onPress={() => router.push({ pathname: '/board/[id]', params: { id: p.id } })}>
+        <Row
+          key={p.id}
+          label={p.title ?? p.body.slice(0, 60)}
+          onPress={() => router.push({ pathname: '/board/[id]', params: { id: p.id } })}
+        >
           <View className="flex-1">
             <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
               {p.pinned ? '📌 ' : ''}
@@ -214,7 +276,9 @@ function MealsContent({ items }: { items: MealPlanEntry[] | null }) {
       {items.slice(0, 5).map((e) => (
         <Row key={e.id} label={`${MEAL_SLOT_LABELS[e.slot]}: ${e.title}`} onPress={() => router.push('/meals')}>
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">{e.title}</Text>
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {e.title}
+            </Text>
             <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
               {e.day === today ? 'Heute' : 'Morgen'} · {MEAL_SLOT_LABELS[e.slot]}
             </Text>
@@ -225,7 +289,55 @@ function MealsContent({ items }: { items: MealPlanEntry[] | null }) {
   );
 }
 
-/** Eine Dashboard-Kachel. Noch nicht gebaute Module zeigen ehrlich ihren Status. */
+function TripsContent({ items }: { items: TripOut[] | null }) {
+  if (!items) return <Loading />;
+  const trips = upcomingTrips(items);
+  if (!trips.length) return <EmptyState icon="airplane-outline" text="Kein Urlaub geplant." />;
+  const today = dayKey(new Date());
+  return (
+    <View>
+      {trips.slice(0, 3).map((t) => (
+        <Row key={t.id} label={t.title} onPress={() => router.push({ pathname: '/trips/[id]', params: { id: t.id } })}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {t.title}
+              {t.destination ? ` · ${t.destination}` : ''}
+            </Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
+              {t.start_date <= today ? 'Läuft gerade · ' : ''}
+              {shortDate(t.start_date)} – {shortDate(t.end_date)}
+              {t.packing_open ? ` · ${t.packing_open} zu packen` : ''}
+            </Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+function WishlistsContent({ items }: { items: WishlistOut[] | null }) {
+  if (!items) return <Loading />;
+  const lists = withWishes(items);
+  if (!lists.length) return <EmptyState icon="gift-outline" text="Noch keine Wünsche." />;
+  return (
+    <View>
+      {lists.slice(0, 4).map((w) => (
+        <Row key={w.id} label={w.title} onPress={() => router.push({ pathname: '/wishlists/[id]', params: { id: w.id } })}>
+          <View className="flex-1">
+            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
+              {w.title}
+            </Text>
+            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
+              {w.item_count} {w.item_count === 1 ? 'Wunsch' : 'Wünsche'}
+            </Text>
+          </View>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+/** Eine Dashboard-Kachel; antippen öffnet den Bereich. */
 export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) {
   const def = WIDGETS[id];
   const { c } = useThemeColors();
@@ -258,23 +370,30 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
     case 'meals':
       content = <MealsContent items={data.meals} />;
       break;
-    default:
-      content = (
-        <EmptyState icon={`${def.icon}-outline` as never} text={`Wird in Phase ${def.availableFrom} freigeschaltet.`} />
-      );
+    case 'trips':
+      content = <TripsContent items={data.trips} />;
+      break;
+    case 'wishlists':
+      content = <WishlistsContent items={data.wishlists} />;
+      break;
   }
   // „grow“ statt „h-full“: Prozent-Höhen in einer ScrollView lösen Android/iOS anders auf als der
   // Browser (Kachel wurde riesig, die übrigen landeten weit unten). grow füllt nur die Zeile.
+  // Die ganze Kachel ist antippbar und öffnet den Bereich; einzelne Zeilen öffnen den Eintrag selbst.
   return (
-    <View
+    <Pressable
       testID={`widget-${id}`}
-      className="grow gap-3 rounded-lg border border-light-border bg-light-surface p-4 dark:border-dark-border dark:bg-dark-surface"
+      accessibilityRole="button"
+      accessibilityLabel={`${def.title} öffnen`}
+      onPress={() => router.push(def.href as never)}
+      className="grow gap-3 rounded-lg border border-light-border bg-light-surface p-4 active:opacity-80 dark:border-dark-border dark:bg-dark-surface"
     >
       <View className="flex-row items-center gap-2">
         <Icon name={def.icon} size={20} color={c.primary} />
-        <Text className="text-base font-semibold text-light-text dark:text-dark-text">{def.title}</Text>
+        <Text className="flex-1 text-base font-semibold text-light-text dark:text-dark-text">{def.title}</Text>
+        <Icon name="chevron-forward" size={18} color={c.textMuted} />
       </View>
       {content}
-    </View>
+    </Pressable>
   );
 }

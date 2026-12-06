@@ -2,6 +2,7 @@ import '../../global.css';
 
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from '@/auth/AuthContext';
@@ -30,10 +31,13 @@ function RootStack() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <ThemeController />
-        <RootStack />
-      </AuthProvider>
+      {/* Tastatur: Android zeichnet edge-to-edge, das Fenster wird nicht mehr kleiner */}
+      <KeyboardProvider>
+        <AuthProvider>
+          <ThemeController />
+          <RootStack />
+        </AuthProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   );
 }

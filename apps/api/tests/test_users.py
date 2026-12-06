@@ -348,6 +348,14 @@ def test_dashboard_einstellungen_werden_geprueft_und_gespeichert(client, make_us
         "/api/v1/me", headers=h, json={"settings": {"dashboard_widgets": ["kasino"]}}
     )
     assert unknown.status_code == 422
+    # 0.16.0: Urlaub und Wunschlisten sind gültige Kacheln
+    neu = client.patch(
+        "/api/v1/me", headers=h, json={"settings": {"dashboard_widgets": ["wishlists", "trips"]}}
+    )
+    assert neu.status_code == 200
+    client.patch(
+        "/api/v1/me", headers=h, json={"settings": {"dashboard_widgets": ["tasks", "family"]}}
+    )
     assert client.get("/api/v1/me", headers=h).json()["settings"]["dashboard_widgets"] == [
         "tasks",
         "family",

@@ -110,3 +110,42 @@ def test_readiness_mit_datenbank_ok(migrated, client):
     body = r.json()
     assert body["database"] == "ok"
     assert body["postgis"]
+
+
+def test_migration_0012_haengt_neue_kacheln_an_gespeicherte_auswahl(migrated):
+    """0.16.0: Wer seine Startseite angepasst hat, bekommt „Urlaub“ und „Wunschlisten“ dazu."""
+    cfg = _alembic(migrated)
+    command.downgrade(cfg, "0011_last_seen")
+    engine = create_engine(migrated)
+    with engine.begin() as conn:
+        fid = conn.execute(
+            text("INSERT INTO families (name) VALUES ('Muster') RETURNING id")
+        ).scalar()
+        for name, settings in (
+            ("eigen", '{"theme": "dark", "dashboard_widgets": ["tasks", "family"]}'),
+            ("standard", '{"theme": "system", "dashboard_widgets": null}'),
+            ("leer", "{}"),
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO users (username, email, first_name, last_name, family_id,"
+                    " password_hash, role, settings) VALUES (:u, :e, 'X', 'Y', :f, 'x', 'adult',"
+                    " CAST(:s AS jsonb))"
+                ),
+                {"u": name, "e": f"{name}@example.org", "f": fid, "s": settings},
+            )
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        got = dict(conn.execute(text("SELECT username::text, settings FROM users")).all())
+    assert got["eigen"] == {
+        "theme": "dark",
+        "dashboard_widgets": ["tasks", "family", "trips", "wishlists"],
+    }
+    assert got["standard"] == {"theme": "system", "dashboard_widgets": None}
+    assert got["leer"] == {}
+    command.downgrade(cfg, "0011_last_seen")
+    with engine.connect() as conn:
+        eigen = conn.execute(text("SELECT settings FROM users WHERE username = 'eigen'")).scalar()
+    assert eigen["dashboard_widgets"] == ["tasks", "family"]
+    command.upgrade(cfg, "head")
+    engine.dispose()
