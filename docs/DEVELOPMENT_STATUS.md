@@ -1,6 +1,6 @@
 # Entwicklungsstand – SaAnMi APP
 
-**Version:** 0.16.0 · **Phase:** 10b (in Betrieb) · **Stand:** 06.12.2026
+**Version:** 0.17.0 · **Phase:** 10b (in Betrieb) · **Stand:** 06.12.2026
 
 > **Vorgabe seit 02.12.2026:** Das ganze Projekt bleibt kostenlos – kein Apple Developer Program, kein Play Store.
 
@@ -21,7 +21,8 @@
 | 10b – Start auf dem Server | ✅ seit 04.12.2026 in Betrieb: https://familie-muntz.duckdns.org (Oracle Always Free, HTTPS, verschlüsselte Backups, Überwachung per ntfy) |
 | 0.11.0 – Android-App vom eigenen Server mit Update-Hinweis, Familienlogo | ✅ freigegeben und auf dem Server (04.12.2026) |
 | 0.11.1 – Darstellung auf Android-Handys | ✅ umgesetzt, Branch `0.11.1/android-layout`, freigegeben; am Samsung Galaxy S26 bestätigt: alle Kacheln sichtbar |
-| 0.16.0 – Startseite: Kacheln antippbar, nur mit Inhalt, Urlaub und Wunschlisten; Tastatur auf allen Seiten | ✅ umgesetzt, Branch `0.16/dashboard`. Backend 185 Tests grün (neu: Migration hängt neue Kacheln an gespeicherte Auswahl, auch zurück); Client 65 Tests; im Browser (390 px): leere Bereiche ohne Kachel, Urlaub/Wunschliste erscheinen mit Inhalt, Kachel öffnet Bereich, Eintrag öffnet Eintrag, Wunschlisten ausschaltbar; Live-Chat und Seitenmenü unverändert. Tastaturverhalten am Handy noch nicht bestätigt |
+| 0.17.0 – Einkauf neu: Gesamtliste nach Geschäft, Geschäft per Auswahlliste, Vorschläge, Erinnerungen, Kachel mit Artikelübersicht | ✅ umgesetzt, Branch `0.17/einkauf`. Backend 193 Tests grün (neu: Gesamtliste, Vorschläge inkl. Familientrennung und Rechte, Erinnerungen inkl. Worker-Versand, Migration 0013 mit Vorbefüllung, gleichzeitiger Erstaufruf legt Geschäfte nur einmal an); Client 67 Tests; im Browser (390 px) durchgeklickt: Eintrag mit Geschäft per Auswahlliste, Sortierung nach Geschäft, Vorschlag zurück auf die Liste und löschen, Erinnerung per Schnellwahl und eigener Zeit, Dashboard-Kachel. Push der Erinnerung am Handy noch nicht bestätigt |
+| 0.16.0 – Startseite: Kacheln antippbar, nur mit Inhalt, Urlaub und Wunschlisten; Tastatur auf allen Seiten | ✅ freigegeben, Branch `0.16/dashboard`. Backend 185 Tests grün (neu: Migration hängt neue Kacheln an gespeicherte Auswahl, auch zurück); Client 65 Tests; im Browser (390 px): leere Bereiche ohne Kachel, Urlaub/Wunschliste erscheinen mit Inhalt, Kachel öffnet Bereich, Eintrag öffnet Eintrag, Wunschlisten ausschaltbar; Live-Chat und Seitenmenü unverändert. Tastaturverhalten am Handy noch nicht bestätigt |
 | 0.15.1 – Chat-Eingabe auf Android | ✅ freigegeben; am Galaxy S26 bestätigt: Chat-Eingabe sitzt höher, Senden geht |
 | 0.15.0 – Push in der Android-App (Expo + Firebase) | ✅ freigegeben, Expo/Firebase eingerichtet, APK mit Push gebaut |
 | 0.14.0 – Dokumente, Galerie, Budget entfernt; neues App-Icon | ✅ umgesetzt, Branch `0.14/remove-modules`. Backend: Endpunkte abgeschaltet, Löschbefehl getestet (Datenbank und Dateien); Client: Menü ohne die Bereiche (Test mit allen Rechten) |

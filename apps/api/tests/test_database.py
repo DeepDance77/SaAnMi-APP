@@ -149,3 +149,35 @@ def test_migration_0012_haengt_neue_kacheln_an_gespeicherte_auswahl(migrated):
     assert eigen["dashboard_widgets"] == ["tasks", "family"]
     command.upgrade(cfg, "head")
     engine.dispose()
+
+
+def test_migration_0013_fuellt_vorschlaege_aus_bisherigen_artikeln(migrated):
+    """0.17.0: Bisher eingetragene Artikel werden zu Vorschlägen (je Name einer, jüngster zählt)."""
+    cfg = _alembic(migrated)
+    command.downgrade(cfg, "0012_dashboard_widgets")
+    engine = create_engine(migrated)
+    with engine.begin() as conn:
+        fid = conn.execute(
+            text("INSERT INTO families (name) VALUES ('Muster') RETURNING id")
+        ).scalar()
+        lid = conn.execute(
+            text("INSERT INTO shopping_lists (family_id, name) VALUES (:f, 'L') RETURNING id"),
+            {"f": fid},
+        ).scalar()
+        for i, (name, qty) in enumerate([("milch", "1 l"), ("Brot", None), ("Milch", "2 l")]):
+            conn.execute(
+                text(
+                    "INSERT INTO shopping_items (list_id, name, quantity, created_at)"
+                    " VALUES (:l, :n, :q, now() + make_interval(mins => :i))"
+                ),
+                {"l": lid, "n": name, "q": qty, "i": i},
+            )
+    command.upgrade(cfg, "head")
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text("SELECT name, quantity, use_count FROM shopping_suggestions ORDER BY name")
+        ).all()
+    assert [tuple(r) for r in rows] == [("Brot", None, 1), ("Milch", "2 l", 2)]
+    command.downgrade(cfg, "0012_dashboard_widgets")
+    command.upgrade(cfg, "head")
+    engine.dispose()

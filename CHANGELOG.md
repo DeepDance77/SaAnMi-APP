@@ -6,6 +6,18 @@ Bis zur ersten produktiven Version gilt 0.x. Jede abgeschlossene Phase erhöht d
 
 ## [Unveröffentlicht]
 
+## [0.17.0] – 2026-12-06 – Einkauf neu gestaltet
+
+### Hinzugefügt
+- **Eine Gesamtliste**: Oben im Einkauf steht alles, was gekauft werden muss – aus allen Listen, automatisch nach Geschäft sortiert (Reihenfolge wie unter „Geschäfte verwalten“), Artikel ohne Geschäft zuletzt. Erledigte sind eingeklappt
+- **Neuer Eintrag** über den Knopf ganz unten: Artikel, Menge und Geschäft als **Auswahlliste** (Favoriten mit ★ zuerst) statt der vielen Geschäfts-Knöpfe
+- **Vorschläge**: Früher eingetragene Artikel erscheinen als Vorschlag (häufige zuerst) – antippen setzt sie mit Menge und Geschäft wieder auf die Liste, ✕ löscht den Vorschlag. Vorhandene Artikel werden bei der Aktualisierung übernommen
+- **Erinnerungen**: „Heute 18:00“, „Morgen 10:00“, „Samstag 10:00“ oder eigener Zeitpunkt, für einen selbst oder ausgewählte Familienmitglieder. Zur Zeit kommt eine Push-Meldung mit den offenen Artikeln (z. B. „Einkaufen: 7 Artikel offen“); antippen öffnet den Einkauf. Ist nichts offen, kommt keine Meldung
+- **Dashboard-Kachel „Einkauf“** zeigt eine kurze Übersicht der ersten Artikel mit Menge und Geschäft, der Rest als „+ N weitere Artikel“
+
+### Behoben
+- Beim allerersten Öffnen des Einkaufs konnten die Standardgeschäfte doppelt angelegt werden (zwei gleichzeitige Abfragen) – jetzt gesperrt
+
 ## [0.16.0] – 2026-12-06 – Startseite mit Leben
 
 ### Hinzugefügt

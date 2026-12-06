@@ -4,7 +4,8 @@ import type {
   CalendarOccurrence,
   Conversation,
   MealPlanEntry,
-  ShoppingListSummary,
+  ShoppingItem,
+  Store,
   Task,
   TripOut,
   WishlistOut,
@@ -85,9 +86,9 @@ export default function DashboardScreen() {
         .catch(() => set('notifications')(empty()));
     }
     if (ids.includes('shopping')) {
-      api<ShoppingListSummary[]>('/shopping/lists')
-        .then(set('shopping'))
-        .catch(() => set('shopping')(empty()));
+      Promise.all([api<ShoppingItem[]>('/shopping/items'), api<Store[]>('/shopping/stores')])
+        .then(([items, stores]) => set('shopping')({ items, stores }))
+        .catch(() => set('shopping')({ items: [], stores: [] }));
     }
     if (ids.includes('board')) {
       api<BoardPostOut[]>('/board?limit=3')

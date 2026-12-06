@@ -5,7 +5,8 @@ import type {
   CalendarOccurrence,
   Conversation,
   MealPlanEntry,
-  ShoppingListSummary,
+  ShoppingItem,
+  Store,
   Task,
   TripOut,
   UserPublic,
@@ -33,7 +34,8 @@ export interface DashboardData {
   myTasks: Task[] | null;
   dueSoon: Task[] | null;
   notifications: AppNotification[] | null;
-  shopping: ShoppingListSummary[] | null;
+  /** Offene Artikel aller Listen (nach Geschäft sortiert) + Geschäfte für die Namen */
+  shopping: { items: ShoppingItem[]; stores: Store[] } | null;
   conversations: Conversation[] | null;
   board: BoardPostOut[] | null;
   meals: MealPlanEntry[] | null;
@@ -42,7 +44,7 @@ export interface DashboardData {
 }
 
 /** Nur, was wirklich etwas zu sagen hat (Kachel erscheint erst dann). */
-const withOpenItems = (l: ShoppingListSummary[]) => l.filter((x) => x.open_items > 0);
+const openItems = (s: { items: ShoppingItem[] }) => s.items.filter((i) => !i.checked);
 const withUnread = (l: Conversation[]) => l.filter((x) => x.unread > 0);
 const upcomingTrips = (l: TripOut[]) =>
   l.filter((t) => t.end_date >= dayKey(new Date())).sort((a, b) => a.start_date.localeCompare(b.start_date));
@@ -57,7 +59,7 @@ export function countsOf(d: DashboardData): WidgetCounts {
     myTasks: n(d.myTasks),
     dueSoon: n(d.dueSoon),
     notifications: n(d.notifications),
-    shopping: n(d.shopping, withOpenItems),
+    shopping: d.shopping === null ? null : openItems(d.shopping).length,
     conversations: n(d.conversations, withUnread),
     board: n(d.board),
     meals: n(d.meals),
@@ -199,22 +201,36 @@ function NotificationContent({ items }: { items: AppNotification[] | null }) {
   );
 }
 
-function ShoppingContent({ items }: { items: ShoppingListSummary[] | null }) {
-  if (!items) return <Loading />;
-  const lists = withOpenItems(items);
-  if (!lists.length) return <EmptyState icon="cart-outline" text="Nichts zu kaufen." />;
+/** Kurze Übersicht: die ersten Artikel mit Menge und Geschäft – Rest als „+ N weitere“. */
+export const SHOPPING_TILE_ROWS = 5;
+
+function ShoppingContent({ data }: { data: DashboardData['shopping'] }) {
+  if (!data) return <Loading />;
+  const open = openItems(data);
+  if (!open.length) return <EmptyState icon="cart-outline" text="Nichts zu kaufen." />;
+  const store = (id: string | null) => data.stores.find((s) => s.id === id)?.name;
+  const more = open.length - SHOPPING_TILE_ROWS;
   return (
-    <View>
-      {lists.slice(0, 4).map((l) => (
-        <Row key={l.id} label={l.name} onPress={() => router.push({ pathname: '/shopping/[id]', params: { id: l.id } })}>
-          <View className="flex-1">
-            <Text numberOfLines={1} className="text-sm text-light-text dark:text-dark-text">
-              {l.name}
+    <View className="gap-1">
+      {open.slice(0, SHOPPING_TILE_ROWS).map((i) => (
+        <View key={i.id} className="flex-row items-center gap-2">
+          <Text className="text-sm text-light-textMuted dark:text-dark-textMuted">•</Text>
+          <Text numberOfLines={1} className="flex-1 text-sm text-light-text dark:text-dark-text">
+            {i.name}
+            {i.quantity ? <Text className="text-light-textMuted dark:text-dark-textMuted"> · {i.quantity}</Text> : null}
+          </Text>
+          {store(i.store_id) ? (
+            <Text numberOfLines={1} className="max-w-[40%] text-xs text-light-textMuted dark:text-dark-textMuted">
+              {store(i.store_id)}
             </Text>
-            <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">{l.open_items} offen</Text>
-          </View>
-        </Row>
+          ) : null}
+        </View>
       ))}
+      {more > 0 ? (
+        <Text className="text-xs text-light-textMuted dark:text-dark-textMuted">
+          + {more} {more === 1 ? 'weiterer Artikel' : 'weitere Artikel'}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -359,7 +375,7 @@ export function WidgetCard({ id, data }: { id: WidgetId; data: DashboardData }) 
       content = <NotificationContent items={data.notifications} />;
       break;
     case 'shopping':
-      content = <ShoppingContent items={data.shopping} />;
+      content = <ShoppingContent data={data.shopping} />;
       break;
     case 'messages':
       content = <MessagesContent items={data.conversations} />;
